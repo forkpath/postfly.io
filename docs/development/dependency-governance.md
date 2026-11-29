@@ -317,3 +317,41 @@ react-router 固定为 1.170.42、router-plugin 固定为 1.168.43，并用 over
 - **@expo/cli 的 zod**：Expo CLI 声明 `^3.25.76`，用 zod 校验开发工具插件清单并生成 MCP 工具参数结构。
   新增 `'@expo/cli>zod': 3.25.76`，Expo CLI 使用其声明的主版本；它只在构建和开发时运行，不进入应用包，
   应用与各库仍只有 zod 4.6.7 一份运行时。
+
+## 2026-11-29：恢复依赖安全审计
+
+`Dependency security` 自 2026-11-08 起失败：官方源扫描为 **high 31、critical 1**，且 node-forge 豁免已于
+2026-10-30 到期。本次全部通过升级或安全下限处理，不新增豁免、不放宽评估器，原始扫描降为 **high 0、critical 0**
+（low 15、moderate 77 不阻断）。
+
+| 包                   | 告警                                                  | 处理                                                                                                                          |
+| -------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| mongoose 9.7.2       | GHSA-pcrw-h46h-c93h（critical）、GHSA-gg4r、GHSA-8332 | 声明范围升到 `^9.11.4`，解析为 9.13.1                                                                                         |
+| node-forge 1.4.0     | GHSA-86w9 等 8 项 high                                | 安全下限升到 1.4.4；移除本地补丁与豁免记录（见下）                                                                            |
+| zod 3.25.76          | GHSA-mrhx-c7xc-m3w5                                   | Expo 57.0.24 → 57.0.34（SDK 内补丁版），@expo/cli 57.0.33 起不再依赖 zod；删除 `'@expo/cli>zod'` override，全仓只剩 zod 4.6.7 |
+| electron 42.11.3     | GHSA-jr5w-w6x2-84p9                                   | 42.11.18                                                                                                                      |
+| undici 7.29.1/8.11.2 | GHSA-xjj6、GHSA-4w7w、GHSA-2m5v、GHSA-qrxm            | 安全下限 7.30.2 / 8.12.4；testcontainers 12.2.2                                                                               |
+| seroval 1.6.7        | GHSA-97r2、GHSA-wp97、GHSA-7rv5                       | 安全下限 1.6.12（保持 1.6 线）                                                                                                |
+| body-parser          | GHSA-27r3-jxmh-p828                                   | express 4.22.3；安全下限 1.20.9 / 2.4.0                                                                                       |
+| multer 2.4.0         | GHSA-q7qp-rjg7-q26m                                   | @nestjs/platform-express 11.2.12（精确依赖 multer 2.5.0）；安全下限 2.5.0                                                     |
+| follow-redirects     | GHSA-mrwp-f3q8-3g9p                                   | 安全下限 1.16.3                                                                                                               |
+| joi 17.13.7          | GHSA-4528-x5fx-h6hg                                   | 安全下限 17.13.9                                                                                                              |
+| effect 3.20.0        | GHSA-7589-6fvf-x4pw                                   | Prisma 精确依赖 3.20.0；安全下限 `<3.22.1 → 3.22.5`，范围写法在 Prisma 升级后仍生效                                           |
+| decode-uri-component | GHSA-qr28-fpjm-wq7f                                   | 见下方 query-string 补丁                                                                                                      |
+
+- **Expo SDK 57 补丁版**：expo 与 bundledNativeModules 列出的 expo-\*、babel-preset-expo、jest-expo 一起升到
+  57.0.34 对应版本；@react-navigation/native 7.1.33 → 7.5.2（core 7.23 起不再依赖 query-string）。
+- **node-forge 1.4.4**：GHSA-86w9 的受影响范围为 `<=1.4.0`。1.4.4 源码未合入上游 PR #1152 的同一行检查，
+  但原有 9 项回归（`scripts/ci/node-forge-patch.test.mjs`，含 3 种嵌套多余元素）在**未打补丁**的 1.4.4 上全部通过，
+  按原记录的移除步骤删除 `patches/node-forge@1.4.0.patch` 与豁免记录，回归测试保留。
+  `audit-dependencies.mjs` 里的已审查补丁表仍保留该条目，仅供评估器单元测试的固定样例使用。
+- **query-string 7.1.3**：expo-router 57 仍依赖 query-string 7（CommonJS），后者依赖 decode-uri-component 0.2.2；
+  修复版 0.5.x 只有 ESM，Metro、Jest 与 Node 的 `require` 都拿不到默认导出。`patches/query-string@7.1.3.patch`
+  把 0.5.1 的解码器（MIT）内联进 query-string，并用 `'query-string@7>decode-uri-component': '-'` 去掉该依赖，
+  锁文件中不再有 decode-uri-component。这不是豁免：扫描本身不再出现该包。expo-router 58 不再依赖 query-string，
+  升级 Expo SDK 58 时删除补丁与 override。
+- **braces / http-cache-semantics**：两条豁免记录同样已于 2026-10-30 到期，但官方源当前不再对 3.0.3 / 4.2.0
+  报告对应告警，评估器不会使用它们；本地补丁继续生效。若告警重新出现，需按原流程复审后再续期。
+
+验证：原始扫描与评估器通过；`pnpm ci:checks` 138 项、全部项目 typecheck（47）、test（40）、lint（48）通过；
+web、desktop、engine、pulse、worker 构建与 `mobile:export`（Android/iOS 包含内联解码器）通过。
