@@ -57,16 +57,16 @@ gh variable set CONTACT_EMAIL --repo owner/repo --body 'support@example.com'
 
 以下项目在**两套 Environment 中分别设置**，同名但值可以不同：
 
-| 类型     | 名称                      | 格式与用途                                                                                                    |
-| -------- | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Secret   | `DEPLOY_HOST`             | SSH 主机名或 IP；不含 `ssh://`、用户名或端口                                                                  |
-| Secret   | `DEPLOY_USER`             | 服务器上实际部署用户，例如 `ray-deploy`                                                                       |
-| Secret   | `DEPLOY_SSH_KEY`          | 该用户用于登录的完整私钥，保留头尾和换行；对应公钥安装到该用户的 `authorized_keys`                            |
-| Secret   | `GHCR_PULL_TOKEN`         | 有目标私有镜像读取权限的 PAT **classic**，scope 为 `read:packages`                                            |
-| Variable | `DEPLOY_HOST_FINGERPRINT` | SSH **服务器主机密钥**的 SHA256 指纹，只填 `SHA256:…`，详见下一节                                             |
-| Variable | `DEPLOY_PATH`             | 已准备好的绝对目录，例如 `/opt/ray-staging`、`/opt/ray-production`；不含空格或末尾 `/`，不设置则为 `/opt/ray` |
-| Variable | `DEPLOY_PORT`             | SSH 端口，通常 `22`；不是 HTTPS 端口                                                                          |
-| Variable | `PUBLIC_ORIGIN`           | 本环境公网入口，例如 `https://staging.example.com`；必须是 HTTPS，不含路径、用户名或末尾 `/`                  |
+| 类型     | 名称                      | 格式与用途                                                                                                                |
+| -------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Secret   | `DEPLOY_HOST`             | SSH 主机名或 IP；不含 `ssh://`、用户名或端口                                                                              |
+| Secret   | `DEPLOY_USER`             | 服务器上实际部署用户，例如 `postfly-deploy`                                                                               |
+| Secret   | `DEPLOY_SSH_KEY`          | 该用户用于登录的完整私钥，保留头尾和换行；对应公钥安装到该用户的 `authorized_keys`                                        |
+| Secret   | `GHCR_PULL_TOKEN`         | 有目标私有镜像读取权限的 PAT **classic**，scope 为 `read:packages`                                                        |
+| Variable | `DEPLOY_HOST_FINGERPRINT` | SSH **服务器主机密钥**的 SHA256 指纹，只填 `SHA256:…`，详见下一节                                                         |
+| Variable | `DEPLOY_PATH`             | 已准备好的绝对目录，例如 `/opt/postfly-staging`、`/opt/postfly-production`；不含空格或末尾 `/`，不设置则为 `/opt/postfly` |
+| Variable | `DEPLOY_PORT`             | SSH 端口，通常 `22`；不是 HTTPS 端口                                                                                      |
+| Variable | `PUBLIC_ORIGIN`           | 本环境公网入口，例如 `https://staging.example.com`；必须是 HTTPS，不含路径、用户名或末尾 `/`                              |
 
 当前 SSH action 没有接入 `passphrase` 参数，使用独立的无口令部署私钥；不能直接放入
 带口令的个人私钥。每套环境可以使用独立密钥。
@@ -83,7 +83,7 @@ gh secret set DEPLOY_HOST --env staging --repo owner/repo
 gh secret set DEPLOY_USER --env staging --repo owner/repo
 gh secret set GHCR_PULL_TOKEN --env staging --repo owner/repo
 gh secret set DEPLOY_SSH_KEY --env staging --repo owner/repo < /secure/path/staging-key
-gh variable set DEPLOY_PATH --env staging --repo owner/repo --body '/opt/ray-staging'
+gh variable set DEPLOY_PATH --env staging --repo owner/repo --body '/opt/postfly-staging'
 gh variable set DEPLOY_PORT --env staging --repo owner/repo --body '22'
 gh variable set PUBLIC_ORIGIN --env staging --repo owner/repo --body 'https://staging.example.com'
 ```
@@ -96,10 +96,10 @@ production 使用相同名称，把 `--env` 改为 `production`，填入正式�
 在服务器的**可信控制台**执行，读取服务器 host key，不是部署用户的登录公钥：
 
 ```sh
-for RAY_HOST_KEY in /etc/ssh/ssh_host_*_key.pub; do
-  test -f "$RAY_HOST_KEY" || continue
-  printf '%s\n' "$RAY_HOST_KEY"
-  ssh-keygen -lf "$RAY_HOST_KEY" -E sha256
+for POSTFLY_HOST_KEY in /etc/ssh/ssh_host_*_key.pub; do
+  test -f "$POSTFLY_HOST_KEY" || continue
+  printf '%s\n' "$POSTFLY_HOST_KEY"
+  ssh-keygen -lf "$POSTFLY_HOST_KEY" -E sha256
 done
 sudo sshd -T | awk '$1 == "hostkey" { print }'
 ```
@@ -155,10 +155,10 @@ GitHub Secret 只提供发布连接和拉取凭据。工作流**不会上传服�
 先创建目录并赋予该部署用户所有权。`touch` 不会清空已有文件：
 
 ```sh
-mkdir -p /opt/ray-staging
-chmod 700 /opt/ray-staging
-touch /opt/ray-staging/.env
-chmod 600 /opt/ray-staging/.env
+mkdir -p /opt/postfly-staging
+chmod 700 /opt/postfly-staging
+touch /opt/postfly-staging/.env
+chmod 600 /opt/postfly-staging/.env
 ```
 
 按下面模板编辑文件。所有 `REPLACE_...` 都必须替换；不同密码和两套环境分别生成，
@@ -166,25 +166,25 @@ chmod 600 /opt/ray-staging/.env
 `LOGGER_FILE_ENABLED` 和 `LOGGER_FILE_COMPRESS` 当前必须显式设置，否则后端配置初始化会失败。
 
 ```dotenv
-COMPOSE_PROJECT_NAME=ray-staging
+COMPOSE_PROJECT_NAME=postfly-staging
 PUBLIC_ORIGIN=https://staging.example.com
 BETTER_AUTH_URL=https://staging.example.com
 CORS_ORIGINS=https://staging.example.com
 BETTER_AUTH_SECRET=REPLACE_WITH_UNIQUE_RANDOM_SECRET
 
-POSTGRES_USER=ray
+POSTGRES_USER=postfly
 POSTGRES_PASSWORD=REPLACE_WITH_UNIQUE_POSTGRES_PASSWORD
-POSTGRES_DB=ray
+POSTGRES_DB=postfly
 REDIS_PASSWORD=REPLACE_WITH_UNIQUE_REDIS_PASSWORD
-MONGO_INITDB_ROOT_USERNAME=ray
+MONGO_INITDB_ROOT_USERNAME=postfly
 MONGO_INITDB_ROOT_PASSWORD=REPLACE_WITH_UNIQUE_MONGO_PASSWORD
-MONGO_INITDB_DATABASE=ray
-RABBITMQ_DEFAULT_USER=ray
+MONGO_INITDB_DATABASE=postfly
+RABBITMQ_DEFAULT_USER=postfly
 RABBITMQ_DEFAULT_PASSWORD=REPLACE_WITH_UNIQUE_RABBITMQ_PASSWORD
 
 EMAIL_FROM=noreply@example.com
 CONTACT_EMAIL=support@example.com
-LOGGER_SCOPE=ray
+LOGGER_SCOPE=postfly
 LOGGER_FILE_ENABLED=false
 LOGGER_FILE_COMPRESS=false
 
@@ -239,7 +239,7 @@ digest 由部署工作流提供，不需要手动写进 `.env`。
 完成后，以实际部署用户核对文件存在、非空且可读；不输出文件内容：
 
 ```sh
-test -s /opt/ray-staging/.env && test -r /opt/ray-staging/.env && printf 'READY\n'
+test -s /opt/postfly-staging/.env && test -r /opt/postfly-staging/.env && printf 'READY\n'
 ```
 
 production 在自己的部署目录执行同样检查。该检查只确认文件已准备好，配置值是否

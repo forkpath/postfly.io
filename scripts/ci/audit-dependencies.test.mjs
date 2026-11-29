@@ -254,14 +254,14 @@ test('missing findings, muted reports, scanner errors and inconsistent counts ar
 })
 
 test('the command preserves scanner output and rejects malformed or failed scans', t => {
-  const directory = mkdtempSync(join(tmpdir(), 'ray-audit-'))
+  const directory = mkdtempSync(join(tmpdir(), 'postfly-audit-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   mkdirSync(join(directory, 'bin'))
   mkdirSync(join(directory, '.github'))
   writeFileSync(join(directory, '.github/security-mitigations.json'), JSON.stringify({ version: 1, mitigations: [] }))
   writeFileSync(
     join(directory, 'bin/pnpm'),
-    '#!/usr/bin/env node\nprocess.stdout.write(process.env.RAY_AUDIT_FIXTURE); process.exit(Number(process.env.RAY_AUDIT_STATUS))\n',
+    '#!/usr/bin/env node\nprocess.stdout.write(process.env.POSTFLY_AUDIT_FIXTURE); process.exit(Number(process.env.POSTFLY_AUDIT_STATUS))\n',
     { mode: 0o755 }
   )
   const { report } = fixture()
@@ -281,8 +281,8 @@ test('the command preserves scanner output and rejects malformed or failed scans
       env: {
         ...process.env,
         PATH: `${join(directory, 'bin')}:${dirname(process.execPath)}:${process.env.PATH}`,
-        RAY_AUDIT_FIXTURE: raw,
-        RAY_AUDIT_STATUS: status
+        POSTFLY_AUDIT_FIXTURE: raw,
+        POSTFLY_AUDIT_STATUS: status
       }
     })
     assert.equal(result.status, expected, result.stderr + result.stdout)

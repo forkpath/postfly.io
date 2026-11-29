@@ -19,7 +19,7 @@ export const test = base.extend<ExtensionFixtures>({
     )
     const manifest = JSON.parse(await readFile(path.join(extension, 'manifest.json'), 'utf8'))
     expect(manifest.manifest_version).toBe(3)
-    const profile = await mkdtemp(path.join(os.tmpdir(), 'ray-extension-e2e-'))
+    const profile = await mkdtemp(path.join(os.tmpdir(), 'postfly-extension-e2e-'))
     try {
       const context = await chromium.launchPersistentContext(profile, {
         channel: 'chromium',

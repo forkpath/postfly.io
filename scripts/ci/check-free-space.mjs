@@ -6,13 +6,13 @@
  * misleading build or emulator errors, so check up front instead.
  *
  * Usage: node scripts/ci/check-free-space.mjs [path]
- * The path defaults to the job workspace. RAY_MIN_FREE_GB sets the minimum (default 25).
+ * The path defaults to the job workspace. POSTFLY_MIN_FREE_GB sets the minimum (default 25).
  */
 import { statfsSync } from 'node:fs'
 
 const path = process.argv[2] || process.env.GITHUB_WORKSPACE || process.cwd()
-const minimum = Number(process.env.RAY_MIN_FREE_GB || 25)
-if (!Number.isFinite(minimum) || minimum < 0) throw new Error('RAY_MIN_FREE_GB must be a non-negative number')
+const minimum = Number(process.env.POSTFLY_MIN_FREE_GB || 25)
+if (!Number.isFinite(minimum) || minimum < 0) throw new Error('POSTFLY_MIN_FREE_GB must be a non-negative number')
 
 const { bavail, bsize } = statfsSync(path)
 const free = (bavail * bsize) / 1024 ** 3

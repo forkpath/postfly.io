@@ -6,8 +6,8 @@ import { BackendContainers } from '../testing/backend-containers.mjs'
 
 function containers(progress = []) {
   return new BackendContainers({
-    namespace: 'ray-test-unit',
-    database: 'ray_test',
+    namespace: 'postfly-test-unit',
+    database: 'postfly_test',
     password: 'secret',
     root: '/repo',
     assertRunning: () => undefined,

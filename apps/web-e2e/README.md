@@ -10,7 +10,7 @@ Playwright Web + API 端到端测试 runner，启动生产 Web bundle 或连接�
 
 开发者/CI 在隔离数据环境中验证用户流程；禁止误指生产，因为会创建/删除组织、发邀请和创建 checkout。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

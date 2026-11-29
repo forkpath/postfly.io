@@ -79,12 +79,12 @@ jobs:
           CI_FULL: ${{ inputs.full }}
           GITHUB_TOKEN: ${{ github.token }}
           # Optional self-hosted runners; see docs/development/self-hosted-runners.md.
-          RAY_RUNNER_IOS: ${{ vars.RAY_RUNNER_IOS }}
-          RAY_RUNNER_DESKTOP_MAC_ARM64: ${{ vars.RAY_RUNNER_DESKTOP_MAC_ARM64 }}
-          RAY_RUNNER_DESKTOP_MAC_X64: ${{ vars.RAY_RUNNER_DESKTOP_MAC_X64 }}
-          RAY_RUNNER_DESKTOP_WIN: ${{ vars.RAY_RUNNER_DESKTOP_WIN }}
-          RAY_RUNNER_ANDROID: ${{ vars.RAY_RUNNER_ANDROID }}
-          RAY_RUNNER_UNTRUSTED: ${{ vars.RAY_RUNNER_UNTRUSTED }}
+          POSTFLY_RUNNER_IOS: ${{ vars.POSTFLY_RUNNER_IOS }}
+          POSTFLY_RUNNER_DESKTOP_MAC_ARM64: ${{ vars.POSTFLY_RUNNER_DESKTOP_MAC_ARM64 }}
+          POSTFLY_RUNNER_DESKTOP_MAC_X64: ${{ vars.POSTFLY_RUNNER_DESKTOP_MAC_X64 }}
+          POSTFLY_RUNNER_DESKTOP_WIN: ${{ vars.POSTFLY_RUNNER_DESKTOP_WIN }}
+          POSTFLY_RUNNER_ANDROID: ${{ vars.POSTFLY_RUNNER_ANDROID }}
+          POSTFLY_RUNNER_UNTRUSTED: ${{ vars.POSTFLY_RUNNER_UNTRUSTED }}
 
   main:
     needs: select
@@ -96,7 +96,7 @@ jobs:
       POSTGRES_DATABASE_URL: postgresql://schema:check@127.0.0.1:1/schema_check
       NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
       NX_NO_CLOUD: ${{ secrets.NX_CLOUD_ACCESS_TOKEN == '' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
-      RAY_TEST_COVERAGE: 'true'
+      POSTFLY_TEST_COVERAGE: 'true'
       NX_BASE: ${{ needs.select.outputs.base }}
       NX_HEAD: ${{ needs.select.outputs.head }}
       VITE_URL: https://example.invalid
@@ -163,12 +163,12 @@ jobs:
       - name: Build and run disposable release images
         if: needs.select.outputs.full == 'true'
         env:
-          RAY_RELEASE_IMAGE_PREFIX: ray-ci
-          RAY_RELEASE_IMAGE_TAG: ${{ needs.select.outputs.head }}
+          POSTFLY_RELEASE_IMAGE_PREFIX: postfly-ci
+          POSTFLY_RELEASE_IMAGE_TAG: ${{ needs.select.outputs.head }}
         run: |
           set -euo pipefail
           for service in engine web pulse worker migrator; do
-            docker build --file "docker/$service.Dockerfile" --tag "$RAY_RELEASE_IMAGE_PREFIX/$service:$RAY_RELEASE_IMAGE_TAG" .
+            docker build --file "docker/$service.Dockerfile" --tag "$POSTFLY_RELEASE_IMAGE_PREFIX/$service:$POSTFLY_RELEASE_IMAGE_TAG" .
           done
           node scripts/testing/run-backend.mjs release artifact
 
@@ -191,18 +191,18 @@ jobs:
       postgres:
         image: docker.io/library/postgres:17@sha256:2203e6282d9e7de7c24d7da234e2a744fb325df366a3fd8ed940e8abbee39527
         env:
-          POSTGRES_USER: ray_ci
-          POSTGRES_PASSWORD: ray_ci_password
-          POSTGRES_DB: ray_ci
+          POSTGRES_USER: postfly_ci
+          POSTGRES_PASSWORD: postfly_ci_password
+          POSTGRES_DB: postfly_ci
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U ray_ci -d ray_ci"
+          --health-cmd "pg_isready -U postfly_ci -d postfly_ci"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      POSTGRES_DATABASE_URL: postgresql://ray_ci:ray_ci_password@127.0.0.1:5432/ray_ci
+      POSTGRES_DATABASE_URL: postgresql://postfly_ci:postfly_ci_password@127.0.0.1:5432/postfly_ci
       NX_NO_CLOUD: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -270,12 +270,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Generate both ownership variants and verify real HTTP and PostgreSQL
-        run: pnpm nx run ray-plugin:e2e
+        run: pnpm nx run postfly-plugin:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: generated-resources
-          path: dist/test-results/ray-plugin
+          path: dist/test-results/postfly-plugin
           if-no-files-found: error
 
   bootstrap:
@@ -404,15 +404,15 @@ jobs:
       # Native tools validate cached entries against their actual inputs. Do not
       # cache an APK/app, simulator state, credentials, or a test result.
       # Self-hosted runners keep these caches on disk instead: Gradle and CocoaPods in the
-      # runner account's home, Maestro and the Xcode compilation cache under RAY_CI_CACHE_DIR
+      # runner account's home, Maestro and the Xcode compilation cache under POSTFLY_CI_CACHE_DIR
       # (outside the checkout, which actions/checkout cleans before every job).
       - name: Use the self-hosted runner's persistent caches
         if: runner.environment == 'self-hosted'
         run: |
-          cache="${RAY_CI_CACHE_DIR:-$HOME/.cache/ray-ci}"
+          cache="${POSTFLY_CI_CACHE_DIR:-$HOME/.cache/postfly-ci}"
           mkdir -p "$cache"
-          echo "RAY_TESTING_TOOLS_DIR=$cache/testing-tools" >> "$GITHUB_ENV"
-          echo "RAY_MOBILE_NATIVE_CACHE_DIR=$cache/mobile-native" >> "$GITHUB_ENV"
+          echo "POSTFLY_TESTING_TOOLS_DIR=$cache/testing-tools" >> "$GITHUB_ENV"
+          echo "POSTFLY_MOBILE_NATIVE_CACHE_DIR=$cache/mobile-native" >> "$GITHUB_ENV"
           node scripts/ci/check-free-space.mjs "$cache"
       - name: Restore Android native dependencies and compilation cache
         if: matrix.platform == 'android' && runner.environment == 'github-hosted'

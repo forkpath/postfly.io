@@ -2,7 +2,7 @@
  * CI runner selection for client test lanes that may use self-hosted machines.
  *
  * Each role defaults to a GitHub-hosted image. A repository variable holding a JSON
- * label array (for example `["self-hosted","macOS","X64","ray-mac"]`) moves that role
+ * label array (for example `["self-hosted","macOS","X64","postfly-mac"]`) moves that role
  * to a self-hosted runner. Unset or empty restores the hosted image. A role whose
  * hosted image is `null` would run only when its variable is set.
  *
@@ -11,7 +11,7 @@
  * by a human. Bot-authored runs (Dependabot) and fork pull requests never do; their
  * self-hosted lanes fall back to the hosted image, except lanes whose hosted image is
  * macOS (billed at 10x Linux minutes), which are skipped by default. Set
- * RAY_RUNNER_UNTRUSTED=hosted to run those on hosted macOS as well.
+ * POSTFLY_RUNNER_UNTRUSTED=hosted to run those on hosted macOS as well.
  * Malformed variables fail the run instead of silently falling back.
  *
  * CLI: `node scripts/ci/runners.mjs` writes `runners`, `desktop` (a matrix) and
@@ -25,17 +25,17 @@ import { pathToFileURL } from 'node:url'
 // where it matters, its architecture. Requiring them prevents, for example, an x64
 // desktop build silently running under Rosetta on an Apple-silicon Mac.
 const ROLES = {
-  ios: { variable: 'RAY_RUNNER_IOS', os: ['macOS'], arch: null, hosted: 'macos-26' },
+  ios: { variable: 'POSTFLY_RUNNER_IOS', os: ['macOS'], arch: null, hosted: 'macos-26' },
   // The Android lane needs an emulator with hardware acceleration: KVM on Linux, HVF on macOS.
-  android: { variable: 'RAY_RUNNER_ANDROID', os: ['Linux', 'macOS'], arch: null, hosted: 'ubuntu-24.04' },
-  desktopMacX64: { variable: 'RAY_RUNNER_DESKTOP_MAC_X64', os: ['macOS'], arch: 'X64', hosted: 'macos-15-intel' },
-  desktopWin: { variable: 'RAY_RUNNER_DESKTOP_WIN', os: ['Windows'], arch: 'X64', hosted: 'windows-2025' },
-  desktopMacArm64: { variable: 'RAY_RUNNER_DESKTOP_MAC_ARM64', os: ['macOS'], arch: 'ARM64', hosted: 'macos-15' }
+  android: { variable: 'POSTFLY_RUNNER_ANDROID', os: ['Linux', 'macOS'], arch: null, hosted: 'ubuntu-24.04' },
+  desktopMacX64: { variable: 'POSTFLY_RUNNER_DESKTOP_MAC_X64', os: ['macOS'], arch: 'X64', hosted: 'macos-15-intel' },
+  desktopWin: { variable: 'POSTFLY_RUNNER_DESKTOP_WIN', os: ['Windows'], arch: 'X64', hosted: 'windows-2025' },
+  desktopMacArm64: { variable: 'POSTFLY_RUNNER_DESKTOP_MAC_ARM64', os: ['macOS'], arch: 'ARM64', hosted: 'macos-15' }
 }
 
 export const HOSTED_RUNNERS = Object.fromEntries(Object.entries(ROLES).map(([role, { hosted }]) => [role, hosted]))
 
-const UNTRUSTED_VARIABLE = 'RAY_RUNNER_UNTRUSTED'
+const UNTRUSTED_VARIABLE = 'POSTFLY_RUNNER_UNTRUSTED'
 const UNTRUSTED_POLICIES = ['skip', 'hosted']
 
 // `os` names the hosted image the lane mirrors and labels its artifacts.
@@ -128,7 +128,7 @@ export function skippedSummary(skipped) {
     ...skipped.map(({ role, reason }) => `- ${role}: ${reason}`),
     '',
     'Bots and forks never run on self-hosted machines. To cover these lanes before merging, set',
-    'RAY_RUNNER_UNTRUSTED=hosted (billed hosted macOS), or deliberately start the workflow manually',
+    'POSTFLY_RUNNER_UNTRUSTED=hosted (billed hosted macOS), or deliberately start the workflow manually',
     '(workflow_dispatch) on this branch, which runs the dependency changes on your own machine.',
     ''
   ].join('\n')

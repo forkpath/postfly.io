@@ -19,7 +19,7 @@ export default defineContentScript({
     logger.info('Content script is running! Edit `app/content` and save to reload.')
 
     const ui = await createShadowRootUi(ctx, {
-      name: 'ray-extension',
+      name: 'postfly-extension',
       position: 'overlay',
       anchor: 'body',
       onMount: container => {

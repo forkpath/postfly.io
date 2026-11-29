@@ -26,7 +26,7 @@ const reserved = new Set([
 
 function required(tree, path) {
   const content = tree.read(path, 'utf8')
-  if (content === null) throw new Error(`Not a compatible Ray workspace: missing ${path}`)
+  if (content === null) throw new Error(`Not a compatible Postfly workspace: missing ${path}`)
   return content
 }
 
@@ -66,7 +66,7 @@ function migrationPath(tree, name) {
     .sort()
     .at(-1)
     ?.slice(0, 14)
-  if (!latest) throw new Error('Expected the existing Ray migration baseline')
+  if (!latest) throw new Error('Expected the existing Postfly migration baseline')
   const date = new Date(
     `${latest.slice(0, 4)}-${latest.slice(4, 6)}-${latest.slice(6, 8)}T${latest.slice(8, 10)}:${latest.slice(10, 12)}:${latest.slice(12)}Z`
   )
@@ -99,7 +99,7 @@ async function resourceGenerator(tree, schema) {
     org: schema.ownership === 'organization',
     ownerField: schema.ownership === 'organization' ? 'organizationId' : 'userId',
     ownerColumn: schema.ownership === 'organization' ? 'organization_id' : 'user_id',
-    table: `ray_${schema.name.replaceAll('-', '_')}`,
+    table: `postfly_${schema.name.replaceAll('-', '_')}`,
     tmpl: ''
   }
   options.route = options.org ? `organizations/:organizationId/${schema.plural}` : schema.plural
@@ -109,9 +109,9 @@ async function resourceGenerator(tree, schema) {
   const payload = required(tree, payloadIndex)
   const client = required(tree, clientIndex)
   const domains = required(tree, domainsIndex)
-  const manifestPath = 'ray.resources.json'
+  const manifestPath = 'postfly.resources.json'
   const manifest = tree.exists(manifestPath) ? JSON.parse(required(tree, manifestPath)) : { resources: [] }
-  if (!Array.isArray(manifest.resources)) throw new Error('Invalid ray.resources.json manifest')
+  if (!Array.isArray(manifest.resources)) throw new Error('Invalid postfly.resources.json manifest')
   required(tree, 'libs/pg-dao/src/schema.prisma')
   const collisions = []
   visitNotIgnoredFiles(tree, 'libs/pg-dao/src/models', path => {

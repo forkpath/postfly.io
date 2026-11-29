@@ -1,8 +1,8 @@
 {
-  "name": "@ray/desktop",
+  "name": "@postfly/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Ray Desktop Application",
+  "description": "Postfly Desktop Application",
   "type": "module",
   "main": ".vite/main/main.cjs",
   "author": {

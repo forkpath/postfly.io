@@ -8,7 +8,7 @@ import { PricingSection } from '~/components/marketing/pricing-section'
 export const Route = createFileRoute('/_marketing/pricing')({
   head: () => ({
     meta: [
-      { title: 'Pricing - Ray' },
+      { title: 'Pricing - Postfly' },
       {
         name: 'description',
         content: 'Simple and feasible pricing for teams of all sizes.'

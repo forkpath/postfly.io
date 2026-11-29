@@ -38,7 +38,7 @@ Object.assign(env, {
   SENTRY_DISABLE_AUTO_UPLOAD: 'true',
   MAESTRO_CLI_NO_ANALYTICS: '1',
   MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000',
-  RAY_MOBILE_E2E: 'true',
+  POSTFLY_MOBILE_E2E: 'true',
   EXPO_PUBLIC_DEFAULT_LOCALE: 'en',
   EXPO_PUBLIC_AUTH_PASSWORD: 'true',
   EXPO_PUBLIC_AUTH_ANONYMOUS: 'false',
@@ -147,16 +147,17 @@ const adb = resolve(sdk, 'platform-tools/adb')
 const avdmanager = resolve(sdk, 'cmdline-tools/latest/bin/avdmanager')
 // Self-hosted runners keep tools and compiler caches outside the checkout, which
 // actions/checkout cleans before every job (docs/development/self-hosted-runners.md).
-const toolsDirectory = process.env.RAY_TESTING_TOOLS_DIR || resolve(root, '.cache/testing-tools')
-const nativeCacheDirectory = process.env.RAY_MOBILE_NATIVE_CACHE_DIR || resolve(root, '.cache/mobile-native')
+const toolsDirectory = process.env.POSTFLY_TESTING_TOOLS_DIR || resolve(root, '.cache/testing-tools')
+const nativeCacheDirectory = process.env.POSTFLY_MOBILE_NATIVE_CACHE_DIR || resolve(root, '.cache/mobile-native')
 const maestro =
-  process.env.RAY_MAESTRO_BIN ?? resolve(toolsDirectory, `maestro-${tools.maestroVersion}/maestro/bin/maestro`)
+  process.env.POSTFLY_MAESTRO_BIN ?? resolve(toolsDirectory, `maestro-${tools.maestroVersion}/maestro/bin/maestro`)
 // Native build parallelism. Hosted runners have 2 vCPUs; a self-hosted runner may set more.
-const buildJobs = Number(process.env.RAY_MOBILE_BUILD_JOBS || 2)
-if (!Number.isInteger(buildJobs) || buildJobs < 1) throw new Error('RAY_MOBILE_BUILD_JOBS must be a positive integer')
-const appId = 'com.ray.mobile.e2e'
+const buildJobs = Number(process.env.POSTFLY_MOBILE_BUILD_JOBS || 2)
+if (!Number.isInteger(buildJobs) || buildJobs < 1)
+  throw new Error('POSTFLY_MOBILE_BUILD_JOBS must be a positive integer')
+const appId = 'io.postfly.mobile.e2e'
 const iosRuntime = tools.iosRuntime
-const avdName = `ray-e2e-${runId}`
+const avdName = `postfly-e2e-${runId}`
 const arch = process.arch === 'arm64' ? 'arm64-v8a' : 'x86_64'
 
 try {
@@ -195,7 +196,7 @@ try {
   const port = server.address().port
   env.EXPO_PUBLIC_API_BASE_URL = `http://127.0.0.1:${port}`
   env.EXPO_PUBLIC_SITE_URL = env.EXPO_PUBLIC_API_BASE_URL
-  workspace = await mkdtemp(resolve(tmpdir(), `ray-mobile-${platform}-`))
+  workspace = await mkdtemp(resolve(tmpdir(), `postfly-mobile-${platform}-`))
   // Metro keeps its transform cache in $TMPDIR/metro-cache. A cache shared between runs
   // served a previous copy's route list and failed the bundle route check, so every run
   // starts empty; the directory is removed with the workspace.
@@ -229,8 +230,8 @@ try {
   const appPackage = JSON.parse(await readFile(packagePath, 'utf8'))
   if (appPackage.main === 'expo-router/entry') {
     // Keep the native bundle entry inside this copy even when dependencies are symlinked.
-    appPackage.main = './.ray-e2e-entry.js'
-    await writeFile(resolve(app, '.ray-e2e-entry.js'), "import 'expo-router/entry'\n")
+    appPackage.main = './.postfly-e2e-entry.js'
+    await writeFile(resolve(app, '.postfly-e2e-entry.js'), "import 'expo-router/entry'\n")
     await writeFile(packagePath, `${JSON.stringify(appPackage, null, 2)}\n`)
   }
   const expo = resolve(app, 'node_modules/expo/bin/cli')
@@ -403,9 +404,9 @@ try {
         '-jobs',
         String(buildJobs),
         '-workspace',
-        'RayE2E.xcworkspace',
+        'PostflyE2E.xcworkspace',
         '-scheme',
-        'RayE2E',
+        'PostflyE2E',
         '-configuration',
         'Release',
         '-sdk',
@@ -427,10 +428,10 @@ try {
       ],
       { cwd: resolve(app, 'ios'), timeout: 3_600_000 }
     )
-    artifact = resolve(report, 'RayE2E.app')
-    await cp(resolve(derived, 'Build/Products/Release-iphonesimulator/RayE2E.app'), artifact, { recursive: true })
+    artifact = resolve(report, 'PostflyE2E.app')
+    await cp(resolve(derived, 'Build/Products/Release-iphonesimulator/PostflyE2E.app'), artifact, { recursive: true })
     // Preserve executable permissions when GitHub uploads/downloads this artifact.
-    await command('tar', ['-czf', resolve(report, 'RayE2E.app.tar.gz'), '-C', report, 'RayE2E.app'])
+    await command('tar', ['-czf', resolve(report, 'PostflyE2E.app.tar.gz'), '-C', report, 'PostflyE2E.app'])
     await writeFile(resolve(report, 'native-build.json'), JSON.stringify({ platform, runId }))
     device = await command('xcrun', ['simctl', 'create', avdName, tools.iosDeviceType, iosRuntime])
     deviceOwned = true
@@ -496,7 +497,7 @@ try {
           '--last',
           '5m',
           '--predicate',
-          `process == "RayE2E"`
+          `process == "PostflyE2E"`
         ])
       )
       await cleanup(() => command('xcrun', ['simctl', 'shutdown', device]))

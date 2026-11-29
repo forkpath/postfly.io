@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const sourceRoot = fileURLToPath(new URL('../../', import.meta.url))
 
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), 'ray-clean-'))
+  const root = mkdtempSync(join(tmpdir(), 'postfly-clean-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   mkdirSync(join(root, 'scripts'))
   copyFileSync(join(sourceRoot, 'scripts/clean.mjs'), join(root, 'scripts/clean.mjs'))
@@ -76,7 +76,7 @@ test('preserves tracked output, deployment configuration, patches, credentials, 
   for (const path of preserved) write(path)
   execFileSync('git', ['add', '-f', 'apps/web/src/routeTree.gen.ts', 'build/source.ts'], { cwd: root })
   write('build/.cache/temporary')
-  const external = mkdtempSync(join(tmpdir(), 'ray-clean-external-'))
+  const external = mkdtempSync(join(tmpdir(), 'postfly-clean-external-'))
   t.after(() => rmSync(external, { recursive: true, force: true }))
   mkdirSync(join(external, 'dist'))
   writeFileSync(join(external, 'dist/keep'), 'outside')

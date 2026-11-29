@@ -17,7 +17,7 @@ const keys = generateKeyPairSync('rsa', {
 })
 const publicKey = forge.pki.publicKeyFromPem(keys.publicKey)
 const privateKey = forge.pki.privateKeyFromPem(keys.privateKey)
-const message = 'Ray synthetic signature regression fixture'
+const message = 'Postfly synthetic signature regression fixture'
 const digest = createHash('sha256').update(message).digest('latin1')
 const { asn1 } = forge
 const element = (type, value, constructed = false) => asn1.create(asn1.Class.UNIVERSAL, type, constructed, value)
@@ -74,9 +74,9 @@ function certificatePem() {
   certificate.validity.notBefore = new Date('2020-01-01T00:00:00Z')
   certificate.validity.notAfter = new Date('2035-01-01T00:00:00Z')
   const subject = [
-    { name: 'commonName', value: 'Ray synthetic signing fixture' },
-    { name: 'organizationName', value: 'Ray fixture organization' },
-    { name: 'organizationalUnitName', value: 'RAYTEST123' }
+    { name: 'commonName', value: 'Postfly synthetic signing fixture' },
+    { name: 'organizationName', value: 'Postfly fixture organization' },
+    { name: 'organizationalUnitName', value: 'POSTFLYTEST123' }
   ]
   certificate.setSubject(subject)
   certificate.setIssuer(subject)
@@ -86,9 +86,9 @@ function certificatePem() {
 
 test('certificate parsing and valid certificate signatures remain compatible', () => {
   const certificate = forge.pki.certificateFromPem(certificatePem())
-  assert.equal(certificate.subject.getField('CN').value, 'Ray synthetic signing fixture')
-  assert.equal(certificate.subject.getField('O').value, 'Ray fixture organization')
-  assert.equal(certificate.subject.getField('OU').value, 'RAYTEST123')
+  assert.equal(certificate.subject.getField('CN').value, 'Postfly synthetic signing fixture')
+  assert.equal(certificate.subject.getField('O').value, 'Postfly fixture organization')
+  assert.equal(certificate.subject.getField('OU').value, 'POSTFLYTEST123')
   assert.equal(certificate.verify(certificate), true)
 })
 
@@ -101,12 +101,12 @@ test('Expo update code signing shares the patched verifier and preserves signatu
     keyPair,
     validityNotBefore: new Date('2020-01-01T00:00:00Z'),
     validityNotAfter: new Date('2035-01-01T00:00:00Z'),
-    commonName: 'Ray synthetic update certificate'
+    commonName: 'Postfly synthetic update certificate'
   })
   signing.validateSelfSignedCertificate(certificate, keyPair)
   const signed = signing.signBufferRSASHA256AndVerify(privateKey, certificate, Buffer.from(message))
   assert.equal(verify('sha256', Buffer.from(message), keys.publicKey, Buffer.from(signed, 'base64')), true)
-  const csr = signing.convertCSRPEMToCSR(signing.convertCSRToCSRPEM(signing.generateCSR(keyPair, 'Ray fixture')))
+  const csr = signing.convertCSRPEMToCSR(signing.convertCSRToCSRPEM(signing.generateCSR(keyPair, 'Postfly fixture')))
   assert.equal(csr.verify(), true)
 })
 
@@ -119,7 +119,7 @@ test('the actual Expo signing adapter can read synthetic certificate metadata wi
   require.cache[spawnPath] = {
     exports: async (command, args) => {
       assert.equal(command, 'security')
-      assert.deepEqual(args, ['find-certificate', '-c', 'RAY_FIXTURE_ID', '-p'])
+      assert.deepEqual(args, ['find-certificate', '-c', 'POSTFLY_FIXTURE_ID', '-p'])
       calls++
       return { stdout: certificatePem() }
     }
@@ -127,11 +127,11 @@ test('the actual Expo signing adapter can read synthetic certificate metadata wi
   delete require.cache[securityPath]
   try {
     const security = require(securityPath)
-    assert.deepEqual(await security.resolveCertificateSigningInfoAsync('RAY_FIXTURE_ID'), {
-      signingCertificateId: 'RAY_FIXTURE_ID',
-      codeSigningInfo: 'Ray synthetic signing fixture',
-      appleTeamName: 'Ray fixture organization',
-      appleTeamId: 'RAYTEST123'
+    assert.deepEqual(await security.resolveCertificateSigningInfoAsync('POSTFLY_FIXTURE_ID'), {
+      signingCertificateId: 'POSTFLY_FIXTURE_ID',
+      codeSigningInfo: 'Postfly synthetic signing fixture',
+      appleTeamName: 'Postfly fixture organization',
+      appleTeamId: 'POSTFLYTEST123'
     })
     assert.equal(calls, 1)
   } finally {

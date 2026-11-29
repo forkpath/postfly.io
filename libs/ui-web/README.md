@@ -10,7 +10,7 @@ Web React/Radix UI 基础组件（表单、表格、弹层、导航等），复�
 
 Studio、Web、Desktop renderer、Extension；不用于 Native。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 
@@ -41,7 +41,7 @@ pnpm nx run ui-web:typecheck
 ## Component tests
 
 Run `pnpm nx run ui-web:test` and `pnpm nx run ui-web:typecheck-tests`.
-Use `RAY_TEST_COVERAGE=true pnpm nx run ui-web:test` to enforce the CI coverage baseline.
+Use `POSTFLY_TEST_COVERAGE=true pnpm nx run ui-web:test` to enforce the CI coverage baseline.
 The Button, Checkbox and Dialog specs exercise real component behavior with React Testing Library
 and jsdom, including disabled actions, accessible state, focus restoration and Escape handling.
 See the [coverage guide](../../docs/development/testing-coverage.md) for reporting and new tests.

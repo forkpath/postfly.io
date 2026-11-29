@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import { verifyImages } from '../release/publish-verified-images.mjs'
 
 function fixture() {
-  const prefix = 'example.invalid/ray'
+  const prefix = 'example.invalid/postfly'
   const commit = 'a'.repeat(40)
   const images = ['engine', 'web', 'pulse', 'worker', 'migrator'].map((service, index) => ({
     Id: `sha256:${String(index).repeat(64)}`,
@@ -63,7 +63,7 @@ test('retagging a different commit or replacing a tested image prevents publicat
 })
 
 test('the publication command exits before pushing when the artifact test failed', t => {
-  const directory = mkdtempSync(resolve(tmpdir(), 'ray-publish-gate-'))
+  const directory = mkdtempSync(resolve(tmpdir(), 'postfly-publish-gate-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const input = fixture()
   input.run.passed = false
@@ -83,8 +83,8 @@ test('the publication command exits before pushing when the artifact test failed
       PATH: directory,
       VERIFIED_IMAGE_REPORT: directory,
       GITHUB_OUTPUT: resolve(directory, 'outputs'),
-      RAY_RELEASE_IMAGE_PREFIX: input.prefix,
-      RAY_RELEASE_IMAGE_TAG: input.commit
+      POSTFLY_RELEASE_IMAGE_PREFIX: input.prefix,
+      POSTFLY_RELEASE_IMAGE_TAG: input.commit
     },
     encoding: 'utf8',
     timeout: 10_000

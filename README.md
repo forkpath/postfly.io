@@ -1,6 +1,6 @@
-# Ray · 跨端 SaaS 开发脚手架
+# Postfly · 基于 AI 的数字资产管理与创作跨平台工具
 
-Ray 是基于 Nx 的 monorepo。Web、Electron、Expo 和浏览器扩展共用契约与适配库；Kong 统一承接 HTTP 与 WebSocket 流量，Engine 处理 API，Pulse 处理实时连接，Worker 在内网消费 RabbitMQ 任务。
+Postfly 帮助个人创作者和小团队管理与创作图片、视频等数字资产。代码是基于 Nx 的 monorepo。Web、Electron、Expo 和浏览器扩展共用契约与适配库；Kong 统一承接 HTTP 与 WebSocket 流量，Engine 处理 API，Pulse 处理实时连接，Worker 在内网消费 RabbitMQ 任务。
 
 ## 开始使用
 
@@ -41,10 +41,10 @@ pnpm run doctor --running
 
 - [项目现状与已知限制](docs/development/status.md)
 - [分支维护与合并流程](docs/development/branch-workflow.md)
-- [框架与依赖边界](docs/architecture/ray-framework-nx-guide.md)
+- [框架与依赖边界](docs/architecture/postfly-framework-nx-guide.md)
 - [环境变量](docs/development/environment.md)
 - [本地启动与诊断](docs/development/bootstrap.md)
-- [一条命令生成完整业务资源](tools/ray-plugin/README.md)
+- [一条命令生成完整业务资源](tools/postfly-plugin/README.md)
 - [数据库模型与日常命令](libs/pg-dao/README.md)
 - [认证与授权](docs/architecture/authentication-and-authorized.md)
 - [组织上下文](docs/architecture/workspace-switching.md)

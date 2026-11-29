@@ -10,7 +10,7 @@ WXT 浏览器扩展，包含 popup/content/background 交互，使用 Web 认证
 
 Chrome/Firefox 用户；通过浏览器加载扩展产物，不能由其他库导入此 app。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

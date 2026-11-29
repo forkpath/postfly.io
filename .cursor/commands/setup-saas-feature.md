@@ -4,12 +4,12 @@
 
 本命令由 Cursor 直接维护，不同步到其他 Agent。它是路由入口，规范唯一源在 .agents/skills，以下路径均相对仓库根目录：
 
-1. 所有业务接口：完整读取 .agents/skills/ray-api-flow/SKILL.md 及其 references/architecture.md。
+1. 所有业务接口：完整读取 .agents/skills/postfly-api-flow/SKILL.md 及其 references/architecture.md。
 2. 数据模型/持久化/异步任务：按入口要求读取 references/persistence.md。
-3. HTTP：读取 .agents/skills/ray-rest-api-flow/SKILL.md 和 references/http.md。
-4. Pulse：读取 .agents/skills/ray-websocket-api-flow/SKILL.md 和 references/protocol.md。
-5. 页面与全栈：读取 .agents/skills/ray-module-dev/SKILL.md；Web/Desktop 加载 references/studio.md。
-6. 跨运行时选库：读取 .agents/skills/ray-api-flow/references/runtime-libraries.md。
+3. HTTP：读取 .agents/skills/postfly-rest-api-flow/SKILL.md 和 references/http.md。
+4. Pulse：读取 .agents/skills/postfly-websocket-api-flow/SKILL.md 和 references/protocol.md。
+5. 页面与全栈：读取 .agents/skills/postfly-module-dev/SKILL.md；Web/Desktop 加载 references/studio.md。
+6. 跨运行时选库：读取 .agents/skills/postfly-api-flow/references/runtime-libraries.md。
 
 实现顺序：资源权限 → 数据模型/Domain → 共享契约 → DTO/协议验证 → Use Case/CQRS → Infrastructure → Controller/Gateway → Client → 验证。
 所有业务读写必须经过 Use Case；仅健康检查和心跳等平台操作可明确豁免。

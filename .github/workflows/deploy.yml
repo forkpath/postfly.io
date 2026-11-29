@@ -65,19 +65,19 @@ jobs:
       postgres:
         image: docker.io/library/postgres:17@sha256:2203e6282d9e7de7c24d7da234e2a744fb325df366a3fd8ed940e8abbee39527
         env:
-          POSTGRES_USER: ray_release
-          POSTGRES_PASSWORD: ray_release_password
-          POSTGRES_DB: ray_release
+          POSTGRES_USER: postfly_release
+          POSTGRES_PASSWORD: postfly_release_password
+          POSTGRES_DB: postfly_release
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U ray_release -d ray_release"
+          --health-cmd "pg_isready -U postfly_release -d postfly_release"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
       IMAGE_PREFIX: ${{ needs.resolve.outputs.prefix }}
-      POSTGRES_DATABASE_URL: postgresql://ray_release:ray_release_password@127.0.0.1:5432/ray_release
+      POSTGRES_DATABASE_URL: postgresql://postfly_release:postfly_release_password@127.0.0.1:5432/postfly_release
       VITE_URL: ${{ vars.BUILD_PUBLIC_ORIGIN }}
       VITE_API_BASE_URL: ${{ vars.BUILD_PUBLIC_ORIGIN }}
       CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
@@ -136,8 +136,8 @@ jobs:
           file: docker/engine.Dockerfile
           load: true
           tags: ${{ env.IMAGE_PREFIX }}/engine:${{ github.sha }}
-          cache-from: type=gha,scope=ray-engine
-          cache-to: type=gha,mode=max,scope=ray-engine
+          cache-from: type=gha,scope=postfly-engine
+          cache-to: type=gha,mode=max,scope=postfly-engine
       - id: web
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -145,8 +145,8 @@ jobs:
           file: docker/web.Dockerfile
           load: true
           tags: ${{ env.IMAGE_PREFIX }}/web:${{ github.sha }}
-          cache-from: type=gha,scope=ray-web
-          cache-to: type=gha,mode=max,scope=ray-web
+          cache-from: type=gha,scope=postfly-web
+          cache-to: type=gha,mode=max,scope=postfly-web
       - id: pulse
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -154,8 +154,8 @@ jobs:
           file: docker/pulse.Dockerfile
           load: true
           tags: ${{ env.IMAGE_PREFIX }}/pulse:${{ github.sha }}
-          cache-from: type=gha,scope=ray-pulse
-          cache-to: type=gha,mode=max,scope=ray-pulse
+          cache-from: type=gha,scope=postfly-pulse
+          cache-to: type=gha,mode=max,scope=postfly-pulse
       - id: worker
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -163,8 +163,8 @@ jobs:
           file: docker/worker.Dockerfile
           load: true
           tags: ${{ env.IMAGE_PREFIX }}/worker:${{ github.sha }}
-          cache-from: type=gha,scope=ray-worker
-          cache-to: type=gha,mode=max,scope=ray-worker
+          cache-from: type=gha,scope=postfly-worker
+          cache-to: type=gha,mode=max,scope=postfly-worker
       - id: migrator
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -172,8 +172,8 @@ jobs:
           file: docker/migrator.Dockerfile
           load: true
           tags: ${{ env.IMAGE_PREFIX }}/migrator:${{ github.sha }}
-          cache-from: type=gha,scope=ray-migrator
-          cache-to: type=gha,mode=max,scope=ray-migrator
+          cache-from: type=gha,scope=postfly-migrator
+          cache-to: type=gha,mode=max,scope=postfly-migrator
 
       - name: Report release image disk usage
         if: always()
@@ -185,15 +185,15 @@ jobs:
         id: verify-images
         run: node scripts/testing/run-backend.mjs release artifact
         env:
-          RAY_RELEASE_IMAGE_PREFIX: ${{ env.IMAGE_PREFIX }}
-          RAY_RELEASE_IMAGE_TAG: ${{ github.sha }}
+          POSTFLY_RELEASE_IMAGE_PREFIX: ${{ env.IMAGE_PREFIX }}
+          POSTFLY_RELEASE_IMAGE_TAG: ${{ github.sha }}
       - name: Publish only the tested images
         id: publish
         run: node scripts/release/publish-verified-images.mjs
         env:
           VERIFIED_IMAGE_REPORT: ${{ steps.verify-images.outputs.report }}
-          RAY_RELEASE_IMAGE_PREFIX: ${{ env.IMAGE_PREFIX }}
-          RAY_RELEASE_IMAGE_TAG: ${{ github.sha }}
+          POSTFLY_RELEASE_IMAGE_PREFIX: ${{ env.IMAGE_PREFIX }}
+          POSTFLY_RELEASE_IMAGE_TAG: ${{ github.sha }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
@@ -210,7 +210,7 @@ jobs:
       name: ${{ needs.resolve.outputs.environment }}
       url: ${{ vars.PUBLIC_ORIGIN }}
     env:
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/ray' }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/postfly' }}
       DEPLOY_PORT: ${{ vars.DEPLOY_PORT || 22 }}
       DEPLOY_HOST_FINGERPRINT: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
       PUBLIC_ORIGIN: ${{ vars.PUBLIC_ORIGIN }}

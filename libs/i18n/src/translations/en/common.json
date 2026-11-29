@@ -213,11 +213,11 @@
     "check": "Check for updates",
     "download": "Download update",
     "restart": "Restart and install",
-    "restartHint": "Save your work before restarting. Ray will close to install the update.",
+    "restartHint": "Save your work before restarting. Postfly will close to install the update.",
     "bridgeError": "Could not reach the update service. Please try again.",
     "states": {
       "unconfigured": "Updates are not configured for this build.",
-      "idle": "Check for a new version of Ray.",
+      "idle": "Check for a new version of Postfly.",
       "checking": "Checking for updates…",
       "not-available": "You’re up to date.",
       "available": "A new version is ready to download.",

@@ -10,7 +10,7 @@ Web/桌面 renderer 共享页面模块：认证、用户设置、组织、admin 
 
 apps/web 和 apps/desktop renderer 的路由组合层；不要让 native 依赖 DOM 页面。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

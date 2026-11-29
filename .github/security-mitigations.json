@@ -20,7 +20,7 @@
       "removal": "Upgrade to a released upstream fix, remove the pnpm patch and this record, regenerate the frozen lockfile, rerun regressions, raw audit and the full native CI matrix. Never renew automatically.",
       "files": {
         "patches/node-forge@1.4.0.patch": "266a573c1d45837e959f85fbe574e371c5f667a622504161b388838532ccf439",
-        "scripts/ci/node-forge-patch.test.mjs": "020f6a308e5788942b56f6ca0cda5615f0e73a1fe92da832ce14a7309b57f16a"
+        "scripts/ci/node-forge-patch.test.mjs": "bdefe83e5b396b18250f56ac8f02ee6e7e4adbd7b6ddaf2fefbfe187b86f0323"
       }
     },
     {

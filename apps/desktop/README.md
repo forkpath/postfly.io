@@ -10,7 +10,7 @@ Electron 桌面应用，main/preload 使用 Node/Electron，renderer 使用共�
 
 桌面最终用户；业务 UI 消费 Web 库，主进程能力经明确 IPC/preload 边界暴露。其他项目不得导入 app。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 开发、构建与发布
 
@@ -25,21 +25,21 @@ pnpm nx run desktop:package
 
 开发脚本等待 renderer 服务与 main/preload 首次构建，main/preload 变化会重启 Electron。Ctrl+C 回收全部进程。正式包使用 file:// 与 hash 路由，不读取 DESKTOP_DEV_URL。构建产物在 `.vite`，安装包在 `dist/desktop/<local|test|release>/<darwin|win32>/<arch>`。
 
-macOS 生成 DMG 和更新必需的 ZIP；Windows 生成每用户 NSIS，支持安装目录选择，卸载默认保留用户数据。当前不支持 Linux 发布。图标来自共享 Ray logo；`build-resources` 内 PNG/ICO/ICNS 为提交的发布资源。
+macOS 生成 DMG 和更新必需的 ZIP；Windows 生成每用户 NSIS，支持安装目录选择，卸载默认保留用户数据。当前不支持 Linux 发布。图标来自共享 Postfly logo；`build-resources` 内 PNG/ICO/ICNS 为提交的发布资源。
 
 ### 配置与凭据
 
 - `DESKTOP_PORT`：开发端口，默认 4200。
 - `VITE_URL`、`VITE_API_BASE_URL`、`VITE_API_ENDPOINT`：renderer 站点/API/认证地址；file:// 应用须使用可访问的绝对地址。
 - `VITE_SENTRY_DESKTOP_DSN`、`VITE_SENTRY_ENVIRONMENT`：允许公开，构建时注入主进程；不依赖用户电脑的环境变量。
-- `DESKTOP_UPDATE_BASE_URL`：公开 HTTPS 更新根地址，如 `https://downloads.example.com/ray`。不能包含用户名、密码、查询或 fragment；生产地址不可使用 HTTP。
+- `DESKTOP_UPDATE_BASE_URL`：公开 HTTPS 更新根地址，如 `https://downloads.example.com/postfly`。不能包含用户名、密码、查询或 fragment；生产地址不可使用 HTTP。
 - `DESKTOP_ARCH`：macOS arm64/x64，Windows x64。`DESKTOP_PROFILE` 默认 local，test 只用于测试，release 由发布命令选择。
 - `CSC_LINK`、`CSC_KEY_PASSWORD`：macOS Developer ID 签名证书及密码；`APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD`、`APPLE_TEAM_ID`：公证凭据。
 - `WIN_CSC_LINK`、`WIN_CSC_KEY_PASSWORD`、`DESKTOP_WIN_PUBLISHER`：Windows 签名证书、密码、准确匹配证书的发布者名。
 - `DESKTOP_S3_ENDPOINT`、`DESKTOP_S3_REGION`、`DESKTOP_S3_BUCKET`、`DESKTOP_S3_PREFIX`、`DESKTOP_S3_PATH_STYLE`：发布存储配置。endpoint 留空使用 AWS，兼容存储可设置 endpoint 与 path-style=true。
 - `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`（必要时 `AWS_SESSION_TOKEN`）：仅上传进程使用。桶对外读取通过 CDN/HTTPS 完成，客户端不携带上传密钥。
 
-`DESKTOP_UPDATE_BASE_URL` 必须映射到桶的 `DESKTOP_S3_PREFIX`。例如 URL `/ray` 对应 prefix `ray`，其下生成 `stable/darwin/arm64/latest-mac.yml` 等；每个平台/架构单独目录。配置缺失的普通包显示“未配置更新”，不发请求；release 缺少 URL/签名凭据直接失败。
+`DESKTOP_UPDATE_BASE_URL` 必须映射到桶的 `DESKTOP_S3_PREFIX`。例如 URL `/postfly` 对应 prefix `postfly`，其下生成 `stable/darwin/arm64/latest-mac.yml` 等；每个平台/架构单独目录。配置缺失的普通包显示“未配置更新”，不发请求；release 缺少 URL/签名凭据直接失败。
 
 Electron 下载默认使用官方源；需要镜像时仅为命令设置 `ELECTRON_MIRROR`。不要使用 NODE*OPTIONS 注入镜像，也不要将签名/上传凭据放进 VITE* 变量。
 
@@ -86,9 +86,9 @@ e2e 与 update-e2e 使用同一测试打包目录，当前应顺序执行。
 本地 MinIO（仅测试凭据）：
 
 ```sh
-docker run --rm -d --name ray-minio -p 9000:9000 -e MINIO_ROOT_USER=ray-test -e MINIO_ROOT_PASSWORD=ray-test-password ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z@sha256:a4938f37f1be1841b8e7b627ad0207b265345fd0d063e42d7410c78af0e63e68 server /data
-DESKTOP_S3_ENDPOINT=http://127.0.0.1:9000 DESKTOP_S3_BUCKET=ray-desktop-test AWS_ACCESS_KEY_ID=ray-test AWS_SECRET_ACCESS_KEY=ray-test-password pnpm nx run desktop:publish-test
-docker stop ray-minio
+docker run --rm -d --name postfly-minio -p 9000:9000 -e MINIO_ROOT_USER=postfly-test -e MINIO_ROOT_PASSWORD=postfly-test-password ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z@sha256:a4938f37f1be1841b8e7b627ad0207b265345fd0d063e42d7410c78af0e63e68 server /data
+DESKTOP_S3_ENDPOINT=http://127.0.0.1:9000 DESKTOP_S3_BUCKET=postfly-desktop-test AWS_ACCESS_KEY_ID=postfly-test AWS_SECRET_ACCESS_KEY=postfly-test-password pnpm nx run desktop:publish-test
+docker stop postfly-minio
 ```
 
 测试仅操作随机 integration/ 前缀并清理测试对象。正式 bucket 不用于集成测试。Docker、签名凭据或平台 runner 不可用时，将相应项目作为阻塞项报告，不把跳过当成通过。

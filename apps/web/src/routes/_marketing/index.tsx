@@ -18,12 +18,12 @@ import { UseCases } from '~/components/marketing/use-cases'
 export const Route = createFileRoute('/_marketing/')({
   head: () => ({
     meta: [
-      { title: 'Ray - AI 驱动的智能工作流平台' },
+      { title: 'Postfly - AI 驱动的智能工作流平台' },
       {
         name: 'description',
         content: '赋能开发者和技术团队可视化地创建、模拟和管理 AI 驱动的工作流'
       },
-      { property: 'og:title', content: 'Ray - AI Powered Workflow Platform' },
+      { property: 'og:title', content: 'Postfly - AI Powered Workflow Platform' },
       {
         property: 'og:description',
         content: 'Empower developers and technical teams to create, simulate, and manage AI-driven workflows visually'

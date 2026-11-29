@@ -64,7 +64,7 @@ Docker 不提供这些服务名的 SRV 记录；优先查询 SRV 可能回退到
 | Secret   | `GHCR_PULL_TOKEN`                              | 私有 GHCR 镜像只读拉取凭据                       |
 | Variable | `PUBLIC_ORIGIN`                                | 该环境 HTTPS 网关 origin；不带路径或末尾斜杠     |
 | Variable | `DEPLOY_HOST_FINGERPRINT`                      | 只填 `SHA256:哈希`，不含位数、用户或 `(ED25519)` |
-| Variable | `DEPLOY_PATH`                                  | 服务器部署目录，默认 `/opt/ray`                  |
+| Variable | `DEPLOY_PATH`                                  | 服务器部署目录，默认 `/opt/postfly`              |
 | Variable | `DEPLOY_PORT`                                  | SSH 端口，默认 22                                |
 
 例如使用 `gh secret set DEPLOY_SSH_KEY --env staging --repo owner/repo < /安全路径/staging-key`

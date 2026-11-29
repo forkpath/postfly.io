@@ -32,7 +32,7 @@
         "env": "VITE_REACT_SCAN_ENABLED"
       },
       {
-        "env": "RAY_EXTENSION_E2E"
+        "env": "POSTFLY_EXTENSION_E2E"
       },
       {
         "env": "NODE_ENV"
@@ -115,7 +115,7 @@
     ],
     "expoBuildEnvironment": [
       {
-        "env": "RAY_MOBILE_E2E"
+        "env": "POSTFLY_MOBILE_E2E"
       },
       {
         "env": "NODE_ENV"
@@ -206,7 +206,7 @@
       "{workspaceRoot}/scripts/testing/unit-coverage.mts",
       "{workspaceRoot}/scripts/testing/unit-coverage-thresholds.json",
       {
-        "env": "RAY_TEST_COVERAGE"
+        "env": "POSTFLY_TEST_COVERAGE"
       }
     ]
   },

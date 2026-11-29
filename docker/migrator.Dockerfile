@@ -11,7 +11,7 @@ COPY tools/migrator/package.json ./tools/migrator/package.json
 # This tool has no workspace dependencies. Enable lockfile-based deploy only in
 # the image's copy of the lockfile, keeping the source workspace configuration intact.
 RUN sed -i '/^settings:$/a\  injectWorkspacePackages: true' pnpm-lock.yaml && \
-    pnpm --config.inject-workspace-packages=true --filter @ray/migrator \
+    pnpm --config.inject-workspace-packages=true --filter @postfly/migrator \
     deploy --prod --ignore-scripts /runtime
 
 FROM node:24.14.1-alpine

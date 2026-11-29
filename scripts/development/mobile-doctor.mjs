@@ -41,9 +41,9 @@ export async function checkMobileTools({
   if (e2e) {
     await check('E2E Maestro', async () => {
       const binary =
-        env.RAY_MAESTRO_BIN ??
+        env.POSTFLY_MAESTRO_BIN ??
         resolve(
-          env.RAY_TESTING_TOOLS_DIR || resolve(directory, '.cache/testing-tools'),
+          env.POSTFLY_TESTING_TOOLS_DIR || resolve(directory, '.cache/testing-tools'),
           `maestro-${tools.maestroVersion}/maestro/bin/maestro`
         )
       const version = await execute(binary, ['--version'])

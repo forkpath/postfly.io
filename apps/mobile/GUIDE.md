@@ -1,4 +1,4 @@
-# Ray Mobile 开发指南
+# Postfly Mobile 开发指南
 
 本文档覆盖 macOS 环境下 Expo (React Native) 移动应用的完整开发流程：环境准备、开发调试、构建打包、发布上架。
 
@@ -175,7 +175,7 @@ pnpm nx run mobile:e2e:android
 ```
 
 安装脚本读取固定版本与 SHA-256，下载到 `.cache/testing-tools` 并校验，不更改系统 Maestro。
-已有同版本可设置 `RAY_MAESTRO_BIN`。完整测试约定见 [移动端 E2E 指南](../../docs/development/testing-mobile.md)。
+已有同版本可设置 `POSTFLY_MAESTRO_BIN`。完整测试约定见 [移动端 E2E 指南](../../docs/development/testing-mobile.md)。
 本机工具版本与固定配置不匹配时检查会失败；不要为消除检查错误而跳过真实编译或设备测试。
 
 ## 2. 账号与证书
@@ -473,7 +473,7 @@ nx run mobile:submit
 
 首次提交前需要：
 
-- **iOS**：在 App Store Connect 创建 App 记录（bundleId: `com.ray.mobile`）
+- **iOS**：在 App Store Connect 创建 App 记录（bundleId: `io.postfly.mobile`）
 - **Android**：在 Google Play Console 创建应用
 
 ---

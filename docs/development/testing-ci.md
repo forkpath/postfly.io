@@ -87,7 +87,7 @@ dev 与 main 的 ruleset 都要求 `Required checks` 与 `PR policy`，只能通
 pnpm ci:checks
 pnpm ci:nx-cache-contracts
 EXTENSION_BUILD_DIR=/absolute/path/to/extracted/chrome pnpm nx run extension:e2e-artifact
-RAY_RELEASE_IMAGE_PREFIX=local/ray RAY_RELEASE_IMAGE_TAG=<40-character-commit> node scripts/testing/run-backend.mjs release artifact
+POSTFLY_RELEASE_IMAGE_PREFIX=local/postfly POSTFLY_RELEASE_IMAGE_TAG=<40-character-commit> node scripts/testing/run-backend.mjs release artifact
 SMOKE_BASE_URL=https://your-deployed-origin node scripts/release/framework-smoke.mjs
 ```
 

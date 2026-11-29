@@ -20,10 +20,10 @@ import { founders } from '~/constants/marketing/founders'
 export const Route = createFileRoute('/_marketing/about')({
   head: () => ({
     meta: [
-      { title: 'About - Ray' },
+      { title: 'About - Postfly' },
       {
         name: 'description',
-        content: 'Learn about the team behind Ray and our mission to revolutionize AI-driven workflows.'
+        content: 'Learn about the team behind Postfly and our mission to revolutionize AI-driven workflows.'
       }
     ]
   }),

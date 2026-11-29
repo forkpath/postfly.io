@@ -10,7 +10,7 @@ Web Billing 客户端项目预留。目前公开实现只有返回项目名称�
 
 计划供 Web/renderer 使用；现有真实 Web 计费请求在 api-client 和应用/Studio 中，不应把此库当完整支付能力。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

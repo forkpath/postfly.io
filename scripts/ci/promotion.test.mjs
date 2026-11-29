@@ -101,19 +101,19 @@ test('the real command refuses a deployment once its branch has advanced', async
 test('deployment configuration requires environment credentials, HTTPS and a pinned SSH host', () => {
   const env = {
     DEPLOY_HOST: 'example.invalid',
-    DEPLOY_USER: 'ray',
+    DEPLOY_USER: 'postfly',
     DEPLOY_SSH_KEY: 'isolated-test-value',
     GHCR_TOKEN: 'isolated-test-value',
     PUBLIC_ORIGIN: 'https://example.invalid',
     DEPLOY_HOST_FINGERPRINT: `SHA256:${'a'.repeat(43)}`,
-    DEPLOY_PATH: '/opt/ray-staging'
+    DEPLOY_PATH: '/opt/postfly-staging'
   }
   deploymentConfig(env)
   for (const change of [
     { DEPLOY_SSH_KEY: '' },
     { DEPLOY_HOST_FINGERPRINT: '' },
-    { DEPLOY_PATH: '/opt/../ray' },
-    { DEPLOY_PATH: '/opt/ray;whoami' },
+    { DEPLOY_PATH: '/opt/../postfly' },
+    { DEPLOY_PATH: '/opt/postfly;whoami' },
     { DEPLOY_PORT: '70000' },
     { PUBLIC_ORIGIN: 'http://example.invalid' },
     { PUBLIC_ORIGIN: 'https://example.invalid/' }

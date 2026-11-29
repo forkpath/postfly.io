@@ -3,13 +3,13 @@ globs: services/{engine,pulse,worker}/src/**/*.ts,libs/{auth-server,server-nest,
 alwaysApply: false
 ---
 
-# Ray backend entry
+# Postfly backend entry
 
 Follow repository AGENTS.md. Canonical skill content lives in .agents/skills.
 
-For API/domain/persistence work read ray-api-flow/SKILL.md and its routed references;
-HTTP uses ray-rest-api-flow; raw ws Pulse uses ray-websocket-api-flow.
-Before changing Engine or PG models read .agents/skills/ray-api-flow/SKILL.md and its references/architecture.md end-to-end.
+For API/domain/persistence work read postfly-api-flow/SKILL.md and its routed references;
+HTTP uses postfly-rest-api-flow; raw ws Pulse uses postfly-websocket-api-flow.
+Before changing Engine or PG models read .agents/skills/postfly-api-flow/SKILL.md and its references/architecture.md end-to-end.
 
 All business reads and writes go through Use Cases. Domain is framework-free;
 Use Cases depend on ports, never database/SDK implementations.

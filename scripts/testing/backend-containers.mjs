@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { GenericContainer, Network, PullPolicy, Wait } from 'testcontainers'
 import { parse } from 'yaml'
 
-export const TEST_RUN_LABEL = 'io.ray.test.run'
+export const TEST_RUN_LABEL = 'io.postfly.test.run'
 const STARTUP_LOG_LINES = 80
 
 // Test the same immutable infrastructure versions that deployment will pull.
@@ -47,10 +47,10 @@ export class BackendContainers {
       const { password, database } = this
       if (service === 'postgres') {
         container
-          .withEnvironment({ POSTGRES_USER: 'ray_test', POSTGRES_PASSWORD: password, POSTGRES_DB: database })
+          .withEnvironment({ POSTGRES_USER: 'postfly_test', POSTGRES_PASSWORD: password, POSTGRES_DB: database })
           .withExposedPorts(5432)
           .withHealthCheck({
-            test: ['CMD-SHELL', 'pg_isready -U ray_test -d "$POSTGRES_DB"'],
+            test: ['CMD-SHELL', 'pg_isready -U postfly_test -d "$POSTGRES_DB"'],
             interval: 2000,
             timeout: 3000,
             retries: 60
@@ -67,7 +67,7 @@ export class BackendContainers {
             MONGO_INITDB_ROOT_USERNAME: 'root',
             MONGO_INITDB_ROOT_PASSWORD: password,
             MONGO_INITDB_DATABASE: database,
-            RAY_TEST_PASSWORD: password,
+            POSTFLY_TEST_PASSWORD: password,
             // Same as docker/docker-compose.infra.yml: MongoDB 8 refuses to start on Linux 6.19+
             // while TCMalloc's per-CPU caches are active (SERVER-121912).
             GLIBC_TUNABLES: 'glibc.pthread.rseq=1'
@@ -82,7 +82,7 @@ export class BackendContainers {
           .withHealthCheck({
             test: [
               'CMD-SHELL',
-              'mongosh --quiet -u ray_test -p "$RAY_TEST_PASSWORD" --authenticationDatabase "$MONGO_INITDB_DATABASE" --eval "db.adminCommand({ping:1}).ok"'
+              'mongosh --quiet -u postfly_test -p "$POSTFLY_TEST_PASSWORD" --authenticationDatabase "$MONGO_INITDB_DATABASE" --eval "db.adminCommand({ping:1}).ok"'
             ],
             interval: 5000,
             timeout: 20000,
@@ -91,7 +91,7 @@ export class BackendContainers {
       } else {
         container
           .withEnvironment({
-            RABBITMQ_DEFAULT_USER: 'ray_test',
+            RABBITMQ_DEFAULT_USER: 'postfly_test',
             RABBITMQ_DEFAULT_PASS: password,
             RABBITMQ_DEFAULT_VHOST: database,
             RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: '+S 2:2 +A 4',
@@ -158,16 +158,16 @@ export class BackendContainers {
   async release({ prefix, tag, secret }) {
     const environment = {
       NODE_ENV: 'production',
-      POSTGRES_DATABASE_URL: `postgresql://ray_test:${this.password}@postgres:5432/${this.database}`,
+      POSTGRES_DATABASE_URL: `postgresql://postfly_test:${this.password}@postgres:5432/${this.database}`,
       REDIS_HOST: 'redis',
       REDIS_PORT: '6379',
       REDIS_PASSWORD: this.password,
       MONGO_HOST: 'mongo',
       MONGO_PORT: '27017',
-      MONGO_INITDB_ROOT_USERNAME: 'ray_test',
+      MONGO_INITDB_ROOT_USERNAME: 'postfly_test',
       MONGO_INITDB_ROOT_PASSWORD: this.password,
       MONGO_INITDB_DATABASE: this.database,
-      RABBITMQ_URI: `amqp://ray_test:${this.password}@rabbitmq:5672/${this.database}`,
+      RABBITMQ_URI: `amqp://postfly_test:${this.password}@rabbitmq:5672/${this.database}`,
       BETTER_AUTH_SECRET: secret,
       BETTER_AUTH_URL: 'http://127.0.0.1:4178',
       LOGGER_FILE_ENABLED: 'false',

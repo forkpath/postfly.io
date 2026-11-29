@@ -1,15 +1,15 @@
-# Ray 业务资源生成器
+# Postfly 业务资源生成器
 
 在仓库根目录预览，然后去掉 `--dry-run` 执行同一条命令：
 
 ```sh
-pnpm nx g @ray/plugin:resource reading-note --plural=reading-notes --ownership=user --dry-run --no-interactive
+pnpm nx g @postfly/plugin:resource reading-note --plural=reading-notes --ownership=user --dry-run --no-interactive
 ```
 
 组织资源使用 `--ownership=organization`，例如：
 
 ```sh
-pnpm nx g @ray/plugin:resource team-note --plural=team-notes --ownership=organization --dry-run --no-interactive
+pnpm nx g @postfly/plugin:resource team-note --plural=team-notes --ownership=organization --dry-run --no-interactive
 ```
 
 名称必须是单数 kebab-case，复数路由显式指定以支持 `category/categories` 等不规则形式。
@@ -51,7 +51,7 @@ Web 路由参考 `apps/web/src/routes/_app/admin`。
 3. 执行相关项目检查及隔离 HTTP 验收：
 
 ```sh
-pnpm nx run-many -t lint,typecheck,typecheck-tests,test -p engine,payload,api-client,ray-plugin
+pnpm nx run-many -t lint,typecheck,typecheck-tests,test -p engine,payload,api-client,postfly-plugin
 pnpm nx run engine:e2e
 ```
 
@@ -62,22 +62,22 @@ DTO、CRUD 持久化、分页总数和跨用户/跨组织隔离，并清理其�
 在退出登录或切换组织前调用生成的 `clearReadingNoteScope(queryClient, previousScope)`（名称随资源变化），
 先取消旧请求再移除旧范围缓存。新请求使用新 scope，不能把固定 `me` 当作缓存身份。
 
-`ray.resources.json` 登记已生成资源。`ray-plugin:test` 检查这些资源的内部层次依赖，包括别名、barrel、
+`postfly.resources.json` 登记已生成资源。`postfly-plugin:test` 检查这些资源的内部层次依赖，包括别名、barrel、
 type import、动态 import 和 require；Domain/Use Case 不得依赖数据库、Nest 或具体仓储，Handler 不得直接访问数据库。
 这项检查针对已生成资源，不表示历史模块已经全部迁移到新规则。
 
 ## 维护生成器
 
 ```sh
-pnpm nx run ray-plugin:test
-pnpm nx run ray-plugin:e2e
+pnpm nx run postfly-plugin:test
+pnpm nx run postfly-plugin:e2e
 ```
 
-修改权限或 DTO 模板时，使用 `pnpm nx run ray-plugin:e2e:guards` 追加反向验证：仅在临时副本中移除
+修改权限或 DTO 模板时，使用 `pnpm nx run postfly-plugin:e2e:guards` 追加反向验证：仅在临时副本中移除
 一个 DTO 校验和一个仓储 owner 条件，必须观察到对应的真实 HTTP 测试失败，然后恢复文件并清理环境。
 常规 CI 执行正向验收，避免每次都重复启动用于反向验证的基础服务。
 
 后者在临时源码副本中真正调用 Nx CLI，分别生成个人和组织资源，证明 dry-run 无源码修改、重复生成被拒绝，
 再运行类型检查、零 warning lint、带覆盖率门槛的单测，以及真实 HTTP/Postgres 验收。
-依赖安装作为输入复用，Nx 结果缓存与生成代码留在临时副本；报告保留在 `dist/test-results/ray-plugin/`。
+依赖安装作为输入复用，Nx 结果缓存与生成代码留在临时副本；报告保留在 `dist/test-results/postfly-plugin/`。
 CI 对生成器或其依赖受影响的 PR 执行此 Linux 任务，并将其纳入 `Required checks`。

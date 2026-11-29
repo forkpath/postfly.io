@@ -10,7 +10,7 @@ Stripe Checkout/Portal/Webhook、RevenueCat Webhook 与 PG customer/subscription
 
 Engine 计费用例与受控 Node 集成工具；不得由 Web/Native 直接导入。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

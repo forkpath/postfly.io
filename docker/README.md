@@ -12,8 +12,8 @@
 | `mongo/init-db.js`         | 空 MongoDB 数据卷首次启动时建立应用数据库用户                |
 
 本地推荐：`pnpm bootstrap --seed --start`。也可分步执行 `pnpm docker:dev` → `pnpm db:init` → `pnpm dev`。
-自动生成的 `.env` 用 `COMPOSE_PROJECT_NAME` 和 `RAY_DEV_NAMESPACE` 隔离每个副本的容器、网络和数据卷，并记录实际端口。
-没有 namespace 变量的既有配置保留 `ray-*` 容器/卷名称；网络由 Docker 分配，不再固定子网。
+自动生成的 `.env` 用 `COMPOSE_PROJECT_NAME` 和 `POSTFLY_DEV_NAMESPACE` 隔离每个副本的容器、网络和数据卷，并记录实际端口。
+没有 namespace 变量的既有配置保留 `postfly-*` 容器/卷名称；网络由 Docker 分配，不再固定子网。
 Postgres、Redis、Mongo、RabbitMQ 的宿主机端口只绑定 loopback；Kong 仍可供局域网真机访问。
 `docker:dev:down` 保留数据，勿用 `down -v` 代替普通停止。
 本机 RabbitMQ 默认使用两个 Erlang scheduler，CLI 使用一个，避免与编译任务争抢

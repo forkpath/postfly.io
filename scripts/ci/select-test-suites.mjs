@@ -76,7 +76,7 @@ export function selectTestSuites({ affected, nativeAffected = affected, files, f
     extension: has('extension'),
     desktop: has('desktop'),
     web: has('web') || has('web-e2e'),
-    generator: has('ray-plugin') || files.includes('ray.resources.json'),
+    generator: has('postfly-plugin') || files.includes('postfly.resources.json'),
     // Fresh-checkout setup: only environment-level inputs, not ordinary app code.
     bootstrap:
       all ||

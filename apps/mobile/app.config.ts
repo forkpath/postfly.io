@@ -1,7 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 
 // A separate installed app keeps device tests away from real accounts and OTA.
-const isE2E = process.env.RAY_MOBILE_E2E === 'true'
+const isE2E = process.env.POSTFLY_MOBILE_E2E === 'true'
 
 const SPLASH = {
   imageWidth: 150,
@@ -14,9 +14,9 @@ const SPLASH = {
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: isE2E ? 'Ray E2E' : 'Ray',
-  slug: 'ray',
-  scheme: isE2E ? 'ray-e2e' : 'ray',
+  name: isE2E ? 'Postfly E2E' : 'Postfly',
+  slug: 'postfly',
+  scheme: isE2E ? 'postfly-e2e' : 'postfly',
   version: '0.1.0',
   orientation: 'portrait',
   icon: './public/images/icon/ios.png',
@@ -28,7 +28,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     url: process.env.EXPO_PUBLIC_EAS_UPDATES_URL ?? 'https://u.expo.dev/placeholder'
   },
   ios: {
-    bundleIdentifier: isE2E ? 'com.ray.mobile.e2e' : 'com.ray.mobile',
+    bundleIdentifier: isE2E ? 'io.postfly.mobile.e2e' : 'io.postfly.mobile',
     supportsTablet: true,
     usesAppleSignIn: true,
     infoPlist: {
@@ -37,7 +37,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     }
   },
   android: {
-    package: isE2E ? 'com.ray.mobile.e2e' : 'com.ray.mobile',
+    package: isE2E ? 'io.postfly.mobile.e2e' : 'io.postfly.mobile',
     adaptiveIcon: {
       monochromeImage: './public/images/icon/android/monochrome.png',
       foregroundImage: './public/images/icon/android/adaptive.png',

@@ -47,8 +47,8 @@ function createConfig(env = process.env, platform = process.platform, arch = env
     ...(profile === 'test' && env.DESKTOP_TEST_CACHE
       ? { appId: `com.forkpath.desktop.${env.DESKTOP_TEST_CACHE}` }
       : { appId: 'com.forkpath.desktop' }),
-    productName: 'Ray',
-    executableName: 'Ray',
+    productName: 'Postfly',
+    executableName: 'Postfly',
     electronVersion: pkg.devDependencies.electron,
     directories: { output: `../../dist/desktop/${profile}/${platform}/${arch}`, buildResources: 'build-resources' },
     extraMetadata: {
@@ -73,7 +73,7 @@ function createConfig(env = process.env, platform = process.platform, arch = env
     },
     // electron-builder expands these placeholders, not JavaScript.
     // eslint-disable-next-line no-template-curly-in-string
-    artifactName: 'Ray-${version}-${os}-${arch}.${ext}',
+    artifactName: 'Postfly-${version}-${os}-${arch}.${ext}',
     forceCodeSigning: profile === 'release',
     electronFuses: {
       runAsNode: false,
@@ -108,7 +108,7 @@ function createConfig(env = process.env, platform = process.platform, arch = env
       deleteAppDataOnUninstall: false,
       ...(profile === 'test'
         ? {
-            shortcutName: env.DESKTOP_TEST_CACHE || 'Ray Test',
+            shortcutName: env.DESKTOP_TEST_CACHE || 'Postfly Test',
             createDesktopShortcut: false,
             createStartMenuShortcut: false
           }

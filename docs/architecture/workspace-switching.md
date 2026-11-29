@@ -1,6 +1,6 @@
 # 个人与组织上下文
 
-Ray 使用 Better Auth 的 User、Organization、Member 与 Session。界面上的“空间”表示当前以个人还是组织身份操作，不对应额外的 Workspace 数据库模型。
+Postfly 使用 Better Auth 的 User、Organization、Member 与 Session。界面上的“空间”表示当前以个人还是组织身份操作，不对应额外的 Workspace 数据库模型。
 
 - 个人上下文：会话中的 `activeOrganizationId` 为空，业务归属使用 `userId`。
 - 组织上下文：通过 Better Auth 选择组织，会话记录 `activeOrganizationId`，服务端验证成员资格与所需权限。

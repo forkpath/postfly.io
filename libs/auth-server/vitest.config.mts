@@ -14,7 +14,7 @@ export default defineConfig(() => ({
     environment: 'node',
     env: {
       NODE_ENV: 'test',
-      POSTGRES_DATABASE_URL: 'postgresql://ray_test:ray_test@127.0.0.1:5432/ray_test',
+      POSTGRES_DATABASE_URL: 'postgresql://postfly_test:postfly_test@127.0.0.1:5432/postfly_test',
       BETTER_AUTH_SECRET: 'auth-server-test-secret-32-characters-minimum',
       BETTER_AUTH_URL: 'https://auth.example.test',
       EMAIL_FROM: 'noreply@example.test',
@@ -25,7 +25,7 @@ export default defineConfig(() => ({
       GITHUB_CLIENT_SECRET: 'github-secret-test',
       AUTH_APPLE_CLIENT_ID: 'apple-client-test',
       AUTH_APPLE_CLIENT_SECRET: 'apple-secret-test',
-      AUTH_APPLE_APP_BUNDLE_IDENTIFIER: 'dev.ray.test'
+      AUTH_APPLE_APP_BUNDLE_IDENTIFIER: 'dev.postfly.test'
     },
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],

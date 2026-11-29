@@ -110,7 +110,7 @@ test('successful readiness does not retry or hide broken authorization behavior'
 })
 
 test('an untrusted TLS certificate never passes readiness', async t => {
-  const directory = mkdtempSync(join(tmpdir(), 'ray-tls-readiness-'))
+  const directory = mkdtempSync(join(tmpdir(), 'postfly-tls-readiness-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const key = join(directory, 'key.pem')
   const cert = join(directory, 'cert.pem')

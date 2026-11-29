@@ -9,7 +9,7 @@ import { executable, mockAuth, outputDirectory, packageTest, reportDirectory, te
 
 packageTest()
 const reports = await reportDirectory('e2e')
-const userData = await mkdtemp(path.join(os.tmpdir(), 'ray-e2e-'))
+const userData = await mkdtemp(path.join(os.tmpdir(), 'postfly-e2e-'))
 let app
 try {
   app = await electron.launch({

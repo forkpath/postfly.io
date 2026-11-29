@@ -176,11 +176,11 @@ describe('Worker real RabbitMQ delivery and Inbox', () => {
       const first = await startWorkerProcess(true)
       children.push(first)
       const envelope = event()
-      const vhost = process.env.RAY_TEST_DATABASE
+      const vhost = process.env.POSTFLY_TEST_DATABASE
       if (!vhost) throw new Error('Missing isolated RabbitMQ vhost')
-      const authorization = `Basic ${Buffer.from(`ray_test:${process.env.RAY_TEST_PASSWORD}`).toString('base64')}`
+      const authorization = `Basic ${Buffer.from(`postfly_test:${process.env.POSTFLY_TEST_PASSWORD}`).toString('base64')}`
       const response = await fetch(
-        `${process.env.RAY_TEST_RABBITMQ_MANAGEMENT}/api/exchanges/${encodeURIComponent(vhost)}/${PLATFORM_EVENT_EXCHANGE}/publish`,
+        `${process.env.POSTFLY_TEST_RABBITMQ_MANAGEMENT}/api/exchanges/${encodeURIComponent(vhost)}/${PLATFORM_EVENT_EXCHANGE}/publish`,
         {
           method: 'POST',
           headers: { authorization, 'Content-Type': 'application/json' },

@@ -10,7 +10,7 @@
 
 ui-web/ui-native 和兼容消费者共享 token。部分 hooks 仍依赖浏览器能力，universal tag 不是所有导出都可在 Native/SSR 调用的证明。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

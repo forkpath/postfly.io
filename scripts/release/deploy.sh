@@ -2,8 +2,8 @@
 # Build/publish happens in CI. This entry uses pinned images on the target host.
 set -euo pipefail
 ROOT="${DEPLOY_PATH:-$(cd "$(dirname "$0")/../.." && pwd)}"
-export RAY_ENV_FILE="${RAY_ENV_FILE:-$ROOT/.env}"
-test -f "$RAY_ENV_FILE" || { printf 'Missing environment file: %s\n' "$RAY_ENV_FILE" >&2; exit 1; }
+export POSTFLY_ENV_FILE="${POSTFLY_ENV_FILE:-$ROOT/.env}"
+test -f "$POSTFLY_ENV_FILE" || { printf 'Missing environment file: %s\n' "$POSTFLY_ENV_FILE" >&2; exit 1; }
 
 for name in ENGINE_IMAGE PULSE_IMAGE WORKER_IMAGE WEB_IMAGE MIGRATOR_IMAGE; do
   value="${!name:-}"
@@ -13,7 +13,7 @@ if test -n "${GHCR_TOKEN:-}"; then
   printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "${GHCR_USER:?GHCR_USER is required}" --password-stdin >/dev/null
 fi
 compose() {
-  docker compose --env-file "$RAY_ENV_FILE" \
+  docker compose --env-file "$POSTFLY_ENV_FILE" \
     -f "$ROOT/docker/docker-compose.infra.yml" \
     -f "$ROOT/docker/docker-compose.app.yml" "$@"
 }

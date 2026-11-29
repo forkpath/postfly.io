@@ -20,7 +20,7 @@ const client = new S3Client({
 })
 const store = s3Store(env)
 const prefix = `integration/${randomUUID()}`
-const artifactKey = `${prefix}/Ray-0.1.1.exe`
+const artifactKey = `${prefix}/Postfly-0.1.1.exe`
 const manifestKey = `${prefix}/latest.yml`
 const interruptedArtifact = `${prefix}/interrupted.exe`
 const interruptedManifest = `${prefix}/interrupted.yml`

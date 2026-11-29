@@ -13,7 +13,7 @@ import { APP_NAME } from '../../libs/common/src/constants/brand'
 
 const workspaceRoot = fileURLToPath(new URL('../../', import.meta.url))
 const srcRoot = fileURLToPath(new URL('./src', import.meta.url))
-const isE2E = process.env.RAY_EXTENSION_E2E === '1'
+const isE2E = process.env.POSTFLY_EXTENSION_E2E === '1'
 // WXT calls prepare a build internally, but generating types needs no endpoints.
 const isPrepare = process.argv.slice(2).includes('prepare')
 

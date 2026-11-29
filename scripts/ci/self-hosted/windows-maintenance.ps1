@@ -8,14 +8,14 @@
 # Tool versions under _work\_tool are kept. Nothing runs while a job is in progress.
 #
 # Usage: windows-maintenance.ps1 [-DryRun]
-# Refuses to run unless the current user is RAY_RUNNER_USER (default ghrunner) and
-# RAY_RUNNER_DIR (default C:\actions-runner) holds a configured runner.
+# Refuses to run unless the current user is POSTFLY_RUNNER_USER (default ghrunner) and
+# POSTFLY_RUNNER_DIR (default C:\actions-runner) holds a configured runner.
 param([switch]$DryRun)
 $ErrorActionPreference = 'Continue'
 
-$runnerDir = $env:RAY_RUNNER_DIR
+$runnerDir = $env:POSTFLY_RUNNER_DIR
 if (-not $runnerDir) { $runnerDir = 'C:\actions-runner' }
-$runnerUser = $env:RAY_RUNNER_USER
+$runnerUser = $env:POSTFLY_RUNNER_USER
 if (-not $runnerUser) { $runnerUser = 'ghrunner' }
 
 # Only act inside the dedicated runner account; never on a personal account by mistake.

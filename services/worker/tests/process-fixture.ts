@@ -4,7 +4,7 @@ import { appendFile, mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '../../..')
-const reportDir = process.env.RAY_TEST_REPORT_DIR ?? resolve(root, 'dist/test-results/worker/e2e')
+const reportDir = process.env.POSTFLY_TEST_REPORT_DIR ?? resolve(root, 'dist/test-results/worker/e2e')
 
 export async function startWorkerProcess(crashHandler: boolean) {
   await mkdir(reportDir, { recursive: true })
@@ -13,7 +13,7 @@ export async function startWorkerProcess(crashHandler: boolean) {
     execArgv: [],
     env: {
       ...process.env,
-      RAY_TEST_CRASH_HANDLER: String(crashHandler)
+      POSTFLY_TEST_CRASH_HANDLER: String(crashHandler)
     },
     stdio: ['ignore', 'pipe', 'pipe', 'ipc']
   })

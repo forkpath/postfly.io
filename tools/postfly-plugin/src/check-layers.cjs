@@ -90,7 +90,7 @@ function checkLayers(files, entries, paths = {}) {
 }
 
 function checkWorkspace(root) {
-  const manifestPath = join(root, 'ray.resources.json')
+  const manifestPath = join(root, 'postfly.resources.json')
   let manifest
   try {
     manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))

@@ -10,7 +10,7 @@ React Native + Expo Router 移动应用，组合 Native 认证/UI、RevenueCat �
 
 iOS/Android 用户；Native feature 与通用契约供本 app 使用，禁止引入 Node/DOM 库。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

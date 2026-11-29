@@ -10,7 +10,7 @@ TanStack React Start 的营销站与 SaaS Web 应用，组合 Studio/UI、客户
 
 最终用户通过浏览器访问；它是组合入口，不允许其他项目导入 app 源码。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

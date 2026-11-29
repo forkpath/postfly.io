@@ -330,9 +330,9 @@ for (const file of ['unit-coverage.mts', 'unit-coverage-thresholds.json']) {
   if (!unitTestGlobals.includes(`{workspaceRoot}/scripts/testing/${file}`))
     fail(`Coverage policy ${file} is not hashed`)
 }
-if (!envNames(unitTestGlobals).has('RAY_TEST_COVERAGE')) fail('Coverage mode is not hashed')
+if (!envNames(unitTestGlobals).has('POSTFLY_TEST_COVERAGE')) fail('Coverage mode is not hashed')
 const ciWorkflow = readFileSync(join(workspaceRoot, '.github/workflows/ci.yml'), 'utf8')
-if (!/^      RAY_TEST_COVERAGE: 'true'$/m.test(ciWorkflow)) fail('CI must enable unit coverage')
+if (!/^      POSTFLY_TEST_COVERAGE: 'true'$/m.test(ciWorkflow)) fail('CI must enable unit coverage')
 
 for (const command of ['node --version', `node -p "process.platform + '-' + process.arch"`]) {
   if (!sharedRuntime.has(command)) fail(`sharedGlobals does not hash runtime input: ${command}`)
@@ -340,11 +340,11 @@ for (const command of ['node --version', `node -p "process.platform + '-' + proc
 
 const viteEnvironment = requireNamedInput(nx, 'viteBuildEnvironment', publicEnvironment.vite)
 const expoEnvironment = requireNamedInput(nx, 'expoBuildEnvironment', publicEnvironment.expo)
-for (const variable of ['MODE', 'NODE_ENV', 'RAY_EXTENSION_E2E']) {
+for (const variable of ['MODE', 'NODE_ENV', 'POSTFLY_EXTENSION_E2E']) {
   if (!viteEnvironment.has(variable)) fail(`viteBuildEnvironment does not hash ${variable}`)
 }
 if (!expoEnvironment.has('NODE_ENV')) fail('expoBuildEnvironment does not hash NODE_ENV')
-if (!expoEnvironment.has('RAY_MOBILE_E2E')) fail('expoBuildEnvironment does not hash RAY_MOBILE_E2E')
+if (!expoEnvironment.has('POSTFLY_MOBILE_E2E')) fail('expoBuildEnvironment does not hash POSTFLY_MOBILE_E2E')
 
 const web = readJson('apps/web/project.json')
 const desktop = readJson('apps/desktop/project.json')

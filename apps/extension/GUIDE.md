@@ -1,4 +1,4 @@
-# Ray Browser Extension 开发指南
+# Postfly Browser Extension 开发指南
 
 ## 目录
 
@@ -26,7 +26,7 @@
 ### 前置条件
 
 1. 确保已安装 Node.js 和 pnpm，版本符合上述要求
-2. 克隆 Ray monorepo 仓库
+2. 克隆 Postfly monorepo 仓库
 3. Chrome 已安装并可启动
 
 ## 依赖安装
@@ -54,7 +54,7 @@ npx wxt prepare
 # 必需
 VITE_URL=http://localhost:3000             # 前端页面（营销站 / OAuth 回跳）
 VITE_API_BASE_URL=http://localhost:8000    # 后端 engine API / 认证服务地址
-VITE_PRODUCT_NAME=Ray                      # 扩展在 manifest 中的名称
+VITE_PRODUCT_NAME=Postfly                      # 扩展在 manifest 中的名称
 VITE_DEFAULT_LOCALE=en                     # 默认语言（en | zh）
 
 # 主题
@@ -87,7 +87,7 @@ VITE_SENTRY_ENVIRONMENT=development        # Sentry 环境标识
 | `VITE_URL`          | 营销站 / Web 前端 | OAuth 回跳、打开 Web 页面、Cookie 域 |
 | `VITE_API_BASE_URL` | engine 后端服务   | API 请求、Better Auth 会话           |
 
-Ray 的后端是独立的 engine（NestJS），与 Web 前端分属不同域名，因此扩展必须同时持有这两个地址。
+Postfly 的后端是独立的 engine（NestJS），与 Web 前端分属不同域名，因此扩展必须同时持有这两个地址。
 切勿将 `VITE_URL` 当作 API 基址使用。
 
 ## 开发调试
@@ -131,7 +131,7 @@ WXT 开发服务器启动后会：
 
 #### Background Service Worker
 
-1. 在 `chrome://extensions/` 中找到 Ray 扩展
+1. 在 `chrome://extensions/` 中找到 Postfly 扩展
 2. 点击 **Service Worker** 链接
 3. 打开 DevTools 进行调试
 
@@ -287,7 +287,7 @@ nx run extension:typecheck
 扩展来源为 `chrome-extension://<id>`，向 engine 发起的请求属于跨站请求：
 
 - engine 需正确配置 CORS，允许来自 `chrome-extension://<id>` 的 `Origin`（或在 MV3 中通过 background fetch 绕过）。
-- Better Auth 的 Session Cookie 必须设置 `SameSite=None; Secure`，且 API 与站点最好位于同一注册二级域（如 `app.ray.com` + `api.ray.com`）。
+- Better Auth 的 Session Cookie 必须设置 `SameSite=None; Secure`，且 API 与站点最好位于同一注册二级域（如 `app.postfly.io` + `api.postfly.io`）。
 - 如果不能满足 Cookie 条件，需要实现 Bearer Token / `Authorization` header 路径。
 
 ### 构建产物安全

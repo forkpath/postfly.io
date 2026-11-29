@@ -14,7 +14,7 @@ COPY libs/i18n/src/translations ./libs/i18n/src/translations
 
 # Nx emits a standalone manifest and resolved lockfile. Workspace overrides
 # have already been resolved and must not be reapplied to this pruned graph.
-RUN --mount=type=cache,id=ray-runtime-pnpm,target=/pnpm/store \
+RUN --mount=type=cache,id=postfly-runtime-pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --prod --ignore-scripts --store-dir=/pnpm/store
 
 EXPOSE 8000

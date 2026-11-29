@@ -213,8 +213,8 @@ test('scheduled/full validation selects every runtime without an affected set', 
 
 test('generator changes run generated HTTP acceptance without selecting native devices', () => {
   const result = selectTestSuites({
-    affected: ['ray-plugin'],
-    files: ['tools/ray-plugin/src/generators/resource/generator.cjs'],
+    affected: ['postfly-plugin'],
+    files: ['tools/postfly-plugin/src/generators/resource/generator.cjs'],
     full: false
   })
   assert.equal(result.generator, true)
@@ -261,7 +261,7 @@ test('pull request labels skip only the named device suites, and ci:full overrid
 })
 
 test('the mobile matrix uses the resolved runners and drops lanes without one', () => {
-  const mac = ['self-hosted', 'macOS', 'X64', 'ray-mac']
+  const mac = ['self-hosted', 'macOS', 'X64', 'postfly-mac']
   const both = { mobileAndroid: true, mobileIos: true }
   assert.deepEqual(mobileMatrix(both, { android: mac, ios: mac }).include, [
     { platform: 'android', runner: mac },
