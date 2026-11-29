@@ -2,28 +2,6 @@
   "version": 1,
   "mitigations": [
     {
-      "advisory": "GHSA-86w9-cpqp-85rv",
-      "package": "node-forge",
-      "version": "1.4.0",
-      "severity": "high",
-      "paths": [".>expo>@expo/cli>node-forge"],
-      "vulnerableVersions": "<=1.4.0",
-      "patchedVersions": "<0.0.0",
-      "advisoryUpdated": "2026-10-01T21:09:10.000Z",
-      "reviewedAt": "2026-10-16T00:00:00.000Z",
-      "expiresAt": "2026-10-30T00:00:00.000Z",
-      "reason": "Re-reviewed 2026-10-16 against the unchanged advisory and upstream PR #1152: node-forge 1.4.0 is still the latest release and the advisory lists no patched version. The local DigestAlgorithm element-count patch is unchanged and all real signature and Expo signing/CSR regressions pass on the regenerated lockfile. Renewed for one review period; upstream proposal is still not merged or released.",
-      "sources": [
-        "https://github.com/advisories/GHSA-86w9-cpqp-85rv",
-        "https://github.com/digitalbazaar/forge/pull/1152"
-      ],
-      "removal": "Upgrade to a released upstream fix, remove the pnpm patch and this record, regenerate the frozen lockfile, rerun regressions, raw audit and the full native CI matrix. Never renew automatically.",
-      "files": {
-        "patches/node-forge@1.4.0.patch": "266a573c1d45837e959f85fbe574e371c5f667a622504161b388838532ccf439",
-        "scripts/ci/node-forge-patch.test.mjs": "bdefe83e5b396b18250f56ac8f02ee6e7e4adbd7b6ddaf2fefbfe187b86f0323"
-      }
-    },
-    {
       "advisory": "GHSA-ch52-4w7c-c8xp",
       "package": "http-cache-semantics",
       "version": "4.2.0",
