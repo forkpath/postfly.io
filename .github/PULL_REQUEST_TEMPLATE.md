@@ -1,7 +1,7 @@
 ## 目标分支与合并方式
 
-- [ ] 目标分支是 `dev` 或 `arch`（`main` 不接受 PR，通过快进发布）。
-- 合并方式：功能分支 → `dev` / `arch` 选 **Rebase and merge**；`arch` → `dev` 选 **Create a merge commit**。
+- [ ] 目标分支是 `dev`（`main` 只接受来自 `dev` 的发布 PR）。
+- 合并方式：工作分支 → `dev` 选 **Rebase and merge**；`dev` → `main` 选 **Create a merge commit**。
   不使用 Squash。详见 [分支维护](../docs/development/branch-workflow.md)。
 - 跳过的 CI 套件（标签）：无 / `ci:skip-mobile` / `ci:skip-desktop` / `ci:skip-extension`，原因：
 

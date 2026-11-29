@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 export const services = ['engine', 'web', 'pulse', 'worker', 'migrator']
+export const DEPLOYMENT_BRANCHES = { staging: 'dev', production: 'main' }
 
 export function releaseTarget(env) {
   const environment = env.RELEASE_ENVIRONMENT || 'production'
@@ -11,55 +12,14 @@ export function releaseTarget(env) {
   assert.match(commit ?? '', /^[a-f0-9]{40}$/, 'Release requires a full commit SHA')
   assert.match(repository ?? '', /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, 'Invalid repository')
   assert.equal(commit, env.GITHUB_SHA, 'Release must use the triggering commit')
-  if (environment === 'staging') {
-    assert.equal(env.GITHUB_EVENT_NAME, 'push', 'Staging runs after dev push CI')
-    assert.equal(env.GITHUB_REF, 'refs/heads/dev', 'Staging requires dev')
-    assert.equal(env.GITHUB_WORKFLOW, 'CI', 'Staging must be called by CI')
-  } else {
-    assert.equal(environment, 'production', 'Unknown deployment environment')
-    assert.ok(['push', 'workflow_dispatch'].includes(env.GITHUB_EVENT_NAME), 'Invalid production event')
-    assert.equal(env.GITHUB_REF, 'refs/heads/main', 'Production requires main')
-  }
+  // Both environments deploy only from CI, after that run's Required checks passed:
+  // staging after the affected suites of a dev push, production after the full matrix of a main push.
+  assert.ok(Object.hasOwn(DEPLOYMENT_BRANCHES, environment), 'Unknown deployment environment')
+  const branch = DEPLOYMENT_BRANCHES[environment]
+  assert.equal(env.GITHUB_EVENT_NAME, 'push', `${environment} deploys after a push to ${branch}`)
+  assert.equal(env.GITHUB_REF, `refs/heads/${branch}`, `${environment} requires ${branch}`)
+  assert.equal(env.GITHUB_WORKFLOW, 'CI', `${environment} must be called by CI`)
   return { environment, commit, repository, prefix: `ghcr.io/${repository.toLowerCase()}` }
-}
-
-export function verifyStagingRun(run, target) {
-  assert.equal(run?.path, '.github/workflows/ci.yml', 'Receipt must originate in CI')
-  assert.equal(run.repository?.full_name, target.repository, 'Wrong source repository')
-  assert.equal(run.head_repository?.full_name, target.repository, 'Fork runs cannot deploy')
-  assert.equal(run.event, 'push', 'PR results cannot authorize production')
-  assert.equal(run.head_branch, 'dev', 'Receipt must originate on dev')
-  assert.equal(run.head_sha, target.commit, 'Production commit has not been tested on dev')
-  assert.equal(run.status, 'completed', 'Dev CI and deployment are still running')
-  assert.equal(run.conclusion, 'success', 'Dev CI or staging deployment failed')
-  assert.ok(Number.isSafeInteger(run.id) && run.id > 0, 'Invalid source run ID')
-  assert.ok(Number.isSafeInteger(run.run_attempt) && run.run_attempt > 0, 'Invalid source run attempt')
-  return run
-}
-
-export function verifyReceipt(receipt, target, run) {
-  assert.ok(Number.isSafeInteger(run.id) && run.id > 0, 'Invalid source run ID')
-  assert.ok(Number.isSafeInteger(run.run_attempt) && run.run_attempt > 0, 'Invalid source run attempt')
-  assert.equal(receipt.version, 1, 'Unsupported release receipt')
-  assert.equal(receipt.repository, target.repository, 'Wrong receipt repository')
-  assert.equal(receipt.commit, target.commit, 'Receipt belongs to another commit')
-  assert.equal(receipt.runId, run.id, 'Receipt belongs to another workflow run')
-  assert.equal(receipt.runAttempt, run.run_attempt, 'Receipt belongs to an earlier attempt')
-  assert.equal(receipt.environment, 'staging', 'Only a staging receipt may be promoted')
-  assert.deepEqual(
-    Object.keys(receipt.images ?? {}).sort(),
-    [...services].sort(),
-    'Receipt must include all five images'
-  )
-  for (const service of services) {
-    const reference = receipt.images[service]
-    assert.equal(typeof reference, 'string', 'Invalid image reference')
-    const [name, digest, extra] = reference.split('@')
-    assert.equal(name, `${target.prefix}/${service}`, 'Image comes from another repository')
-    assert.match(digest ?? '', /^sha256:[a-f0-9]{64}$/, 'Mutable tags cannot be deployed')
-    assert.equal(extra, undefined, 'Invalid image reference')
-  }
-  return receipt.images
 }
 
 export function githubClient(env) {
@@ -76,26 +36,9 @@ export function githubClient(env) {
 }
 
 export async function verifyHead(api, target) {
-  const branch = target.environment === 'staging' ? 'dev' : 'main'
+  const branch = DEPLOYMENT_BRANCHES[target.environment]
   const head = await api(`git/ref/heads/${branch}`)
   assert.equal(head.object?.sha, target.commit, `${branch} advanced; refusing an obsolete deployment`)
-}
-
-export async function findStagingReceipt(api, target) {
-  const query = new URLSearchParams({ branch: 'dev', event: 'push', head_sha: target.commit, per_page: '100' })
-  const response = await api(`actions/workflows/ci.yml/runs?${query}`)
-  // Do not search only successful runs: a newer failed/running attempt must not
-  // silently fall back to an older green deployment of the same commit.
-  const latest = response.workflow_runs?.toSorted((a, b) => b.id - a.id)[0]
-  assert.ok(latest, 'No dev CI exists for this exact commit; promote dev with a fast-forward')
-  const run = verifyStagingRun(latest, target)
-  const result = await api(`actions/runs/${run.id}/artifacts?per_page=100`)
-  const artifacts = result.artifacts?.filter(item => item.name === `staging-release-${target.commit}`) ?? []
-  assert.equal(artifacts.length, 1, 'No unique staging deployment receipt; rerun dev deployment')
-  const artifact = artifacts[0]
-  assert.equal(artifact.expired, false, 'Staging receipt expired; rerun dev deployment')
-  assert.ok(Number.isSafeInteger(artifact.id) && artifact.id > 0, 'Invalid artifact ID')
-  return { run, artifact }
 }
 
 export function deploymentConfig(env) {
@@ -131,41 +74,11 @@ async function main(command) {
     deploymentConfig(env)
     return
   }
-  if (command === 'validate') {
-    const receipt = JSON.parse(readFileSync('dist/release/release.json', 'utf8'))
-    const images = verifyReceipt(receipt, target, {
-      id: Number(env.SOURCE_RUN_ID),
-      run_attempt: Number(env.SOURCE_RUN_ATTEMPT)
-    })
-    output(images)
-    return
-  }
-  if (command === 'receipt') {
-    assert.equal(target.environment, 'staging', 'Only staging can issue a receipt')
-    const run = { id: Number(env.GITHUB_RUN_ID), run_attempt: Number(env.GITHUB_RUN_ATTEMPT) }
-    const receipt = {
-      version: 1,
-      repository: target.repository,
-      commit: target.commit,
-      environment: 'staging',
-      runId: run.id,
-      runAttempt: run.run_attempt,
-      images: JSON.parse(env.RELEASE_IMAGES)
-    }
-    verifyReceipt(receipt, target, run)
-    mkdirSync('dist/release', { recursive: true })
-    writeFileSync('dist/release/release.json', JSON.stringify(receipt, null, 2) + '\n')
-    return
-  }
   assert.ok(['resolve', 'head'].includes(command), 'Unknown promotion command')
   const api = githubClient(env)
   await verifyHead(api, target)
   if (command === 'head') return
   output(target)
-  if (target.environment === 'production') {
-    const { run, artifact } = await findStagingReceipt(api, target)
-    output({ source_run: run.id, source_attempt: run.run_attempt, artifact_id: artifact.id })
-  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv[2])

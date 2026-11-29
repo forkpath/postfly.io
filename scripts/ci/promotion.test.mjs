@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -8,163 +8,69 @@ import { test } from 'node:test'
 
 import { parse } from 'yaml'
 
-import {
-  deploymentConfig,
-  findStagingReceipt,
-  githubClient,
-  releaseTarget,
-  services,
-  verifyHead,
-  verifyReceipt,
-  verifyStagingRun
-} from '../release/promotion.mjs'
+import { deploymentConfig, githubClient, releaseTarget, verifyHead } from '../release/promotion.mjs'
 import { infrastructureImages } from '../testing/backend-containers.mjs'
 
 const commit = 'a'.repeat(40)
-const repository = 'fixture/ray'
+const repository = 'fixture/postfly'
 const production = {
   GITHUB_REPOSITORY: repository,
   GITHUB_SHA: commit,
   GITHUB_REF: 'refs/heads/main',
-  GITHUB_EVENT_NAME: 'push'
+  GITHUB_EVENT_NAME: 'push',
+  GITHUB_WORKFLOW: 'CI',
+  RELEASE_ENVIRONMENT: 'production'
 }
+const staging = { ...production, GITHUB_REF: 'refs/heads/dev', RELEASE_ENVIRONMENT: 'staging' }
 const target = releaseTarget(production)
-function stagingRun() {
-  return {
-    id: 42,
-    run_attempt: 2,
-    path: '.github/workflows/ci.yml',
-    repository: { full_name: repository },
-    head_repository: { full_name: repository },
-    event: 'push',
-    head_branch: 'dev',
-    head_sha: commit,
-    status: 'completed',
-    conclusion: 'success'
-  }
-}
-function receipt() {
-  return {
-    version: 1,
-    repository,
-    commit,
-    environment: 'staging',
-    runId: 42,
-    runAttempt: 2,
-    images: Object.fromEntries(
-      services.map(service => [service, `${target.prefix}/${service}@sha256:${'b'.repeat(64)}`])
-    )
-  }
-}
 
-test('staging follows dev push CI; production accepts main only, with the triggering commit', () => {
+test('staging follows dev push CI; production follows main push CI, with the triggering commit', () => {
   assert.equal(target.environment, 'production')
-  assert.equal(
-    releaseTarget({
-      ...production,
-      RELEASE_ENVIRONMENT: 'staging',
-      GITHUB_REF: 'refs/heads/dev',
-      GITHUB_WORKFLOW: 'CI'
-    }).environment,
-    'staging'
-  )
+  assert.equal(releaseTarget(staging).environment, 'staging')
   for (const change of [
     { GITHUB_EVENT_NAME: 'pull_request' },
+    { GITHUB_EVENT_NAME: 'workflow_dispatch' },
     { GITHUB_REF: 'refs/heads/dev' },
+    { GITHUB_WORKFLOW: 'Deploy' },
     { RELEASE_COMMIT: 'c'.repeat(40) },
-    { RELEASE_ENVIRONMENT: 'preview' }
+    { RELEASE_ENVIRONMENT: 'preview' },
+    { RELEASE_ENVIRONMENT: 'constructor' }
   ])
     assert.throws(() => releaseTarget({ ...production, ...change }))
-  assert.throws(() => releaseTarget({ ...production, RELEASE_ENVIRONMENT: 'staging', GITHUB_REF: 'refs/heads/dev' }))
+  for (const change of [{ GITHUB_REF: 'refs/heads/main' }, { GITHUB_WORKFLOW: 'Deploy' }])
+    assert.throws(() => releaseTarget({ ...staging, ...change }))
 })
 
-test('PR, fork, other commits, incomplete or failed staging runs cannot authorize production', () => {
-  verifyStagingRun(stagingRun(), target)
-  for (const change of [
-    { path: '.github/workflows/other.yml' },
-    { event: 'pull_request' },
-    { head_branch: 'main' },
-    { head_repository: { full_name: 'outsider/ray' } },
-    { head_sha: 'c'.repeat(40) },
-    { status: 'in_progress' },
-    { conclusion: 'failure' },
-    { conclusion: 'skipped' },
-    { conclusion: 'cancelled' }
-  ])
-    assert.throws(() => verifyStagingRun({ ...stagingRun(), ...change }, target))
-})
-
-test('promotion binds all five immutable images to the exact staging run and attempt', () => {
-  assert.deepEqual(verifyReceipt(receipt(), target, stagingRun()), receipt().images)
-  for (const change of [
-    { commit: 'c'.repeat(40) },
-    { repository: 'other/ray' },
-    { runId: 41 },
-    { runAttempt: 1 },
-    { environment: 'production' }
-  ])
-    assert.throws(() => verifyReceipt({ ...receipt(), ...change }, target, stagingRun()))
-  for (const invalid of [
-    `${target.prefix}/engine:latest`,
-    `ghcr.io/other/ray/engine@sha256:${'b'.repeat(64)}`,
-    `${target.prefix}/engine@sha256:${'b'.repeat(64)}@extra`
-  ]) {
-    const input = receipt()
-    input.images.engine = invalid
-    assert.throws(() => verifyReceipt(input, target, stagingRun()))
-  }
-  const missing = receipt()
-  delete missing.images.worker
-  assert.throws(() => verifyReceipt(missing, target, stagingRun()))
-})
-
-test('GitHub lookup and the real command bind outputs to the current branch and successful staging attempt', async t => {
-  let runs = [stagingRun()]
-  let expired = false
+test('the real command refuses a deployment once its branch has advanced', async t => {
   let head = commit
-  const requests = []
   const server = createServer((request, response) => {
-    requests.push(request.url)
     assert.equal(request.headers.authorization, 'Bearer isolated-test-token')
     response.setHeader('content-type', 'application/json')
     const url = new URL(request.url, 'http://localhost')
     if (url.pathname.endsWith('/git/ref/heads/main')) response.end(JSON.stringify({ object: { sha: head } }))
-    else if (url.pathname.endsWith('/actions/workflows/ci.yml/runs')) {
-      assert.equal(url.searchParams.get('head_sha'), commit)
-      assert.equal(url.searchParams.get('branch'), 'dev')
-      assert.equal(url.searchParams.has('status'), false)
-      response.end(JSON.stringify({ workflow_runs: runs }))
-    } else if (url.pathname.endsWith('/actions/runs/42/artifacts')) {
-      response.end(JSON.stringify({ artifacts: [{ id: 73, name: `staging-release-${commit}`, expired }] }))
-    } else {
+    else {
       response.statusCode = 403
       response.end('{}')
     }
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   t.after(() => new Promise(resolve => server.close(resolve)))
-  const api = githubClient({
+  const env = {
     ...production,
     GITHUB_TOKEN: 'isolated-test-token',
     GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`
-  })
+  }
+  const api = githubClient(env)
   await verifyHead(api, target)
-  assert.equal((await findStagingReceipt(api, target)).artifact.id, 73)
-  const directory = mkdtempSync(join(tmpdir(), 'ray-promotion-'))
+  const directory = mkdtempSync(join(tmpdir(), 'postfly-promotion-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const output = join(directory, 'outputs')
   const script = resolve('scripts/release/promotion.mjs')
-  async function command(mode, extra = {}) {
+  async function command(mode) {
     writeFileSync(output, '')
     const child = spawn(process.execPath, [script, mode], {
       cwd: directory,
-      env: {
-        ...production,
-        GITHUB_TOKEN: 'isolated-test-token',
-        GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`,
-        GITHUB_OUTPUT: output,
-        ...extra
-      },
+      env: { ...env, GITHUB_OUTPUT: output },
       stdio: ['ignore', 'pipe', 'pipe']
     })
     let error = ''
@@ -180,28 +86,15 @@ test('GitHub lookup and the real command bind outputs to the current branch and 
   }
   const resolved = await command('resolve')
   assert.equal(resolved.code, 0, resolved.error)
-  assert.match(resolved.outputs, /source_run=42\nsource_attempt=2\nartifact_id=73/)
-  mkdirSync(join(directory, 'dist/release'), { recursive: true })
-  writeFileSync(join(directory, 'dist/release/release.json'), JSON.stringify(receipt()))
-  const validated = await command('validate', { SOURCE_RUN_ID: '42', SOURCE_RUN_ATTEMPT: '2' })
-  assert.equal(validated.code, 0, validated.error)
-  assert.equal(validated.outputs.split('\n').filter(Boolean).length, 5)
-  const stale = await command('validate', { SOURCE_RUN_ID: '42', SOURCE_RUN_ATTEMPT: '3' })
-  assert.notEqual(stale.code, 0)
-  assert.equal(stale.outputs, '')
+  assert.match(
+    resolved.outputs,
+    /environment=production\ncommit=a{40}\nrepository=fixture\/postfly\nprefix=ghcr.io\/fixture\/postfly/
+  )
   head = 'd'.repeat(40)
   await assert.rejects(verifyHead(api, target), /obsolete deployment/)
-  expired = true
-  await assert.rejects(findStagingReceipt(api, target), /expired/)
-  expired = false
-  runs = [...runs, { ...stagingRun(), id: 43, conclusion: 'failure' }]
-  await assert.rejects(findStagingReceipt(api, target), /failed/)
-  assert.equal(
-    requests.some(path => path.includes('/43/artifacts')),
-    false
-  )
-  runs = []
-  await assert.rejects(findStagingReceipt(api, target), /No dev CI/)
+  const stale = await command('resolve')
+  assert.notEqual(stale.code, 0)
+  assert.equal(stale.outputs, '')
   await assert.rejects(api('forbidden'), /GitHub 403/)
 })
 
@@ -248,51 +141,55 @@ test('development, Testcontainers and deployment use the same immutable infrastr
   }
 })
 
-test('the workflow gates staging behind all required tests and only issues receipts after deployment smoke', () => {
+test('CI deploys staging after dev push checks and production after main push checks', () => {
   const ci = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
   const deploy = parse(readFileSync('.github/workflows/deploy.yml', 'utf8'))
-  assert.deepEqual(ci.on.push.branches, ['dev'])
+  assert.deepEqual(ci.on.push.branches, ['dev', 'main'])
   const extensionRelease = parse(readFileSync('.github/workflows/release-extension.yml', 'utf8'))
   assert.equal(ci.on.push.tags, undefined)
   assert.deepEqual(extensionRelease.on.push.tags, ['v*'])
   assert.equal(extensionRelease.jobs['quality-gate'].uses, './.github/workflows/ci.yml')
   assert.equal(extensionRelease.jobs['quality-gate'].with.full, true)
   assert.equal(extensionRelease.jobs['quality-gate'].permissions.packages, 'write')
-  assert.deepEqual(deploy.on.push.branches, ['main'])
-  assert.equal(ci.jobs['deploy-staging'].needs, 'required-checks')
-  assert.equal(ci.jobs['staging-deployment'].name, 'Staging deployment')
-  assert.equal(ci.jobs['staging-deployment'].needs, 'deploy-staging')
-  assert.match(ci.jobs['staging-deployment'].if, /always\(\)/)
+  // deploy.yml has no trigger of its own: every deployment follows a CI run's Required checks.
+  assert.deepEqual(Object.keys(deploy.on), ['workflow_call'])
   assert.ok(ci.jobs['required-checks'].needs.includes('security'))
-  assert.match(ci.jobs['deploy-staging'].if, /github.event_name == 'push'/)
-  assert.match(ci.jobs['deploy-staging'].if, /refs\/heads\/dev/)
-  // A successful aggregate can have deliberately skipped ancestors. An explicit
-  // status function prevents GitHub's implicit success() from skipping deploy.
-  assert.match(ci.jobs['deploy-staging'].if, /always\(\)/)
-  assert.match(ci.jobs['deploy-staging'].if, /!cancelled\(\)/)
-  assert.match(ci.jobs['deploy-staging'].if, /needs.required-checks.result == 'success'/)
-  assert.match(deploy.jobs['build-and-push'].if, /environment == 'staging'/)
+  for (const [job, environment, branch] of [
+    ['deploy-staging', 'staging', 'dev'],
+    ['deploy-production', 'production', 'main']
+  ]) {
+    const caller = ci.jobs[job]
+    assert.equal(caller.needs, 'required-checks')
+    assert.equal(caller.uses, './.github/workflows/deploy.yml')
+    assert.equal(caller.with.environment, environment)
+    assert.match(caller.if, /github.event_name == 'push'/)
+    assert.match(caller.if, new RegExp(`refs/heads/${branch}`))
+    // A successful aggregate can have deliberately skipped ancestors. An explicit
+    // status function prevents GitHub's implicit success() from skipping deploy.
+    assert.match(caller.if, /always\(\)/)
+    assert.match(caller.if, /!cancelled\(\)/)
+    assert.match(caller.if, /needs.required-checks.result == 'success'/)
+  }
+  assert.equal(ci.jobs['staging-deployment'], undefined)
+  // Each environment builds, verifies and publishes its own commit's images before deploying them.
+  assert.equal(deploy.jobs['build-and-push'].if, undefined)
+  assert.deepEqual(deploy.jobs.deploy.needs, ['resolve', 'build-and-push'])
   assert.equal(deploy.jobs.deploy.environment.name, '${{ needs.resolve.outputs.environment }}')
-  const steps = deploy.jobs.deploy.steps
-  const smoke = steps.findIndex(step => step.run?.includes('framework-smoke.mjs'))
-  const receipt = steps.findIndex(step => step.run?.endsWith('promotion.mjs receipt'))
-  const upload = steps.findIndex(step => step.with?.name?.startsWith('staging-release-'))
-  assert.ok(smoke >= 0 && smoke < receipt && receipt < upload)
-  assert.equal(steps[upload]['continue-on-error'], undefined)
+  const steps = deploy.jobs['build-and-push'].steps
+  const verify = steps.findIndex(step => step.id === 'verify-images')
+  const publish = steps.findIndex(step => step.id === 'publish')
+  assert.ok(verify >= 0 && verify < publish)
+  assert.ok(deploy.jobs.deploy.steps.some(step => step.run?.includes('framework-smoke.mjs')))
   assert.equal(deploy.concurrency['cancel-in-progress'], false)
 })
 
-test('branch policy: PRs into dev and arch are tested, dev deploys staging, main deploys without CI', () => {
+test('branch policy: dev PRs and pushes run affected suites, the release PR and main pushes run the full matrix', () => {
   const ci = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
-  const deploy = parse(readFileSync('.github/workflows/deploy.yml', 'utf8'))
   const policy = parse(readFileSync('.github/workflows/pr-policy.yml', 'utf8'))
-  assert.deepEqual(ci.on.pull_request.branches, ['dev', 'arch'])
-  assert.deepEqual(ci.on.push.branches, ['dev'])
+  assert.deepEqual(ci.on.pull_request.branches, ['dev', 'main'])
+  assert.deepEqual(ci.on.push.branches, ['dev', 'main'])
   assert.equal(ci.permissions['pull-requests'], 'read')
-  // main is fast-forwarded to a staging-verified dev commit and deployed by deploy.yml alone.
-  assert.equal(ci.jobs['deploy-production'], undefined)
-  assert.deepEqual(deploy.on.push.branches, ['main'])
-  // PR policy must report on every pull request, including those targeting main.
+  // PR policy must report on every pull request, including those targeting other branches.
   assert.equal(policy.on.pull_request.branches, undefined)
   assert.equal(policy.jobs.policy.name, 'PR policy')
 })

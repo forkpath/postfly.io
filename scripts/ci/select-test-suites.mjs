@@ -21,17 +21,18 @@ export function mobileMatrix({ mobileAndroid, mobileIos }, runners) {
   }
 }
 
+export const DEPLOYMENT_JOBS = ['deploy-staging', 'deploy-production']
+
 export function onlyDeploymentJobsChanged(before, after) {
   const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   const withoutDeployment = source => {
     const workflow = parse(source, { merge: true })
     if (!record(workflow) || !record(workflow.jobs)) throw new Error('Invalid workflow')
     const jobs = { ...workflow.jobs }
-    for (const name of ['mobile', 'deploy-staging', 'staging-deployment']) {
+    for (const name of ['mobile', ...DEPLOYMENT_JOBS]) {
       if (!record(jobs[name])) throw new Error(`Missing job: ${name}`)
     }
-    delete jobs['deploy-staging']
-    delete jobs['staging-deployment']
+    for (const name of DEPLOYMENT_JOBS) delete jobs[name]
     return { ...workflow, jobs }
   }
   try {
@@ -125,12 +126,22 @@ export async function fetchPullRequestLabels({ token, repository, number, apiUrl
   return (await response.json()).map(label => label.name)
 }
 
-export function requiresFullRun({ force, eventName, ref, base }) {
+// main is the release branch: the dev -> main pull request and every main push run the full
+// matrix. dev pushes run only the affected suites so merged changes reach staging quickly.
+export const RELEASE_BRANCH = 'main'
+
+export function isReleaseRun({ eventName, ref, baseRef }) {
+  return (
+    (eventName === 'pull_request' && baseRef === RELEASE_BRANCH) ||
+    (eventName === 'push' && ref === `refs/heads/${RELEASE_BRANCH}`)
+  )
+}
+
+export function requiresFullRun({ force, eventName, ref, base, baseRef }) {
   return (
     force === 'true' ||
     ['schedule', 'workflow_dispatch', 'workflow_call'].includes(eventName) ||
-    // Merged pull requests: dev always runs the full matrix before deploying staging.
-    (eventName === 'push' && ref === 'refs/heads/dev') ||
+    isReleaseRun({ eventName, ref, baseRef }) ||
     Boolean(ref?.startsWith('refs/tags/')) ||
     !base ||
     /^0+$/.test(base)
@@ -142,8 +153,10 @@ async function main() {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   const base = event.pull_request?.base.sha ?? event.before
+  const baseRef = event.pull_request?.base.ref
   let labels = []
-  if (process.env.GITHUB_EVENT_NAME === 'pull_request' && event.pull_request?.number) {
+  // Labels never skip suites on the release pull request into main.
+  if (process.env.GITHUB_EVENT_NAME === 'pull_request' && event.pull_request?.number && baseRef !== RELEASE_BRANCH) {
     try {
       labels = await fetchPullRequestLabels({
         token: process.env.GITHUB_TOKEN,
@@ -162,7 +175,8 @@ async function main() {
       force: process.env.CI_FULL,
       eventName: process.env.GITHUB_EVENT_NAME,
       ref: process.env.GITHUB_REF,
-      base
+      base,
+      baseRef
     })
   let affected = []
   let nativeAffected = []

@@ -9,7 +9,7 @@
 | `runtime-boundaries.test.mjs`                                  | 用实际 ESLint/浏览器打包验证 Web/Native 不引入 Node 专用依赖                                                    | `pnpm ci:checks`           |
 | `dependency-overrides.test.mjs`                                | 检查 `overrides` 的全局固定版本满足锁文件中每个包声明的范围；`父包>子包` override 优先                          | `pnpm ci:checks`           |
 | `check-patches.mjs` / `pnpm ci:patches`                        | 报告本地补丁对应依赖的上游新正式版本和安全豁免剩余天数；registry 失败时返回失败                                 | 每周安全扫描；改补丁前后   |
-| `pr-policy.mjs`                                                | `PR policy` 检查：PR 只能面向 dev 或 arch；main 不接受 PR，通过快进发布                                         | `pr-policy.yml`            |
+| `pr-policy.mjs`                                                | `PR policy` 检查：工作分支只能面向 dev；main 只接受本仓库 dev 的发布 PR                                         | `pr-policy.yml`            |
 | `rulesets.test.mjs`                                            | 检查 `.github/rulesets/*.json` 与工作流检查名称、合并方式、main 发布规则一致                                    | `pnpm ci:checks`           |
 | `runners.mjs`                                                  | 根据仓库变量为 iOS/Desktop 任务选择托管或自托管 runner；机器人、fork 运行强制托管，变量格式或架构标签不符时失败 | CI select、`desktop.yml`   |
 | `self-hosted/*-job-cleanup.*`                                  | 自托管 runner 的任务前后钩子：结束工作目录残留进程、删除 `ray-e2e-*` 模拟器；复制到仓库外使用                   | runner `.env` 钩子         |

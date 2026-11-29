@@ -16,7 +16,7 @@ test('the CI native exemption requires unchanged shared configuration and all no
   const before = readFileSync('.github/workflows/ci.yml', 'utf8')
   const deploymentChange = parse(before)
   deploymentChange.jobs['deploy-staging'].if = "always() && needs.required-checks.result == 'success'"
-  deploymentChange.jobs['staging-deployment']['timeout-minutes'] = 6
+  deploymentChange.jobs['deploy-production'].if = "always() && needs.required-checks.result == 'success'"
   assert.equal(onlyDeploymentJobsChanged(before, stringify(deploymentChange)), true)
 
   for (const change of [
@@ -36,7 +36,7 @@ test('the CI native exemption requires unchanged shared configuration and all no
       workflow.env = { CHANGED: 'true' }
     },
     workflow => {
-      workflow.on.push.branches = ['main']
+      workflow.on.push.branches = ['dev']
     },
     workflow => {
       workflow.permissions = { contents: 'write' }
@@ -88,15 +88,16 @@ test('deployment-only CI edits retain full quality gates and use the remaining c
   }
 })
 
-test('pull requests use affected selection; dev pushes, initial, scheduled and explicit runs are full', () => {
-  const input = { eventName: 'pull_request', ref: 'refs/pull/1/merge', base: 'a'.repeat(40), force: '' }
+test('dev pull requests and dev pushes use affected selection; release, initial, scheduled and explicit runs are full', () => {
+  const input = { eventName: 'pull_request', ref: 'refs/pull/1/merge', base: 'a'.repeat(40), baseRef: 'dev', force: '' }
   assert.equal(requiresFullRun(input), false)
-  // arch pushes never run CI (no push trigger); other branch pushes are not full either.
-  assert.equal(requiresFullRun({ ...input, eventName: 'push', ref: 'refs/heads/feature' }), false)
-  // main is fast-forwarded to an already tested dev commit; CI does not run there.
-  assert.equal(requiresFullRun({ ...input, eventName: 'push', ref: 'refs/heads/main' }), false)
+  // Merged pull requests reach staging quickly: dev pushes test only what changed since the previous push.
+  assert.equal(requiresFullRun({ ...input, eventName: 'push', ref: 'refs/heads/dev', baseRef: undefined }), false)
+  assert.equal(requiresFullRun({ ...input, eventName: 'push', ref: 'refs/heads/feature', baseRef: undefined }), false)
   for (const change of [
-    { eventName: 'push', ref: 'refs/heads/dev' },
+    // The dev -> main pull request and the main push before production both run the full matrix.
+    { baseRef: 'main' },
+    { eventName: 'push', ref: 'refs/heads/main', baseRef: undefined },
     { base: undefined },
     { base: '0'.repeat(40) },
     { eventName: 'schedule' },

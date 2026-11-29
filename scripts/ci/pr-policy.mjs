@@ -1,12 +1,11 @@
 /**
  * Pull request branch policy, reported as the status check "PR policy".
  *
- * - Pull requests may only target dev or arch.
- * - main never takes pull requests: it is fast-forwarded to a dev commit that was
- *   deployed to staging, so production runs the exact commit staging verified.
+ * - Work branches (and Dependabot) open pull requests into dev.
+ * - main only takes the release pull request from dev; CI runs the full matrix on it.
  *
  * GitHub cannot stop anyone from opening a pull request against another branch, so this
- * check makes such pull requests visibly fail; the dev and arch rulesets require it.
+ * check makes such pull requests visibly fail; the dev and main rulesets require it.
  * See docs/development/branch-workflow.md.
  *
  * Usage (GitHub Actions, pull_request event): node scripts/ci/pr-policy.mjs
@@ -14,16 +13,16 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-export const PULL_REQUEST_BASES = ['dev', 'arch']
+export const PULL_REQUEST_BASES = ['dev', 'main']
 
-export function checkBranches({ base }) {
-  if (base === 'main') {
-    return [
-      'main does not accept pull requests. Release by fast-forwarding main to a staging-verified dev commit (branch-workflow.md, section 7.4).'
-    ]
-  }
+export function checkBranches({ base, head, headRepository, repository }) {
   if (!PULL_REQUEST_BASES.includes(base)) {
     return [`Pull requests must target ${PULL_REQUEST_BASES.join(' or ')}; this one targets "${base}".`]
+  }
+  if (base === 'main' && (head !== 'dev' || headRepository !== repository)) {
+    return [
+      `main only accepts the release pull request from this repository's dev branch; this one comes from "${headRepository}:${head}" (branch-workflow.md, section 4).`
+    ]
   }
   return []
 }
@@ -32,7 +31,12 @@ function main() {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
   const pullRequest = event.pull_request
   if (!pullRequest) throw new Error('PR policy runs on pull_request events only')
-  const errors = checkBranches({ base: pullRequest.base.ref })
+  const errors = checkBranches({
+    base: pullRequest.base.ref,
+    head: pullRequest.head.ref,
+    headRepository: pullRequest.head.repo?.full_name,
+    repository: process.env.GITHUB_REPOSITORY
+  })
 
   const summary =
     errors.length === 0

@@ -1,9 +1,9 @@
-name: Deploy Ray
+name: Deploy
 
+# Called only by CI after its Required checks pass: staging after a dev push (affected suites),
+# production after a main push (full matrix). Each environment builds, verifies and publishes
+# the images of its own commit. To redeploy, re-run the CI run of that commit.
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
   workflow_call:
     inputs:
       environment:
@@ -22,76 +22,40 @@ env:
   NX_DAEMON: 'false'
   NX_NO_CLOUD: 'true'
   REGISTRY: ghcr.io
-  RELEASE_ENVIRONMENT: ${{ inputs.environment || 'production' }}
-  RELEASE_COMMIT: ${{ inputs.commit || github.sha }}
+  RELEASE_ENVIRONMENT: ${{ inputs.environment }}
+  RELEASE_COMMIT: ${{ inputs.commit }}
 
 concurrency:
-  group: deployment-${{ inputs.environment || 'production' }}
+  group: deployment-${{ inputs.environment }}
   cancel-in-progress: false
 
 jobs:
   resolve:
     if: >-
-      (inputs.environment == 'staging' && github.event_name == 'push' && github.ref == 'refs/heads/dev' && github.workflow == 'CI') ||
-      (inputs.environment == '' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main')
+      github.workflow == 'CI' && github.event_name == 'push' &&
+      ((inputs.environment == 'staging' && github.ref == 'refs/heads/dev') ||
+      (inputs.environment == 'production' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
       environment: ${{ steps.target.outputs.environment }}
       commit: ${{ steps.target.outputs.commit }}
       prefix: ${{ steps.target.outputs.prefix }}
-      engine: ${{ steps.receipt.outputs.engine }}
-      web: ${{ steps.receipt.outputs.web }}
-      pulse: ${{ steps.receipt.outputs.pulse }}
-      worker: ${{ steps.receipt.outputs.worker }}
-      migrator: ${{ steps.receipt.outputs.migrator }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ inputs.commit || github.sha }}
+          ref: ${{ inputs.commit }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24.14.1
-      - name: Verify branch and locate the exact successful staging run
+      - name: Verify the branch and that it still points at this commit
         id: target
         run: node scripts/release/promotion.mjs resolve
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        if: steps.target.outputs.environment == 'production'
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ steps.target.outputs.source_run }}
-          artifact-ids: ${{ steps.target.outputs.artifact_id }}
-          merge-multiple: true
-          path: dist/release
-      - name: Verify immutable image references and receipt identity
-        if: steps.target.outputs.environment == 'production'
-        id: receipt
-        run: node scripts/release/promotion.mjs validate
-        env:
-          SOURCE_RUN_ID: ${{ steps.target.outputs.source_run }}
-          SOURCE_RUN_ATTEMPT: ${{ steps.target.outputs.source_attempt }}
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
-        if: steps.target.outputs.environment == 'production'
-        with:
-          run_install: false
-      - name: Check for newly disclosed dependency issues before promotion
-        if: steps.target.outputs.environment == 'production'
-        run: node scripts/ci/audit-dependencies.mjs production-dependency-audit.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always() && steps.target.outputs.environment == 'production'
-        with:
-          name: production-dependency-audit
-          path: |
-            production-dependency-audit.json
-            production-dependency-audit-evaluation.json
-          retention-days: 7
-          if-no-files-found: warn
 
   build-and-push:
     needs: resolve
-    if: needs.resolve.outputs.environment == 'staging'
     timeout-minutes: 45
     permissions:
       contents: read
@@ -240,10 +204,6 @@ jobs:
 
   deploy:
     needs: [resolve, build-and-push]
-    if: >-
-      always() && needs.resolve.result == 'success' &&
-      (needs.build-and-push.result == 'success' ||
-      (needs.resolve.outputs.environment == 'production' && needs.build-and-push.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     environment:
@@ -254,11 +214,11 @@ jobs:
       DEPLOY_PORT: ${{ vars.DEPLOY_PORT || 22 }}
       DEPLOY_HOST_FINGERPRINT: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
       PUBLIC_ORIGIN: ${{ vars.PUBLIC_ORIGIN }}
-      ENGINE_IMAGE: ${{ needs.build-and-push.outputs.engine || needs.resolve.outputs.engine }}
-      WEB_IMAGE: ${{ needs.build-and-push.outputs.web || needs.resolve.outputs.web }}
-      PULSE_IMAGE: ${{ needs.build-and-push.outputs.pulse || needs.resolve.outputs.pulse }}
-      WORKER_IMAGE: ${{ needs.build-and-push.outputs.worker || needs.resolve.outputs.worker }}
-      MIGRATOR_IMAGE: ${{ needs.build-and-push.outputs.migrator || needs.resolve.outputs.migrator }}
+      ENGINE_IMAGE: ${{ needs.build-and-push.outputs.engine }}
+      WEB_IMAGE: ${{ needs.build-and-push.outputs.web }}
+      PULSE_IMAGE: ${{ needs.build-and-push.outputs.pulse }}
+      WORKER_IMAGE: ${{ needs.build-and-push.outputs.worker }}
+      MIGRATOR_IMAGE: ${{ needs.build-and-push.outputs.migrator }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -308,17 +268,3 @@ jobs:
         run: node scripts/release/framework-smoke.mjs
         env:
           SMOKE_BASE_URL: ${{ vars.PUBLIC_ORIGIN }}
-      - name: Record the successful staging deployment
-        if: needs.resolve.outputs.environment == 'staging'
-        run: node scripts/release/promotion.mjs receipt
-        env:
-          RELEASE_IMAGES: >-
-            {"engine":"${{ env.ENGINE_IMAGE }}","web":"${{ env.WEB_IMAGE }}","pulse":"${{ env.PULSE_IMAGE }}","worker":"${{ env.WORKER_IMAGE }}","migrator":"${{ env.MIGRATOR_IMAGE }}"}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: needs.resolve.outputs.environment == 'staging'
-        with:
-          name: staging-release-${{ needs.resolve.outputs.commit }}
-          path: dist/release/release.json
-          retention-days: 30
-          overwrite: true
-          if-no-files-found: error

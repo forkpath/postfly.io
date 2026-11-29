@@ -294,18 +294,16 @@ test('the command preserves scanner output and rejects malformed or failed scans
   }
 })
 
-test('security runs before expensive CI; production repeats the same raw-audit evaluation', () => {
+test('security runs before expensive CI, including the main push CI that gates production', () => {
   const ci = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
   assert.equal(ci.jobs.select.needs, 'security')
   assert.ok(ci.jobs['required-checks'].needs.includes('security'))
-  for (const [file, job, name] of [
-    ['security.yml', 'audit', 'dependency-audit'],
-    ['deploy.yml', 'resolve', 'production-dependency-audit']
-  ]) {
-    const workflow = parse(readFileSync(`.github/workflows/${file}`, 'utf8'))
-    assert.ok(workflow.jobs[job].steps.some(step => step.run === `node scripts/ci/audit-dependencies.mjs ${name}.json`))
-    assert.ok(workflow.jobs[job].steps.some(step => step.with?.path?.includes(`${name}-evaluation.json`)))
-  }
+  assert.equal(ci.jobs['deploy-production'].needs, 'required-checks')
+  const workflow = parse(readFileSync('.github/workflows/security.yml', 'utf8'))
+  assert.ok(
+    workflow.jobs.audit.steps.some(step => step.run === 'node scripts/ci/audit-dependencies.mjs dependency-audit.json')
+  )
+  assert.ok(workflow.jobs.audit.steps.some(step => step.with?.path?.includes('dependency-audit-evaluation.json')))
 })
 
 test('unrelated lockfile and workspace changes keep a reviewed patch valid', () => {
