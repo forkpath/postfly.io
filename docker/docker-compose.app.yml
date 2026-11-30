@@ -1,7 +1,7 @@
-name: ${COMPOSE_PROJECT_NAME:-ray}
+name: ${COMPOSE_PROJECT_NAME:-postfly}
 
 networks:
-  ray-net: {}
+  postfly-net: {}
 
 x-service-environment: &service-environment
   NODE_ENV: production
@@ -21,9 +21,9 @@ services:
       rabbitmq: { condition: service_healthy }
     image: ${ENGINE_IMAGE:?ENGINE_IMAGE digest reference is required}
     networks:
-      ray-net:
+      postfly-net:
         aliases: [engine]
-    env_file: ${RAY_ENV_FILE:-../.env}
+    env_file: ${POSTFLY_ENV_FILE:-../.env}
     environment:
       <<: *service-environment
       ENGINE_PORT: 8000
@@ -43,9 +43,9 @@ services:
       rabbitmq: { condition: service_healthy }
     image: ${PULSE_IMAGE:?PULSE_IMAGE digest reference is required}
     networks:
-      ray-net:
+      postfly-net:
         aliases: [pulse]
-    env_file: ${RAY_ENV_FILE:-../.env}
+    env_file: ${POSTFLY_ENV_FILE:-../.env}
     environment:
       <<: *service-environment
       PULSE_PORT: 3001
@@ -65,9 +65,9 @@ services:
       rabbitmq: { condition: service_healthy }
     image: ${WORKER_IMAGE:?WORKER_IMAGE digest reference is required}
     networks:
-      ray-net:
+      postfly-net:
         aliases: [worker]
-    env_file: ${RAY_ENV_FILE:-../.env}
+    env_file: ${POSTFLY_ENV_FILE:-../.env}
     environment:
       <<: *service-environment
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
@@ -83,9 +83,9 @@ services:
   web:
     image: ${WEB_IMAGE:?WEB_IMAGE digest reference is required}
     networks:
-      ray-net:
+      postfly-net:
         aliases: [web]
-    env_file: ${RAY_ENV_FILE:-../.env}
+    env_file: ${POSTFLY_ENV_FILE:-../.env}
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -102,7 +102,7 @@ services:
   migrator:
     image: ${MIGRATOR_IMAGE:?MIGRATOR_IMAGE digest reference is required}
     profiles: [tools]
-    networks: [ray-net]
+    networks: [postfly-net]
     environment:
       POSTGRES_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?connect_timeout=30&sslmode=disable
     depends_on:

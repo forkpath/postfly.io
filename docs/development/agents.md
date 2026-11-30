@@ -18,7 +18,7 @@ Cursor 的命令直接在 `.cursor/commands` 维护，不参加技能同步。
 ## 开发流程
 
 - 查看项目/目标/依赖时先使用 `nx-workspace`；生成项目时使用 `nx-generate`。
-- 后端/API 工作先阅读 `ray-api-flow` 及架构参考。HTTP 用 `ray-rest-api-flow`，Pulse 用 `ray-websocket-api-flow`，跨端页面用 `ray-module-dev`。
+- 后端/API 工作先阅读 `postfly-api-flow` 及架构参考。HTTP 用 `postfly-rest-api-flow`，Pulse 用 `postfly-websocket-api-flow`，跨端页面用 `postfly-module-dev`。
 - Agent 应遵守同样的数据库隔离、测试和代码审查要求。只在独立开发/测试数据库中验证数据写入。
 - 外部技能中的示例不改变仓库的技术栈、权限模型或公共入口规则。
 

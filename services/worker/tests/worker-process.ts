@@ -13,7 +13,7 @@ import { PlatformHandlerRegistry } from '~/app/platform-handler.registry'
 async function start() {
   assertIsolatedTestEnvironment()
   const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false })
-  if (process.env.RAY_TEST_CRASH_HANDLER === 'true') {
+  if (process.env.POSTFLY_TEST_CRASH_HANDLER === 'true') {
     app.get(PlatformHandlerRegistry).register(PLATFORM_SMOKE_EVENT, 1, async envelope => {
       process.send?.({ type: 'handling', id: envelope.id })
       await new Promise<void>(() => {

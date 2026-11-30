@@ -12,15 +12,17 @@ import { executable, outputDirectory, reportDirectory, testLaunchArgs } from './
 
 const require = createRequire(import.meta.url)
 const { listPackage, extractFile } = require('@electron/asar')
-const root = await mkdtemp(path.join(os.tmpdir(), 'ray-smoke-'))
+const root = await mkdtemp(path.join(os.tmpdir(), 'postfly-smoke-'))
 const reports = await reportDirectory('smoke')
 try {
   const source = await executable(outputDirectory(process.env.DESKTOP_SMOKE_PROFILE || 'local'))
   const sourceRoot = process.platform === 'darwin' ? path.resolve(source, '../../..') : path.dirname(source)
-  const copiedRoot = path.join(root, process.platform === 'darwin' ? 'Ray.app' : 'Ray')
+  const copiedRoot = path.join(root, process.platform === 'darwin' ? 'Postfly.app' : 'Postfly')
   await cp(sourceRoot, copiedRoot, { recursive: true, verbatimSymlinks: true })
   const binary =
-    process.platform === 'darwin' ? path.join(copiedRoot, 'Contents/MacOS/Ray') : path.join(copiedRoot, 'Ray.exe')
+    process.platform === 'darwin'
+      ? path.join(copiedRoot, 'Contents/MacOS/Postfly')
+      : path.join(copiedRoot, 'Postfly.exe')
   const resources =
     process.platform === 'darwin' ? path.join(copiedRoot, 'Contents/Resources') : path.join(copiedRoot, 'resources')
   const fuseBinary = process.platform === 'darwin' ? copiedRoot : binary

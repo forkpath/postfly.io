@@ -14,7 +14,7 @@ test('Java and SDK metadata parsing accepts real output and CRLF', () => {
 })
 
 async function fixture(t) {
-  const directory = await mkdtemp(resolve(tmpdir(), 'ray-mobile-doctor-'))
+  const directory = await mkdtemp(resolve(tmpdir(), 'postfly-mobile-doctor-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
   async function put(path, content = '') {
     const destination = resolve(directory, path)
@@ -59,7 +59,7 @@ async function fixture(t) {
   const env = {
     ANDROID_HOME: resolve(directory, 'sdk'),
     JAVA_HOME: '/selected/jdk',
-    RAY_MAESTRO_BIN: '/selected/maestro'
+    POSTFLY_MAESTRO_BIN: '/selected/maestro'
   }
   const command = async (name, args, options) => {
     commands.push({ name, args, env: options.env })

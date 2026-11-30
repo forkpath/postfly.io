@@ -59,7 +59,7 @@ export const Layout = ({ children, className, loadingFallback, errorFallback }: 
   )
 }
 
-const REACT_ROOT = Symbol.for('@ray/extension.reactRoot')
+const REACT_ROOT = Symbol.for('@postfly/extension.reactRoot')
 
 type RootContainer = HTMLElement & { [REACT_ROOT]?: Root }
 

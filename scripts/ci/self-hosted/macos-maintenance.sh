@@ -7,8 +7,8 @@
 # re-downloads what it uses:
 #   - unavailable simulators (left over after a simulator runtime is removed);
 #   - Xcode DerivedData, the CocoaPods download cache and Maestro's run logs;
-#   - the CI cache directory (RAY_CI_CACHE_DIR, default ~/.cache/ray-ci) once it
-#     grows past RAY_CI_CACHE_LIMIT_GB (default 20); the next job rebuilds it;
+#   - the CI cache directory (POSTFLY_CI_CACHE_DIR, default ~/.cache/postfly-ci) once it
+#     grows past POSTFLY_CI_CACHE_LIMIT_GB (default 20); the next job rebuilds it;
 #   - the runner's temporary directory and diagnostic logs older than 14 days;
 #   - unreferenced packages in the pnpm content store, when pnpm is on PATH.
 # Gradle expires its own unused cache entries.
@@ -16,8 +16,8 @@
 # Nothing runs while a job is in progress.
 #
 # Usage: macos-maintenance.sh [--dry-run]
-# Refuses to run unless the current user is RAY_RUNNER_USER (default ghrunner) and
-# RAY_RUNNER_DIR (default ~/actions-runner) holds a configured runner.
+# Refuses to run unless the current user is POSTFLY_RUNNER_USER (default ghrunner) and
+# POSTFLY_RUNNER_DIR (default ~/actions-runner) holds a configured runner.
 set -u
 
 dry_run=false
@@ -26,8 +26,8 @@ run() {
   if $dry_run; then echo "[dry-run] $*"; else "$@"; fi
 }
 
-runner_dir="${RAY_RUNNER_DIR:-$HOME/actions-runner}"
-runner_user="${RAY_RUNNER_USER:-ghrunner}"
+runner_dir="${POSTFLY_RUNNER_DIR:-$HOME/actions-runner}"
+runner_user="${POSTFLY_RUNNER_USER:-ghrunner}"
 
 # Only act inside the dedicated runner account; never on a personal account by mistake.
 if [[ "$(id -un)" != "$runner_user" || ! -f "$runner_dir/.runner" ]]; then
@@ -55,8 +55,8 @@ for dir in \
   if [[ -d "$dir" ]]; then run rm -rf "$dir"; fi
 done
 
-ci_cache="${RAY_CI_CACHE_DIR:-$HOME/.cache/ray-ci}"
-limit_gb="${RAY_CI_CACHE_LIMIT_GB:-20}"
+ci_cache="${POSTFLY_CI_CACHE_DIR:-$HOME/.cache/postfly-ci}"
+limit_gb="${POSTFLY_CI_CACHE_LIMIT_GB:-20}"
 if [[ -d "$ci_cache" ]]; then
   used_gb=$(( $(du -sk "$ci_cache" | awk '{print $1}') / 1048576 ))
   echo "CI cache: ${used_gb} GB (limit ${limit_gb} GB)"

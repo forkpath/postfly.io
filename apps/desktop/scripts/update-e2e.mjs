@@ -19,7 +19,7 @@ import {
 } from './test-utils.mjs'
 
 // A tilde exercises the file-URL encoding used by Windows short installation paths.
-const root = await mkdtemp(path.join(os.tmpdir(), 'ray-update-e2e-~'))
+const root = await mkdtemp(path.join(os.tmpdir(), 'postfly-update-e2e-~'))
 const feed = path.join(root, 'feed')
 await mkdir(feed)
 let failure = 'none'
@@ -60,20 +60,20 @@ const reports = await reportDirectory('update-e2e')
 const installDir = path.join(root, 'installed')
 let application
 let processLog = ''
-const cacheName = `ray-update-test-${path.basename(root).toLowerCase()}`
+const cacheName = `postfly-update-test-${path.basename(root).toLowerCase()}`
 
 function stopInstalledWindowsApp() {
   if (process.platform !== 'win32') return
   // Get-Process may expand RUNNER~1 to runneradmin. Match the unique test-owned
   // directory suffix, so the updater's relaunched app cannot escape cleanup.
-  const suffix = `\\${path.basename(root)}\\installed\\Ray.exe`.replaceAll("'", "''")
+  const suffix = `\\${path.basename(root)}\\installed\\Postfly.exe`.replaceAll("'", "''")
   const result = spawnSync(
     'powershell.exe',
     [
       '-NoProfile',
       '-Command',
       `$ErrorActionPreference = 'Stop'
-$owned = @(Get-Process Ray -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.EndsWith('${suffix}', [StringComparison]::OrdinalIgnoreCase) })
+$owned = @(Get-Process Postfly -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.EndsWith('${suffix}', [StringComparison]::OrdinalIgnoreCase) })
 foreach ($process in $owned) {
   Write-Output ('Stopping test process ' + $process.Id + ' ' + $process.Path)
   try { $process.Kill() } catch { if (-not $process.HasExited) { throw } }
@@ -107,7 +107,7 @@ try {
     const installer = (await readdir(a)).find(name => name.endsWith('.exe'))
     const result = spawnSync(path.join(a, installer), ['/S', `/D=${installDir}`], { timeout: 120000 })
     assert.equal(result.status, 0)
-    executableA = path.join(installDir, 'Ray.exe')
+    executableA = path.join(installDir, 'Postfly.exe')
   }
   application = await electron.launch({
     executablePath: executableA,

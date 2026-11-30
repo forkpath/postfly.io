@@ -18,7 +18,7 @@ import { withPublicRegistry } from '../development/docker.mjs'
 import { redact, run } from '../development/process.mjs'
 
 async function fixture(t) {
-  const directory = await mkdtemp(resolve(tmpdir(), 'ray-bootstrap-'))
+  const directory = await mkdtemp(resolve(tmpdir(), 'postfly-bootstrap-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
   await copyFile(resolve(root, '.env.example'), resolve(directory, '.env.example'))
   return directory
@@ -29,7 +29,7 @@ test('new configuration uses private random credentials and never overwrites an 
   assert.equal(await createConfiguration({ directory, isolated: true }), true)
   const bytes = await readFile(resolve(directory, '.env'))
   const env = validateConfiguration(await readConfiguration(directory), { seed: true })
-  assert.equal(env.RAY_DEV_NAMESPACE, env.COMPOSE_PROJECT_NAME)
+  assert.equal(env.POSTFLY_DEV_NAMESPACE, env.COMPOSE_PROJECT_NAME)
   assert.equal((await lstat(resolve(directory, '.env'))).mode & 0o777, 0o600)
   assert.equal(
     new Set([
@@ -87,10 +87,10 @@ test('external databases, connection overrides and missing seed credentials fail
   for (const patch of [
     { POSTGRES_DATABASE_URL: env.POSTGRES_DATABASE_URL.replace('@localhost:', '@production.example:') },
     { POSTGRES_DATABASE_URL: `${env.POSTGRES_DATABASE_URL}&host=production.example` },
-    { POSTGRES_DATABASE_URL: env.POSTGRES_DATABASE_URL.replace('/ray?', '/other?') },
+    { POSTGRES_DATABASE_URL: env.POSTGRES_DATABASE_URL.replace('/postfly?', '/other?') },
     { MONGO_HOST: 'production.example' },
     { NODE_ENV: 'production' },
-    { POSTGRES_PASSWORD: 'ray_password' },
+    { POSTGRES_PASSWORD: 'postfly_password' },
     { RABBITMQ_URI: env.RABBITMQ_URI.replace('@localhost:', '@production.example:') },
     { SEED_PASSWORD: '' }
   ])

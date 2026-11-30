@@ -3,7 +3,7 @@
 # after a cancelled job. It stops processes started from the runner work directory or
 # from the test runners' temporary workspaces (Electron, Node, installed test apps), so
 # files and ports are released, then removes what a killed desktop test leaves behind:
-# %TEMP%\ray-* workspaces, ray-update-test-* updater caches, uninstall entries and
+# %TEMP%\postfly-* workspaces, postfly-update-test-* updater caches, uninstall entries and
 # shortcuts. It acts only on the runner account's own processes, files and registry.
 # An administrator installs it into a directory the runner account cannot modify
 # (docs/development/self-hosted-runners.md), so a repository change cannot silently
@@ -11,18 +11,18 @@
 $ErrorActionPreference = 'SilentlyContinue'
 
 # The runner exposes RUNNER_TEMP (<runner>\_work\_temp) to job hooks; its parent is the
-# work directory. RAY_RUNNER_WORK_DIR overrides it.
-$workDir = $env:RAY_RUNNER_WORK_DIR
+# work directory. POSTFLY_RUNNER_WORK_DIR overrides it.
+$workDir = $env:POSTFLY_RUNNER_WORK_DIR
 if (-not $workDir -and $env:RUNNER_TEMP) { $workDir = Split-Path -Parent $env:RUNNER_TEMP }
 if (-not $workDir -or -not (Test-Path -LiteralPath $workDir)) {
-  Write-Warning 'windows-job-cleanup: runner work directory not found; set RAY_RUNNER_WORK_DIR. Skipping process cleanup.'
+  Write-Warning 'windows-job-cleanup: runner work directory not found; set POSTFLY_RUNNER_WORK_DIR. Skipping process cleanup.'
   $workDir = $null
 }
 
-# Test runners create their workspaces under %TEMP%\ray-*; installed test apps run from there.
+# Test runners create their workspaces under %TEMP%\postfly-*; installed test apps run from there.
 $patterns = @()
 if ($workDir) { $patterns += [Regex]::Escape($workDir.TrimEnd('\') + '\') }
-if ($env:TEMP) { $patterns += [Regex]::Escape($env:TEMP.TrimEnd('\') + '\ray-') }
+if ($env:TEMP) { $patterns += [Regex]::Escape($env:TEMP.TrimEnd('\') + '\postfly-') }
 foreach ($pattern in $patterns) {
   Get-CimInstance Win32_Process |
     Where-Object {
@@ -35,26 +35,26 @@ foreach ($pattern in $patterns) {
 # No job is running while this hook runs, so every leftover is stale.
 if ($env:TEMP -and (Test-Path -LiteralPath $env:TEMP)) {
   Get-ChildItem -LiteralPath $env:TEMP -Directory -Force |
-    Where-Object { $_.Name -match '^ray-(smoke|update-e2e|e2e|mobile)-' } |
+    Where-Object { $_.Name -match '^postfly-(smoke|update-e2e|e2e|mobile)-' } |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
 }
 
-# The desktop update test installs per-user NSIS builds named ray-update-test-*. A killed
+# The desktop update test installs per-user NSIS builds named postfly-update-test-*. A killed
 # run leaves their updater cache, uninstall entry and shortcuts behind.
 if ($env:LOCALAPPDATA) {
-  Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Filter 'ray-update-test-*' -Force |
+  Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Filter 'postfly-update-test-*' -Force |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
 }
 $uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
 if ($env:TEMP -and (Test-Path $uninstall)) {
-  $tempPrefix = $env:TEMP.TrimEnd('\') + '\ray-'
+  $tempPrefix = $env:TEMP.TrimEnd('\') + '\postfly-'
   Get-ChildItem $uninstall |
     Where-Object { "$((Get-ItemProperty $_.PSPath).InstallLocation)".StartsWith($tempPrefix, 'OrdinalIgnoreCase') } |
     ForEach-Object { Remove-Item $_.PSPath -Recurse -Force }
 }
 foreach ($folder in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop'))) {
   if ($folder -and (Test-Path -LiteralPath $folder)) {
-    Get-ChildItem -LiteralPath $folder -Filter 'ray-update-test-*.lnk' -Force |
+    Get-ChildItem -LiteralPath $folder -Filter 'postfly-update-test-*.lnk' -Force |
       ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
   }
 }

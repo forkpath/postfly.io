@@ -6,7 +6,7 @@
 > **开源（公开）仓库无需启用自托管 runner。** 公开仓库使用 GitHub 标准托管 runner（含 macOS、Windows）免费且不限分钟，
 > 配置也比私有仓库更高。公开仓库还不应注册自托管 runner：fork 发起的 PR 运行的是 PR 自带的 workflow，可以直接把
 > `runs-on` 指向你的机器，绕过 `scripts/ci/runners.mjs` 的信任判断；个人账户也没有组织的 runner 组权限控制。
-> 仓库公开期间保持所有 `RAY_RUNNER_*` 变量为空，不注册 runner；本手册只适用于私有仓库。
+> 仓库公开期间保持所有 `POSTFLY_RUNNER_*` 变量为空，不注册 runner；本手册只适用于私有仓库。
 
 ## 1. 概览
 
@@ -17,16 +17,16 @@
 - **始终在托管 runner 上的任务**：后端、Web、生成器、启动验收、Desktop 发布存储检查等 Linux 任务（按 1 倍计费，
   依赖干净的 Docker 环境），以及 Desktop 签名发布（签名密钥不放到长期运行的机器上）。
 
-| 仓库变量                       | 任务                       | 默认托管镜像                       |
-| ------------------------------ | -------------------------- | ---------------------------------- |
-| `RAY_RUNNER_IOS`               | Mobile iOS 模拟器 E2E      | `macos-26`                         |
-| `RAY_RUNNER_ANDROID`           | Mobile Android 模拟器 E2E  | `ubuntu-24.04`                     |
-| `RAY_RUNNER_DESKTOP_MAC_X64`   | Desktop macOS x64 检查     | `macos-15-intel`                   |
-| `RAY_RUNNER_DESKTOP_WIN`       | Desktop Windows x64 检查   | `windows-2025`                     |
-| `RAY_RUNNER_DESKTOP_MAC_ARM64` | Desktop macOS arm64 检查   | `macos-15`                         |
-| `RAY_RUNNER_UNTRUSTED`         | 不可信运行如何处理自有任务 | `skip`，可设 `hosted`（第 2.2 节） |
+| 仓库变量                           | 任务                       | 默认托管镜像                       |
+| ---------------------------------- | -------------------------- | ---------------------------------- |
+| `POSTFLY_RUNNER_IOS`               | Mobile iOS 模拟器 E2E      | `macos-26`                         |
+| `POSTFLY_RUNNER_ANDROID`           | Mobile Android 模拟器 E2E  | `ubuntu-24.04`                     |
+| `POSTFLY_RUNNER_DESKTOP_MAC_X64`   | Desktop macOS x64 检查     | `macos-15-intel`                   |
+| `POSTFLY_RUNNER_DESKTOP_WIN`       | Desktop Windows x64 检查   | `windows-2025`                     |
+| `POSTFLY_RUNNER_DESKTOP_MAC_ARM64` | Desktop macOS arm64 检查   | `macos-15`                         |
+| `POSTFLY_RUNNER_UNTRUSTED`         | 不可信运行如何处理自有任务 | `skip`，可设 `hosted`（第 2.2 节） |
 
-本手册的两台机器中没有 Apple 芯片的 Mac，所以 `RAY_RUNNER_DESKTOP_MAC_ARM64` 不设置，Apple 芯片的 Desktop 检查
+本手册的两台机器中没有 Apple 芯片的 Mac，所以 `POSTFLY_RUNNER_DESKTOP_MAC_ARM64` 不设置，Apple 芯片的 Desktop 检查
 继续在托管 `macos-15` 上运行。
 
 ## 2. 为什么要这样配置
@@ -56,7 +56,7 @@ Dependabot 的 PR 分支建在本仓库里，CI 会安装并运行新版本依�
 
 需要在合并前补上 macOS 任务时：
 
-- 把仓库变量 `RAY_RUNNER_UNTRUSTED` 设为 `hosted`，让这些运行改用托管 macOS（按 10 倍计费）；或
+- 把仓库变量 `POSTFLY_RUNNER_UNTRUSTED` 设为 `hosted`，让这些运行改用托管 macOS（按 10 倍计费）；或
 - 审阅依赖改动后，在 Actions → **CI** → Run workflow 中选择该 PR 分支手动运行。发起人是你，属于可信运行，
   **依赖中的构建脚本（Gradle、CocoaPods 插件等）会在你的 Mac 上执行**，只在你确认改动可信时使用。
 
@@ -74,10 +74,10 @@ dev 分支合并后的推送运行始终执行全量测试，会在自有机器�
 
 ## 3. 机器分配
 
-| 机器                                                  | runner 名称 | 自定义标签 | 承担的任务                      |
-| ----------------------------------------------------- | ----------- | ---------- | ------------------------------- |
-| MacBook Pro i7-9750H，16 GB，macOS 26.7.1，Xcode 26.5 | `ray-mac`   | `ray-mac`  | iOS、Android、Desktop macOS x64 |
-| Windows 11 x64                                        | `ray-win`   | `ray-win`  | Desktop Windows x64             |
+| 机器                                                  | runner 名称   | 自定义标签    | 承担的任务                      |
+| ----------------------------------------------------- | ------------- | ------------- | ------------------------------- |
+| MacBook Pro i7-9750H，16 GB，macOS 26.7.1，Xcode 26.5 | `postfly-mac` | `postfly-mac` | iOS、Android、Desktop macOS x64 |
+| Windows 11 x64                                        | `postfly-win` | `postfly-win` | Desktop Windows x64             |
 
 - 每台机器只运行**一个** runner，同一时间只执行一个任务。Mac 上 iOS、Android、Desktop 依次执行：16 GB 内存同时运行
   Xcode 编译、Gradle 和模拟器会互相拖慢甚至被系统杀进程，串行反而更快、更稳定。
@@ -95,8 +95,8 @@ dev 分支合并后的推送运行始终执行全量测试，会在自有机器�
 | pnpm 包存储           | `~/Library/pnpm/store`（Windows 在 `%LOCALAPPDATA%\pnpm\store`） | 按内容哈希存放，安装时校验                      | 每周 `pnpm store prune`          |
 | Gradle 依赖与构建缓存 | `~/.gradle`                                                      | 按输入哈希命中，Gradle 自动过期未用条目         | Gradle 自动                      |
 | CocoaPods 下载缓存    | `~/Library/Caches/CocoaPods`                                     | 按版本与校验和存放                              | 每周                             |
-| Xcode 编译缓存（CAS） | `~/.cache/ray-ci/mobile-native`                                  | 内容寻址，只存编译单元结果，按 Xcode 版本分目录 | 超过上限（默认 20 GB）时每周清空 |
-| Maestro               | `~/.cache/ray-ci/testing-tools`                                  | 固定版本，SHA-256 校验后写入标记才复用          | 换版本时重新下载                 |
+| Xcode 编译缓存（CAS） | `~/.cache/postfly-ci/mobile-native`                              | 内容寻址，只存编译单元结果，按 Xcode 版本分目录 | 超过上限（默认 20 GB）时每周清空 |
+| Maestro               | `~/.cache/postfly-ci/testing-tools`                              | 固定版本，SHA-256 校验后写入标记才复用          | 换版本时重新下载                 |
 | JDK、Node             | `~/actions-runner/_work/_tool`                                   | `setup-java`/`setup-node` 按固定版本管理        | 手动（第 13.2 节）               |
 | Electron 下载缓存     | `~/Library/Caches/electron` 等                                   | 按版本与校验和                                  | 手动                             |
 
@@ -108,10 +108,10 @@ dev 分支合并后的推送运行始终执行全量测试，会在自有机器�
   结束时删除。Metro 缓存曾在多次运行间串用导致路由校验失败，现在每次运行使用独立的临时目录。
 - Desktop 测试的用户数据目录同样是每次新建的临时目录。
 - 清理钩子在**每个任务开始前和结束后**运行，即使上一个任务被强制取消，也会结束残留进程（含模拟器、Gradle/Kotlin
-  守护进程、Maestro 的 iOS 驱动）、删除 `ray-e2e-*` 模拟器、临时目录和更新测试的安装痕迹。
+  守护进程、Maestro 的 iOS 驱动）、删除 `postfly-e2e-*` 模拟器、临时目录和更新测试的安装痕迹。
 - 钩子还会检查 runner 账户中是否出现构建工具会自动加载的配置（`~/.gradle/init.d`、`~/.gradle/gradle.properties`、
   `~/.npmrc`）。runner 账户从不需要它们，出现即说明有任务写入，钩子会让任务失败，等你检查。
-- 每个任务开始前检查磁盘可用空间，低于 25 GB（`RAY_MIN_FREE_GB`）直接失败，避免空间耗尽时出现难以理解的构建错误。
+- 每个任务开始前检查磁盘可用空间，低于 25 GB（`POSTFLY_MIN_FREE_GB`）直接失败，避免空间耗尽时出现难以理解的构建错误。
 - 不缓存：构建出的安装包、模拟器状态、测试结果、任何凭据。
 
 ## 5. Mac 设置
@@ -176,10 +176,10 @@ sudo xcodebuild -runFirstLaunch
 
 ```sh
 cd ~/Github/postfly.io   # 已更新到包含本手册的 dev
-sudo mkdir -p /Users/Shared/ray-runner-hooks
-sudo cp scripts/ci/self-hosted/macos-job-cleanup.sh scripts/ci/self-hosted/macos-maintenance.sh /Users/Shared/ray-runner-hooks/
-sudo chown -R root:wheel /Users/Shared/ray-runner-hooks
-sudo chmod 755 /Users/Shared/ray-runner-hooks /Users/Shared/ray-runner-hooks/*.sh
+sudo mkdir -p /Users/Shared/postfly-runner-hooks
+sudo cp scripts/ci/self-hosted/macos-job-cleanup.sh scripts/ci/self-hosted/macos-maintenance.sh /Users/Shared/postfly-runner-hooks/
+sudo chown -R root:wheel /Users/Shared/postfly-runner-hooks
+sudo chmod 755 /Users/Shared/postfly-runner-hooks /Users/Shared/postfly-runner-hooks/*.sh
 ```
 
 ### 5.6 在 `ghrunner` 账户中安装 Android SDK
@@ -248,7 +248,7 @@ New-ItemProperty -Path HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem -Name L
 或在 GitHub 网页上下载），`<目录>` 为它们所在位置：
 
 ```powershell
-$hooks = 'C:\ProgramData\ray-runner-hooks'
+$hooks = 'C:\ProgramData\postfly-runner-hooks'
 New-Item -ItemType Directory -Force $hooks
 Copy-Item <目录>\windows-job-cleanup.ps1, <目录>\windows-maintenance.ps1 $hooks
 # 从网页下载的文件带有“来自网络”标记，PowerShell 会拒绝执行，必须解除
@@ -270,7 +270,7 @@ icacls $hooks /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI
    ```sh
    cd ~/actions-runner
    ./config.sh --url https://github.com/forkpath/postfly.io --token <页面上的令牌> \
-     --name ray-mac --labels ray-mac --work _work --unattended
+     --name postfly-mac --labels postfly-mac --work _work --unattended
    ```
 
 4. 写入 runner 环境（每个任务都会带上这些变量）：
@@ -280,15 +280,15 @@ icacls $hooks /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI
    LANG=en_US.UTF-8
    ANDROID_HOME=$HOME/Library/Android/sdk
    ANDROID_SDK_ROOT=$HOME/Library/Android/sdk
-   RAY_CI_CACHE_DIR=$HOME/.cache/ray-ci
-   RAY_MOBILE_BUILD_JOBS=4
-   ACTIONS_RUNNER_HOOK_JOB_STARTED=/Users/Shared/ray-runner-hooks/macos-job-cleanup.sh
-   ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/Users/Shared/ray-runner-hooks/macos-job-cleanup.sh
+   POSTFLY_CI_CACHE_DIR=$HOME/.cache/postfly-ci
+   POSTFLY_MOBILE_BUILD_JOBS=4
+   ACTIONS_RUNNER_HOOK_JOB_STARTED=/Users/Shared/postfly-runner-hooks/macos-job-cleanup.sh
+   ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/Users/Shared/postfly-runner-hooks/macos-job-cleanup.sh
    EOF
    ```
 
    - `LANG`：CocoaPods 要求 UTF-8。
-   - `RAY_MOBILE_BUILD_JOBS`：Xcode 与 Gradle 的并行度。托管 runner 只有 2 核，默认 2；本机 6 核 12 线程、16 GB 内存，
+   - `POSTFLY_MOBILE_BUILD_JOBS`：Xcode 与 Gradle 的并行度。托管 runner 只有 2 核，默认 2；本机 6 核 12 线程、16 GB 内存，
      先用 4，按第 9.2 节记录的耗时再调整。
 
 5. 确认 `~/actions-runner/.path` 中包含 `/usr/local/bin`（`pod`、`sdkmanager` 在这里）；缺少时手动加入。
@@ -301,9 +301,9 @@ icacls $hooks /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI
    ```powershell
    cd C:\actions-runner
    .\config.cmd --url https://github.com/forkpath/postfly.io --token <页面上的令牌> `
-     --name ray-win --labels ray-win --work _work --unattended
-   Add-Content C:\actions-runner\.env 'ACTIONS_RUNNER_HOOK_JOB_STARTED=C:\ProgramData\ray-runner-hooks\windows-job-cleanup.ps1'
-   Add-Content C:\actions-runner\.env 'ACTIONS_RUNNER_HOOK_JOB_COMPLETED=C:\ProgramData\ray-runner-hooks\windows-job-cleanup.ps1'
+     --name postfly-win --labels postfly-win --work _work --unattended
+   Add-Content C:\actions-runner\.env 'ACTIONS_RUNNER_HOOK_JOB_STARTED=C:\ProgramData\postfly-runner-hooks\windows-job-cleanup.ps1'
+   Add-Content C:\actions-runner\.env 'ACTIONS_RUNNER_HOOK_JOB_COMPLETED=C:\ProgramData\postfly-runner-hooks\windows-job-cleanup.ps1'
    ```
 
    **不要**加 `--runasservice`（原因见 2.1）。如果 `C:\actions-runner` 是用管理员账户创建的，
@@ -347,30 +347,30 @@ Register-ScheduledTask -TaskName 'GitHub Actions Runner' -Action $action -Trigge
 
 仓库 → Settings → Secrets and variables → Actions → **Variables** → New repository variable，值整行原样填写：
 
-| 变量                         | 值                                          |
-| ---------------------------- | ------------------------------------------- |
-| `RAY_RUNNER_DESKTOP_MAC_X64` | `["self-hosted","macOS","X64","ray-mac"]`   |
-| `RAY_RUNNER_IOS`             | `["self-hosted","macOS","X64","ray-mac"]`   |
-| `RAY_RUNNER_ANDROID`         | `["self-hosted","macOS","X64","ray-mac"]`   |
-| `RAY_RUNNER_DESKTOP_WIN`     | `["self-hosted","Windows","X64","ray-win"]` |
+| 变量                             | 值                                              |
+| -------------------------------- | ----------------------------------------------- |
+| `POSTFLY_RUNNER_DESKTOP_MAC_X64` | `["self-hosted","macOS","X64","postfly-mac"]`   |
+| `POSTFLY_RUNNER_IOS`             | `["self-hosted","macOS","X64","postfly-mac"]`   |
+| `POSTFLY_RUNNER_ANDROID`         | `["self-hosted","macOS","X64","postfly-mac"]`   |
+| `POSTFLY_RUNNER_DESKTOP_WIN`     | `["self-hosted","Windows","X64","postfly-win"]` |
 
 也可以在已登录 `gh` 的终端中设置，例如：
 
 ```sh
-gh variable set RAY_RUNNER_IOS --repo forkpath/postfly.io --body '["self-hosted","macOS","X64","ray-mac"]'
+gh variable set POSTFLY_RUNNER_IOS --repo forkpath/postfly.io --body '["self-hosted","macOS","X64","postfly-mac"]'
 ```
 
-`RAY_RUNNER_DESKTOP_MAC_ARM64` 与 `RAY_RUNNER_UNTRUSTED` 保持不设置。建议每次只启用一台机器，验证通过后再启用下一台。
+`POSTFLY_RUNNER_DESKTOP_MAC_ARM64` 与 `POSTFLY_RUNNER_UNTRUSTED` 保持不设置。建议每次只启用一台机器，验证通过后再启用下一台。
 
 ### 9.2 验证
 
 1. Desktop：Actions → **Desktop checks** → Run workflow → 选择分支 → Run。打开对应平台的任务，在 “Set up job”
-   日志中确认 `Runner name` 是 `ray-mac` 或 `ray-win`，且任务成功；日志中没有清理钩子的 “work directory not found” 警告。
+   日志中确认 `Runner name` 是 `postfly-mac` 或 `postfly-win`，且任务成功；日志中没有清理钩子的 “work directory not found” 警告。
 2. Mobile：Actions → **CI** → Run workflow → 选择分支 → Run（手动运行是全量运行，Linux 任务仍在托管 runner 上）。
-   确认 mobile 的 android 与 ios 任务都在 `ray-mac` 上成功。
+   确认 mobile 的 android 与 ios 任务都在 `postfly-mac` 上成功。
 3. 缓存生效：再手动运行一次 CI。第二次 Mobile 任务中 Maestro 显示 “already installed”，Gradle 与 Xcode 编译明显变快。
-   记录两次（冷/热缓存）各任务的耗时，用来调整 `RAY_MOBILE_BUILD_JOBS` 和超时。
-4. 无残留：两次运行后，在 `ghrunner` 中执行 `xcrun simctl list devices | grep ray-e2e`、`ls $TMPDIR /tmp | grep ray-`，
+   记录两次（冷/热缓存）各任务的耗时，用来调整 `POSTFLY_MOBILE_BUILD_JOBS` 和超时。
+4. 无残留：两次运行后，在 `ghrunner` 中执行 `xcrun simctl list devices | grep postfly-e2e`、`ls $TMPDIR /tmp | grep postfly-`，
    都应没有输出。
 5. 后台会话：在你本人账户处于前台、`ghrunner` 在后台时完成以上验证。若 Desktop 或 iOS 测试只在这种情况下超时，
    说明后台会话的窗口渲染被系统节流，需要改为让 `ghrunner` 占用前台（或关闭 FileVault 自动登录）。
@@ -380,7 +380,7 @@ gh variable set RAY_RUNNER_IOS --repo forkpath/postfly.io --body '["self-hosted"
 
 - runner 在 `ghrunner` 的后台会话中运行，你的桌面不会弹出 CI 的窗口或 iOS 模拟器。
 - **adb 是整机共用的**：adb 服务固定监听 5037 端口，Maestro 也只连接这个端口，无法为 runner 单独分配。所以：
-  - CI 的 Android 模拟器（`emulator-55xx`，AVD 名为 `ray-e2e-*`）会出现在你的 `adb devices` 和 Android Studio 中，不要操作它；
+  - CI 的 Android 模拟器（`emulator-55xx`，AVD 名为 `postfly-e2e-*`）会出现在你的 `adb devices` 和 Android Studio 中，不要操作它；
   - Mobile 任务运行期间，不要在你的账户中重启或停止 adb（包括 Android Studio 的 “Restart ADB”），
     不要运行 Maestro（它固定使用 7001、22087 端口）；
   - 你自己的模拟器可以照常使用，CI 只操作自己创建的那一台。
@@ -412,7 +412,7 @@ gh variable set RAY_RUNNER_IOS --repo forkpath/postfly.io --body '["self-hosted"
 
 | 层级     | 内容                                                                                                                  | 执行方式               |
 | -------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| 每个任务 | 残留进程、`ray-e2e-*` 模拟器与 Android 模拟器、临时目录、更新测试缓存（Windows 还有安装记录与快捷方式）               | 清理钩子               |
+| 每个任务 | 残留进程、`postfly-e2e-*` 模拟器与 Android 模拟器、临时目录、更新测试缓存（Windows 还有安装记录与快捷方式）           | 清理钩子               |
 | 每周     | 不可用模拟器、Xcode DerivedData、CocoaPods 缓存、Maestro 日志、超限的 CI 缓存、runner 临时目录、旧诊断日志、pnpm 存储 | 维护脚本（第 13.1 节） |
 | 按需手动 | 旧的模拟器运行时、旧 Xcode、`_work/_tool` 中的旧工具版本                                                              | 磁盘不足时（13.2 节）  |
 
@@ -422,43 +422,43 @@ gh variable set RAY_RUNNER_IOS --repo forkpath/postfly.io --body '["self-hosted"
 先预览一次将删除的内容：
 
 ```sh
-/Users/Shared/ray-runner-hooks/macos-maintenance.sh --dry-run
+/Users/Shared/postfly-runner-hooks/macos-maintenance.sh --dry-run
 ```
 
 ```powershell
-C:\ProgramData\ray-runner-hooks\windows-maintenance.ps1 -DryRun
+C:\ProgramData\postfly-runner-hooks\windows-maintenance.ps1 -DryRun
 ```
 
 macOS 定时（`ghrunner` 账户，每周日 4:00）：
 
 ```sh
-cat > ~/Library/LaunchAgents/com.ray.runner-maintenance.plist <<'EOF'
+cat > ~/Library/LaunchAgents/io.postfly.runner-maintenance.plist <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>com.ray.runner-maintenance</string>
+  <key>Label</key><string>io.postfly.runner-maintenance</string>
   <key>ProgramArguments</key>
-  <array><string>/Users/Shared/ray-runner-hooks/macos-maintenance.sh</string></array>
+  <array><string>/Users/Shared/postfly-runner-hooks/macos-maintenance.sh</string></array>
   <key>EnvironmentVariables</key>
   <dict><key>PATH</key><string>/usr/local/bin:/usr/bin:/bin</string></dict>
   <key>StartCalendarInterval</key>
   <dict><key>Weekday</key><integer>0</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>0</integer></dict>
-  <key>StandardOutPath</key><string>/Users/ghrunner/Library/Logs/ray-runner-maintenance.log</string>
-  <key>StandardErrorPath</key><string>/Users/ghrunner/Library/Logs/ray-runner-maintenance.log</string>
+  <key>StandardOutPath</key><string>/Users/ghrunner/Library/Logs/postfly-runner-maintenance.log</string>
+  <key>StandardErrorPath</key><string>/Users/ghrunner/Library/Logs/postfly-runner-maintenance.log</string>
 </dict>
 </plist>
 EOF
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ray.runner-maintenance.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.postfly.runner-maintenance.plist
 ```
 
-CI 缓存的上限默认 20 GB，可在该 plist 的 `EnvironmentVariables` 中加入 `RAY_CI_CACHE_LIMIT_GB` 调整。
+CI 缓存的上限默认 20 GB，可在该 plist 的 `EnvironmentVariables` 中加入 `POSTFLY_CI_CACHE_LIMIT_GB` 调整。
 
 Windows 定时（管理员 PowerShell，每周日 4:00）：
 
 ```powershell
 $user = "$env:COMPUTERNAME\ghrunner"
-$action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -File C:\ProgramData\ray-runner-hooks\windows-maintenance.ps1'
+$action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -File C:\ProgramData\postfly-runner-hooks\windows-maintenance.ps1'
 $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 4am
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
@@ -471,29 +471,29 @@ Register-ScheduledTask -TaskName 'Runner maintenance' -Action $action -Trigger $
 xcrun simctl runtime list                 # 查看已安装的模拟器运行时
 xcrun simctl runtime delete <运行时 ID>     # 删除不再固定使用的旧版本（管理员账户）
 du -sh ~/actions-runner/_work/_tool/*     # 查看各工具占用，可删除不再使用的旧版本目录
-rm -rf ~/.cache/ray-ci                    # 清空 CI 缓存，下次运行重新生成
+rm -rf ~/.cache/postfly-ci                    # 清空 CI 缓存，下次运行重新生成
 ```
 
 ## 14. 常见问题
 
-| 现象                                                      | 原因与处理                                                                                |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| select 或 runners 任务失败：`RAY_RUNNER_… must include …` | 变量值格式或标签不对，按第 9.1 节表格原样填写                                             |
-| `Pinned Xcode 26.5 not found as /Applications/{…}`        | 三个候选路径中没有版本为 26.5 的 Xcode（第 5.4 节）                                       |
-| `pod: command not found` 或 CocoaPods 编码警告            | `.path` 缺少 `/usr/local/bin`，或 `.env` 缺少 `LANG`（第 7.1 节），修改后重启 runner      |
-| `test -n "$ANDROID_HOME"` 失败                            | `.env` 缺少 `ANDROID_HOME`（第 7.1 节）                                                   |
-| `Not enough free disk space on this runner`               | 按第 13 节清理，或在 `.env` 中调整 `RAY_MIN_FREE_GB`                                      |
-| 钩子报 `unexpected configuration in the runner account`   | runner 账户中出现了 Gradle/npm 配置文件，检查来源并删除后再运行（第 4 节）                |
-| Android 任务卡住或设备 offline                            | 你的账户在任务期间重启了 adb 或运行了 Maestro（第 10 节），重跑任务                       |
-| Desktop 或 iOS 测试卡住、窗口打不开                       | runner 不在已登录的桌面会话中：macOS 检查 `ghrunner` 是否已登录，Windows 不要使用服务方式 |
-| 任务一直排队                                              | 机器离线或标签不匹配，见第 12 节                                                          |
-| Dependabot PR 中客户端任务显示被跳过                      | 预期行为，见第 2.2 节                                                                     |
-| 磁盘不足                                                  | 运行维护脚本，并按第 13.2 节手动清理                                                      |
+| 现象                                                          | 原因与处理                                                                                |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| select 或 runners 任务失败：`POSTFLY_RUNNER_… must include …` | 变量值格式或标签不对，按第 9.1 节表格原样填写                                             |
+| `Pinned Xcode 26.5 not found as /Applications/{…}`            | 三个候选路径中没有版本为 26.5 的 Xcode（第 5.4 节）                                       |
+| `pod: command not found` 或 CocoaPods 编码警告                | `.path` 缺少 `/usr/local/bin`，或 `.env` 缺少 `LANG`（第 7.1 节），修改后重启 runner      |
+| `test -n "$ANDROID_HOME"` 失败                                | `.env` 缺少 `ANDROID_HOME`（第 7.1 节）                                                   |
+| `Not enough free disk space on this runner`                   | 按第 13 节清理，或在 `.env` 中调整 `POSTFLY_MIN_FREE_GB`                                  |
+| 钩子报 `unexpected configuration in the runner account`       | runner 账户中出现了 Gradle/npm 配置文件，检查来源并删除后再运行（第 4 节）                |
+| Android 任务卡住或设备 offline                                | 你的账户在任务期间重启了 adb 或运行了 Maestro（第 10 节），重跑任务                       |
+| Desktop 或 iOS 测试卡住、窗口打不开                           | runner 不在已登录的桌面会话中：macOS 检查 `ghrunner` 是否已登录，Windows 不要使用服务方式 |
+| 任务一直排队                                                  | 机器离线或标签不匹配，见第 12 节                                                          |
+| Dependabot PR 中客户端任务显示被跳过                          | 预期行为，见第 2.2 节                                                                     |
+| 磁盘不足                                                      | 运行维护脚本，并按第 13.2 节手动清理                                                      |
 
 ## 15. 安全须知
 
 - 只有可信事件使用自有机器：推送、手动运行、定时运行，以及本仓库分支上由人发起的 PR。机器人与 fork 的运行不使用自有机器。
-- 仓库保持私有。改为公开前，先删除所有 `RAY_RUNNER_*` 变量并注销 runner（见本手册开头）。
+- 仓库保持私有。改为公开前，先删除所有 `POSTFLY_RUNNER_*` 变量并注销 runner（见本手册开头）。
 - runner 账户为非管理员，不存放个人凭据；清理与维护脚本由管理员安装在 runner 账户无法修改的目录中。
   这不能防御恶意任务本身（任务以 `ghrunner` 身份运行，可以修改 runner 目录与缓存），这也是只让可信事件使用自有机器的原因。
 - 不要在这些机器上运行签名发布任务。

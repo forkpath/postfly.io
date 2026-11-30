@@ -32,7 +32,7 @@ function Home() {
 
   return (
     <div className="flex h-screen flex-col items-center justify-center gap-6 p-4">
-      <h1 className="text-3xl font-bold">Ray Desktop</h1>
+      <h1 className="text-3xl font-bold">Postfly Desktop</h1>
       <p className="text-muted-foreground">Welcome, {session?.user?.name ?? session?.user?.email ?? 'User'}!</p>
     </div>
   )

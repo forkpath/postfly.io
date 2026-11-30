@@ -10,7 +10,7 @@ Better Auth React Web 客户端工厂，注册 Passkey/组织/匿名/2FA/Magic L
 
 Web、Desktop renderer、Extension；创建客户端与展示权限 UI，但最终授权仍在后端。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

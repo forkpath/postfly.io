@@ -29,8 +29,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const output = process.env.GITHUB_OUTPUT
   if (!output) throw new Error('GITHUB_OUTPUT is required before publishing')
   appendFileSync(output, '')
-  const prefix = process.env.RAY_RELEASE_IMAGE_PREFIX
-  const commit = process.env.RAY_RELEASE_IMAGE_TAG
+  const prefix = process.env.POSTFLY_RELEASE_IMAGE_PREFIX
+  const commit = process.env.POSTFLY_RELEASE_IMAGE_TAG
   const images = JSON.parse(readFileSync(resolve(report, 'images.json'), 'utf8'))
   const current = JSON.parse(
     execFileSync('docker', ['image', 'inspect', ...images.flatMap(image => image.RepoTags)], { encoding: 'utf8' })

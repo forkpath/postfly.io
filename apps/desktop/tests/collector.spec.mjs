@@ -12,7 +12,7 @@ const { PnpmNodeModulesCollector } = builderRequire(
 )
 
 it('collects the requested version from isolated pnpm links without a collector patch', async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'ray-collector-'))
+  const root = await mkdtemp(path.join(os.tmpdir(), 'postfly-collector-'))
   try {
     const store = path.join(root, 'node_modules/.pnpm')
     const updater = path.join(store, 'updater@1.0.0/node_modules/updater')

@@ -21,7 +21,7 @@ export function unitCoverage(projectRoot: string): CoverageOptions {
 
   return {
     provider: 'v8',
-    enabled: process.env['RAY_TEST_COVERAGE'] === 'true',
+    enabled: process.env['POSTFLY_TEST_COVERAGE'] === 'true',
     reportsDirectory: `../../coverage/${projectRoot}`,
     // Include unimported production files; a green test must not hide missing tests.
     include: ['src/**/*.{ts,tsx,js,jsx,mjs,cjs}'],

@@ -10,8 +10,8 @@ import { stripVTControlCharacters } from 'node:util'
 const root = resolve(import.meta.dirname, '../../..')
 if (process.argv.slice(2).some(argument => argument !== '--prove-guards')) throw new Error('Unknown acceptance option')
 const proveGuards = process.argv.includes('--prove-guards')
-const fixture = await mkdtemp(join(tmpdir(), 'ray-generator-e2e-'))
-const report = join(root, 'dist/test-results/ray-plugin', new Date().toISOString().replaceAll(':', '-'))
+const fixture = await mkdtemp(join(tmpdir(), 'postfly-generator-e2e-'))
+const report = join(root, 'dist/test-results/postfly-plugin', new Date().toISOString().replaceAll(':', '-'))
 await mkdir(report, { recursive: true })
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([key]) =>
@@ -25,8 +25,8 @@ Object.assign(env, {
   NX_NO_CLOUD: 'true',
   NX_LOAD_DOT_ENV_FILES: 'false',
   DOTENV_CONFIG_PATH: '/dev/null',
-  POSTGRES_DATABASE_URL: 'postgresql://fixture:fixture@127.0.0.1:1/ray_test_generator',
-  RAY_TEST_COVERAGE: 'true'
+  POSTGRES_DATABASE_URL: 'postgresql://fixture:fixture@127.0.0.1:1/postfly_test_generator',
+  POSTFLY_TEST_COVERAGE: 'true'
 })
 const steps = []
 let active
@@ -145,7 +145,7 @@ try {
     const args = [
       'nx',
       'g',
-      '@ray/plugin:resource',
+      '@postfly/plugin:resource',
       name,
       `--plural=${plural}`,
       `--ownership=${ownership}`,
@@ -167,7 +167,7 @@ try {
     '-t',
     'lint,typecheck,typecheck-tests,test',
     '-p',
-    'engine,payload,api-client,ray-plugin',
+    'engine,payload,api-client,postfly-plugin',
     '--parallel=3',
     '--skipNxCache',
     '--outputStyle=static'

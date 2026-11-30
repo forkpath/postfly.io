@@ -113,7 +113,7 @@ main 推广时另做一次相同扫描和补丁核验，拒绝在 staging 验收
 
 原始日志与报告位于 `dist/test-results/hardening-20260930/dependency-*`，后端逐套报告
 及清理核验汇总为 `dependency-backend-acceptance.json`。生成器复验报告为
-`dist/test-results/ray-plugin/2026-09-30T06-25-30.952Z/acceptance.json`，
+`dist/test-results/postfly-plugin/2026-09-30T06-25-30.952Z/acceptance.json`，
 `passed=true, cleaned=true`；其容器、网络与卷另外核验无残留。本地桌面测试使用隔离认证与
 mock Keychain；未验证签名安装、真实钥匙串迁移或 Windows 更新重启。移动设备、
 其他桌面平台与最终同一提交远端门禁保持未完成状态。
@@ -230,7 +230,7 @@ PR #12 初次运行仍被两项新披露的 High 告警阻断；修正 Dependabo
 pnpm install --frozen-lockfile
 pnpm ci:checks
 node scripts/ci/audit-dependencies.mjs dependency-audit.json
-pnpm nx run-many -t test -p mobile,ray-plugin --nxBail
+pnpm nx run-many -t test -p mobile,postfly-plugin --nxBail
 pnpm nx run-many -t build -p engine,pulse,worker --nxBail
 ```
 

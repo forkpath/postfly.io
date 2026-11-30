@@ -1,4 +1,4 @@
-appId: com.ray.mobile.e2e
+appId: io.postfly.mobile.e2e
 name: Signed-out startup and navigation
 ---
 - launchApp:

@@ -81,10 +81,10 @@ export async function createConfiguration({ directory = root, isolated = false }
     if (error.code !== 'ENOENT') throw error
   }
   let source = await readFile(resolve(directory, '.env.example'), 'utf8')
-  const namespace = `ray-dev-${createHash('sha256').update(directory).digest('hex').slice(0, 10)}`
+  const namespace = `postfly-dev-${createHash('sha256').update(directory).digest('hex').slice(0, 10)}`
   const values = {
     COMPOSE_PROJECT_NAME: namespace,
-    RAY_DEV_NAMESPACE: namespace,
+    POSTFLY_DEV_NAMESPACE: namespace,
     BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
     REDIS_PASSWORD: randomBytes(24).toString('hex'),
     POSTGRES_PASSWORD: randomBytes(24).toString('hex'),
@@ -132,8 +132,8 @@ export function validateConfiguration(env, { seed = false } = {}) {
   if (env.COMPOSE_PROJECT_NAME && !/^[a-z0-9][a-z0-9_-]+$/.test(env.COMPOSE_PROJECT_NAME)) {
     throw new Error('Invalid COMPOSE_PROJECT_NAME')
   }
-  if (env.RAY_DEV_NAMESPACE && env.RAY_DEV_NAMESPACE !== env.COMPOSE_PROJECT_NAME) {
-    throw new Error('RAY_DEV_NAMESPACE must match COMPOSE_PROJECT_NAME')
+  if (env.POSTFLY_DEV_NAMESPACE && env.POSTFLY_DEV_NAMESPACE !== env.COMPOSE_PROJECT_NAME) {
+    throw new Error('POSTFLY_DEV_NAMESPACE must match COMPOSE_PROJECT_NAME')
   }
   for (const key of [
     'BETTER_AUTH_SECRET',
@@ -142,7 +142,8 @@ export function validateConfiguration(env, { seed = false } = {}) {
     'MONGO_INITDB_ROOT_PASSWORD',
     'RABBITMQ_DEFAULT_PASSWORD'
   ]) {
-    if (!env[key] || /^(your_|ray_password$)/.test(env[key])) throw new Error(`Replace the example value for ${key}`)
+    if (!env[key] || /^(your_|postfly_password$)/.test(env[key]))
+      throw new Error(`Replace the example value for ${key}`)
   }
   if (env.BETTER_AUTH_SECRET.length < 32) throw new Error('BETTER_AUTH_SECRET must contain at least 32 characters')
   function connection(key, protocol, user, password, port, database) {

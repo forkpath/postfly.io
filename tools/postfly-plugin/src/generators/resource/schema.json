@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/schema",
-  "$id": "RayResource",
-  "title": "Ray owned resource",
+  "$id": "PostflyResource",
+  "title": "Postfly owned resource",
   "description": "Create an owned CRUD resource with Clean Architecture, contracts and executable tests.",
   "type": "object",
   "additionalProperties": false,

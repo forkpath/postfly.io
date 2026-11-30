@@ -42,7 +42,7 @@
       "distribution": "internal",
       "developmentClient": false,
       "env": {
-        "RAY_MOBILE_E2E": "true",
+        "POSTFLY_MOBILE_E2E": "true",
         "EXPO_PUBLIC_API_BASE_URL": "http://127.0.0.1:4179",
         "EXPO_PUBLIC_SITE_URL": "http://127.0.0.1:4179",
         "EXPO_PUBLIC_DEFAULT_LOCALE": "en",

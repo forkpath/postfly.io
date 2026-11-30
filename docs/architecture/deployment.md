@@ -34,16 +34,13 @@ Compose 中的 Kong 使用 `LAST,A,CNAME` 解析服务名，按配置端口连�
 Docker 不提供这些服务名的 SRV 记录；优先查询 SRV 可能回退到公共 DNS，例如将 `web`
 误认为公共 `.web` 域。镜像发布前会通过同一 Kong 配置验证页面与 HTTP/WS 授权边界。
 
-默认开发分支为 `dev`，Nx affected 的默认基线也为 `dev`。PR 合入 dev 后自动
-运行**全量** CI；`Required checks` 汇总格式、官方源安全扫描、类型、零警告 lint、覆盖率和
-全部真实测试。分支与发布规则见 [分支维护](../development/branch-workflow.md)。通过后调用 `Deploy Ray`：构建五个镜像，在隔离基础设施中实际
-运行迁移与服务，核对 image ID 后推送 registry，再按 digest 部署到 `staging`。
-公开网关探针通过后，保存 `staging-release-<commit>` 部署记录，保留 30 天。
+默认开发分支为 `dev`，Nx affected 的默认基线也为 `dev`。PR 合入 dev 后，CI 按相对上一次 dev 提交的
+**受影响范围**运行，`Required checks` 汇总格式、官方源安全扫描、类型、零警告 lint、覆盖率和选中的真实测试。
+通过后调用 `Deploy`：构建五个镜像，在隔离基础设施中实际运行迁移与服务，核对 image ID 后推送 registry，
+再按 digest 部署到 `staging`，最后通过公开网关探针。分支与发布规则见 [分支维护](../development/branch-workflow.md)。
 
-`main` 推送自动部署到 `production`。入口要求同一 SHA 已完成成功的 dev CI 与
-staging 部署，校验来源仓库、工作流、运行次数和五个固定 digest，然后复用原镜像。
-main 不再执行整套测试或重建镜像，但仍重新扫描依赖以拦截新披露的 high/critical
-告警。PR、fork、不同 SHA、失败或进行中的 CI、过期记录、旧重跑记录均不能授权生产部署。
+发布时开 `dev → main` 的 PR，该 PR 运行**全量矩阵**后才能合并；合并后 main 推送在合并提交上再次运行全量矩阵，
+通过后以同样的步骤为该提交构建、验证并部署 `production`。PR、fork、其他分支或已经前进的分支都不能触发生产部署。
 发布使用每个环境独立的串行队列；真正上传前再次核对分支，拒绝已经过时的排队任务。
 
 ### GitHub 配置
@@ -67,7 +64,7 @@ main 不再执行整套测试或重建镜像，但仍重新扫描依赖以拦截
 | Secret   | `GHCR_PULL_TOKEN`                              | 私有 GHCR 镜像只读拉取凭据                       |
 | Variable | `PUBLIC_ORIGIN`                                | 该环境 HTTPS 网关 origin；不带路径或末尾斜杠     |
 | Variable | `DEPLOY_HOST_FINGERPRINT`                      | 只填 `SHA256:哈希`，不含位数、用户或 `(ED25519)` |
-| Variable | `DEPLOY_PATH`                                  | 服务器部署目录，默认 `/opt/ray`                  |
+| Variable | `DEPLOY_PATH`                                  | 服务器部署目录，默认 `/opt/postfly`              |
 | Variable | `DEPLOY_PORT`                                  | SSH 端口，默认 22                                |
 
 例如使用 `gh secret set DEPLOY_SSH_KEY --env staging --repo owner/repo < /安全路径/staging-key`
@@ -81,7 +78,7 @@ main 不再执行整套测试或重建镜像，但仍重新扫描依赖以拦截
 Web 的 API/认证默认走同源网关，邀请链接使用当前浏览器 origin，因此同一个镜像可在
 两个域名下运行。SSR/file 宿主保留 `VITE_URL` 回退。其他公开 `VITE_*` 仍在构建时固定，
 例如第三方前端 SDK key 与功能开关；本流程要求它们在这两套环境中兼容。需要不同值时，
-先为对应能力设计明确的运行时配置，不能在 main 偷偷重建另一份未经 staging 验证的包。
+先为对应能力设计明确的运行时配置。staging 与 production 使用相同的构建变量分别构建镜像。
 
 `deploy.sh` 的顺序固定为：拉取镜像 → 等待基础设施 → 运行迁移 → 启动应用与 Kong 并等待健康状态。空数据库只执行一份初始化迁移；已初始化数据库只执行项目后来新增的迁移。
 
@@ -91,32 +88,19 @@ Web 的 API/认证默认走同源网关，邀请链接使用当前浏览器 orig
 
 ## 更新
 
-先等待目标 dev 提交的整次 CI 成功，包括 `Deploy staging`。main 使用 fast-forward
-推广同一提交；GitHub 的 merge/squash/rebase 按钮通常会产生新 SHA，不能复用原记录。
-main 已存在时，在本地任意干净工作目录可执行（不会切换当前分支）：
+日常改动合入 dev 即自动部署 staging。发布 production 时开 `dev → main` 的 PR，等待全量矩阵通过后选择
+**Create a merge commit**，main 推送后的全量矩阵通过即自动部署。完整步骤见
+[分支维护 · 发布](../development/branch-workflow.md#73-发布dev--main)。dev 与 main 的 ruleset 都要求 `Required checks` 与
+`PR policy`，均禁止直接推送、强推和删除；当前单维护者设置不要求无法自行满足的额外人工 approval。
+CODEOWNERS 保留维护归属，团队增加成员后可再要求独立代码审阅。
 
-```sh
-git fetch origin dev main
-git merge-base --is-ancestor origin/main origin/dev
-git push git@github-ray-release:forkpath/postfly.io.git origin/dev:refs/heads/main
-```
-
-推送使用发布部署密钥（`github-ray-release` 是 SSH 配置中的别名），配置与完整检查见
-[分支维护 · 发布](../development/branch-workflow.md#74-发布快进-main)。上面的祖先检查失败时先解决分支历史；
-不要 force push。main 的 ruleset 要求同一 SHA 上的 `Required checks` 成功，并带有 `Staging verified` 状态
-（只由 dev 推送后的 CI 在 staging 部署成功时写入），并只允许发布部署密钥创建和更新，网页上的合并按钮无法修改 main。
-dev 合并只要求 `Required checks` 与 `PR policy`，避免功能 PR 在合并前需要部署凭据。dev、arch、main 均禁止强推和删除；当前单维护者
-设置不要求无法自行满足的额外人工 approval。CODEOWNERS 保留维护归属，团队增加成员后
-可再要求独立代码审阅。
-
-生产部署失败可在 main 手动重跑 `Deploy Ray`；所有提交/记录/安全门禁仍会执行。
-staging 失败或记录过期时重跑该 dev CI 的部署 job；若是新的 workflow attempt，必须
-生成对应次数的新记录；dev 必须仍指向目标 SHA，已前进时应使用新提交重新验证。成功记录不存在时没有“忽略检查直接发布”入口。
+部署失败时，修复配置后在该提交的 CI 运行中重跑失败的部署 job；分支已前进时，部署会拒绝旧提交，
+以最新提交的 CI 为准。没有“忽略检查直接发布”入口。
 
 同一入口可重复发布。应用更新不清空数据库或持久卷；新版本有 schema 变化时先应用标准 Prisma migrations。应用镜像回退不会回退数据库，因此下游项目在上线后应审查兼容性并保留备份。这里没有框架专属的历史升级台账或切换开关。
 
-移动设备继续使用既有 Gradle/CocoaPods/原生编译缓存，普通 dev 推送按 affected 选择；
-完整矩阵保留在首次建分支、每周定时、手动和发布验证中。服务镜像另按服务复用 BuildKit
+移动设备继续使用既有 Gradle/CocoaPods/原生编译缓存，PR 与 dev 推送按 affected 选择；
+完整矩阵保留在发布 PR、main 推送、每周定时、手动和版本标签中。服务镜像另按服务复用 BuildKit
 GitHub Actions 缓存。缓存不能替代实际设备流程、镜像 smoke 或部署后探针。
 
 参考：[GitHub 可复用工作流](https://docs.github.com/en/actions/how-tos/sharing-automations/reuse-workflows)、

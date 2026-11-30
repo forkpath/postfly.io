@@ -8,6 +8,6 @@
  * - APP_NAME: 展示名（如 better-auth appName、extension manifest、邮件页脚）
  * - APP_SLUG: 小写标识符，用于 cookie 前缀、storage bucket、token 存储键、seed 数据等
  */
-export const APP_NAME = 'Ray'
+export const APP_NAME = 'Postfly'
 
-export const APP_SLUG = 'ray'
+export const APP_SLUG = 'postfly'

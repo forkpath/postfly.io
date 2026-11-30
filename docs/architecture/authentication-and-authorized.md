@@ -28,7 +28,7 @@ flowchart LR
 
 认证回答当前用户是谁；业务授权由服务端对每次操作检查。会话中的 `userId` 与 `activeOrganizationId` 决定身份上下文，组织操作还需要成员资格、角色与资源归属检查。隐藏按钮不能替代后端验证。
 
-个人/组织切换见 [组织上下文](workspace-switching.md)。开发业务 API 时遵守根 `AGENTS.md` 与 `ray-api-flow`：通过 Use Case 处理业务读写，不能从客户端传入的所有者 ID 直接认定权限。
+个人/组织切换见 [组织上下文](workspace-switching.md)。开发业务 API 时遵守根 `AGENTS.md` 与 `postfly-api-flow`：通过 Use Case 处理业务读写，不能从客户端传入的所有者 ID 直接认定权限。
 
 ## 会话缓存
 

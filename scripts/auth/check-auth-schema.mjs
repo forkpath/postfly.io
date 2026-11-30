@@ -31,7 +31,7 @@ if (mismatchedPackages.length > 0) {
 }
 const canonicalPath = join(workspaceRoot, 'libs/pg-dao/src/models/auth.prisma')
 const authProjectRoot = join(workspaceRoot, 'libs/auth-server')
-const temporaryDirectory = mkdtempSync(join(tmpdir(), 'ray-auth-schema-'))
+const temporaryDirectory = mkdtempSync(join(tmpdir(), 'postfly-auth-schema-'))
 const candidatePath = join(temporaryDirectory, 'auth.prisma')
 
 // Project-owned relations and indexes are intentionally absent from Better
@@ -148,7 +148,7 @@ try {
         GITHUB_CLIENT_SECRET: 'github-schema-check-secret',
         AUTH_APPLE_CLIENT_ID: 'apple-schema-check',
         AUTH_APPLE_CLIENT_SECRET: 'apple-schema-check-secret',
-        AUTH_APPLE_APP_BUNDLE_IDENTIFIER: 'dev.ray.schema-check'
+        AUTH_APPLE_APP_BUNDLE_IDENTIFIER: 'dev.postfly.schema-check'
       },
       stdio: 'inherit'
     }

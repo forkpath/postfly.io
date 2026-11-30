@@ -1,5 +1,5 @@
 {
-  "name": "@ray/plugin",
+  "name": "@postfly/plugin",
   "version": "0.0.0",
   "private": true,
   "type": "commonjs",

@@ -17,7 +17,7 @@ export class S3ObjectStorage implements IObjectStorage {
     const secretAccessKey = this.config.get<string>('storage.accessKeySecret', '')
     const region = this.config.get<string>('storage.region', 'us-east-1')
     const endpoint = this.config.get<string>('storage.endpoint', '')
-    this.bucket = this.config.get<string>('storage.bucket', 'ray')
+    this.bucket = this.config.get<string>('storage.bucket', 'postfly')
     this.endpoint = endpoint
 
     const isCustomEndpoint = !!endpoint && !endpoint.includes('.amazonaws.com')

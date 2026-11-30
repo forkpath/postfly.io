@@ -254,14 +254,14 @@ test('missing findings, muted reports, scanner errors and inconsistent counts ar
 })
 
 test('the command preserves scanner output and rejects malformed or failed scans', t => {
-  const directory = mkdtempSync(join(tmpdir(), 'ray-audit-'))
+  const directory = mkdtempSync(join(tmpdir(), 'postfly-audit-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   mkdirSync(join(directory, 'bin'))
   mkdirSync(join(directory, '.github'))
   writeFileSync(join(directory, '.github/security-mitigations.json'), JSON.stringify({ version: 1, mitigations: [] }))
   writeFileSync(
     join(directory, 'bin/pnpm'),
-    '#!/usr/bin/env node\nprocess.stdout.write(process.env.RAY_AUDIT_FIXTURE); process.exit(Number(process.env.RAY_AUDIT_STATUS))\n',
+    '#!/usr/bin/env node\nprocess.stdout.write(process.env.POSTFLY_AUDIT_FIXTURE); process.exit(Number(process.env.POSTFLY_AUDIT_STATUS))\n',
     { mode: 0o755 }
   )
   const { report } = fixture()
@@ -281,8 +281,8 @@ test('the command preserves scanner output and rejects malformed or failed scans
       env: {
         ...process.env,
         PATH: `${join(directory, 'bin')}:${dirname(process.execPath)}:${process.env.PATH}`,
-        RAY_AUDIT_FIXTURE: raw,
-        RAY_AUDIT_STATUS: status
+        POSTFLY_AUDIT_FIXTURE: raw,
+        POSTFLY_AUDIT_STATUS: status
       }
     })
     assert.equal(result.status, expected, result.stderr + result.stdout)
@@ -294,18 +294,16 @@ test('the command preserves scanner output and rejects malformed or failed scans
   }
 })
 
-test('security runs before expensive CI; production repeats the same raw-audit evaluation', () => {
+test('security runs before expensive CI, including the main push CI that gates production', () => {
   const ci = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
   assert.equal(ci.jobs.select.needs, 'security')
   assert.ok(ci.jobs['required-checks'].needs.includes('security'))
-  for (const [file, job, name] of [
-    ['security.yml', 'audit', 'dependency-audit'],
-    ['deploy.yml', 'resolve', 'production-dependency-audit']
-  ]) {
-    const workflow = parse(readFileSync(`.github/workflows/${file}`, 'utf8'))
-    assert.ok(workflow.jobs[job].steps.some(step => step.run === `node scripts/ci/audit-dependencies.mjs ${name}.json`))
-    assert.ok(workflow.jobs[job].steps.some(step => step.with?.path?.includes(`${name}-evaluation.json`)))
-  }
+  assert.equal(ci.jobs['deploy-production'].needs, 'required-checks')
+  const workflow = parse(readFileSync('.github/workflows/security.yml', 'utf8'))
+  assert.ok(
+    workflow.jobs.audit.steps.some(step => step.run === 'node scripts/ci/audit-dependencies.mjs dependency-audit.json')
+  )
+  assert.ok(workflow.jobs.audit.steps.some(step => step.with?.path?.includes('dependency-audit-evaluation.json')))
 })
 
 test('unrelated lockfile and workspace changes keep a reviewed patch valid', () => {

@@ -24,8 +24,8 @@ if (
 
 const root = resolve(import.meta.dirname, '../..')
 const runId = randomBytes(8).toString('hex')
-const namespace = `ray-test-${runId}`
-const database = `ray_test_${runId}`
+const namespace = `postfly-test-${runId}`
+const database = `postfly_test_${runId}`
 const password = randomBytes(24).toString('hex')
 const reportDir = resolve(root, `dist/test-results/${project}/${suite}/${runId}`)
 await mkdir(reportDir, { recursive: true })
@@ -45,10 +45,10 @@ Object.assign(env, {
   NX_LOAD_DOT_ENV_FILES: 'false',
   DOTENV_CONFIG_PATH: '/dev/null',
   NODE_ENV: 'test',
-  RAY_TEST_RUN_ID: runId,
-  RAY_TEST_REPORT_DIR: reportDir,
-  RAY_TEST_DATABASE: database,
-  RAY_TEST_PASSWORD: password,
+  POSTFLY_TEST_RUN_ID: runId,
+  POSTFLY_TEST_REPORT_DIR: reportDir,
+  POSTFLY_TEST_DATABASE: database,
+  POSTFLY_TEST_PASSWORD: password,
   BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
   BETTER_AUTH_URL: 'http://127.0.0.1:4178',
   LOGGER_FILE_ENABLED: 'false',
@@ -61,12 +61,12 @@ Object.assign(env, {
   EMAIL_FROM: 'framework-test@example.invalid'
 })
 if (releaseArtifacts) {
-  const prefix = process.env.RAY_RELEASE_IMAGE_PREFIX
-  const tag = process.env.RAY_RELEASE_IMAGE_TAG
+  const prefix = process.env.POSTFLY_RELEASE_IMAGE_PREFIX
+  const tag = process.env.POSTFLY_RELEASE_IMAGE_TAG
   if (!/^[a-z0-9][a-z0-9./_-]+$/.test(prefix ?? '') || !/^[a-f0-9]{40}$/.test(tag ?? ''))
     throw new Error('Release image prefix and immutable 40-character commit tag are required')
-  env.RAY_RELEASE_IMAGE_PREFIX = prefix
-  env.RAY_RELEASE_IMAGE_TAG = tag
+  env.POSTFLY_RELEASE_IMAGE_PREFIX = prefix
+  env.POSTFLY_RELEASE_IMAGE_TAG = tag
 }
 
 let activeChild
@@ -176,7 +176,7 @@ try {
   await infrastructure.start(services)
   const pgPort = await port('postgres', 5432)
   Object.assign(env, {
-    POSTGRES_DATABASE_URL: `postgresql://ray_test:${password}@127.0.0.1:${pgPort}/${database}`
+    POSTGRES_DATABASE_URL: `postgresql://postfly_test:${password}@127.0.0.1:${pgPort}/${database}`
   })
   if (services.includes('redis'))
     Object.assign(env, {
@@ -188,11 +188,11 @@ try {
     Object.assign(env, {
       MONGO_HOST: '127.0.0.1',
       MONGO_PORT: await port('mongo', 27017),
-      MONGO_INITDB_ROOT_USERNAME: 'ray_test',
+      MONGO_INITDB_ROOT_USERNAME: 'postfly_test',
       MONGO_INITDB_ROOT_PASSWORD: password,
       MONGO_INITDB_DATABASE: database,
-      RABBITMQ_URI: `amqp://ray_test:${password}@127.0.0.1:${await port('rabbitmq', 5672)}/${database}`,
-      RAY_TEST_RABBITMQ_MANAGEMENT: `http://127.0.0.1:${await port('rabbitmq', 15672)}`
+      RABBITMQ_URI: `amqp://postfly_test:${password}@127.0.0.1:${await port('rabbitmq', 5672)}/${database}`,
+      POSTFLY_TEST_RABBITMQ_MANAGEMENT: `http://127.0.0.1:${await port('rabbitmq', 15672)}`
     })
   // The runner constructs the URL after verifying Docker's loopback mapping.
   // Never migrate a caller-supplied URL or reuse development volumes.
@@ -206,21 +206,21 @@ try {
           'image',
           'inspect',
           ...['engine', 'pulse', 'worker', 'web', 'migrator'].map(
-            service => `${env.RAY_RELEASE_IMAGE_PREFIX}/${service}:${env.RAY_RELEASE_IMAGE_TAG}`
+            service => `${env.POSTFLY_RELEASE_IMAGE_PREFIX}/${service}:${env.POSTFLY_RELEASE_IMAGE_TAG}`
           )
         ],
         { capture: true }
       )
     )
     await infrastructure.release({
-      prefix: env.RAY_RELEASE_IMAGE_PREFIX,
-      tag: env.RAY_RELEASE_IMAGE_TAG,
+      prefix: env.POSTFLY_RELEASE_IMAGE_PREFIX,
+      tag: env.POSTFLY_RELEASE_IMAGE_TAG,
       secret: env.BETTER_AUTH_SECRET
     })
     for (const service of ['engine', 'pulse', 'worker', 'web', 'migrator']) {
       const actual = await infrastructure.inspect(infrastructure.containers.get(service).getId())
       const expected = images.find(image =>
-        image.RepoTags?.includes(`${env.RAY_RELEASE_IMAGE_PREFIX}/${service}:${env.RAY_RELEASE_IMAGE_TAG}`)
+        image.RepoTags?.includes(`${env.POSTFLY_RELEASE_IMAGE_PREFIX}/${service}:${env.POSTFLY_RELEASE_IMAGE_TAG}`)
       )
       if (!expected || actual.Image !== expected.Id)
         throw new Error(`Release image changed before ${service} validation`)

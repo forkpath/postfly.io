@@ -16,10 +16,11 @@
  */
 
 const dbName =
-  (typeof process !== 'undefined' && process.env && process.env.MONGO_INITDB_DATABASE) || db.getName() || 'ray'
-const username = (typeof process !== 'undefined' && process.env && process.env.MONGO_INITDB_ROOT_USERNAME) || 'ray_user'
+  (typeof process !== 'undefined' && process.env && process.env.MONGO_INITDB_DATABASE) || db.getName() || 'postfly'
+const username =
+  (typeof process !== 'undefined' && process.env && process.env.MONGO_INITDB_ROOT_USERNAME) || 'postfly_user'
 const password =
-  (typeof process !== 'undefined' && process.env && process.env.MONGO_INITDB_ROOT_PASSWORD) || 'ray_password'
+  (typeof process !== 'undefined' && process.env && process.env.MONGO_INITDB_ROOT_PASSWORD) || 'postfly_password'
 
 const targetDb = db.getSiblingDB(dbName)
 

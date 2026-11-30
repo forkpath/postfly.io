@@ -17,20 +17,20 @@ import {
 
 const root = resolve(import.meta.dirname, '../..')
 const push = { eventName: 'push', actor: 'forkpath', repository: 'forkpath/postfly.io' }
-const mac = '["self-hosted","macOS","X64","ray-mac"]'
+const mac = '["self-hosted","macOS","X64","postfly-mac"]'
 // The documented two-machine layout: one Intel Mac for every Apple and Android lane, one Windows PC.
 const selfHosted = {
-  RAY_RUNNER_IOS: mac,
-  RAY_RUNNER_ANDROID: mac,
-  RAY_RUNNER_DESKTOP_MAC_X64: mac,
-  RAY_RUNNER_DESKTOP_WIN: '["self-hosted","Windows","X64","ray-win"]'
+  POSTFLY_RUNNER_IOS: mac,
+  POSTFLY_RUNNER_ANDROID: mac,
+  POSTFLY_RUNNER_DESKTOP_MAC_X64: mac,
+  POSTFLY_RUNNER_DESKTOP_WIN: '["self-hosted","Windows","X64","postfly-win"]'
 }
-const macLabels = ['self-hosted', 'macOS', 'X64', 'ray-mac']
+const macLabels = ['self-hosted', 'macOS', 'X64', 'postfly-mac']
 
 test('without variables every role stays on its hosted image', () => {
   assert.deepEqual(resolveRunners({}, push), { trusted: true, runners: HOSTED_RUNNERS, skipped: [] })
   assert.equal(HOSTED_RUNNERS.android, 'ubuntu-24.04')
-  assert.deepEqual(resolveRunners({ RAY_RUNNER_IOS: '  ' }, push).runners.ios, 'macos-26')
+  assert.deepEqual(resolveRunners({ POSTFLY_RUNNER_IOS: '  ' }, push).runners.ios, 'macos-26')
   assert.deepEqual(
     desktopMatrix(HOSTED_RUNNERS).include.map(entry => [entry.os, entry.arch, entry.runner]),
     [
@@ -45,19 +45,19 @@ test('trusted events use the configured self-hosted labels', () => {
   const { runners, skipped } = resolveRunners(selfHosted, push)
   assert.deepEqual(skipped, [])
   for (const role of ['ios', 'android', 'desktopMacX64']) assert.deepEqual(runners[role], macLabels)
-  assert.deepEqual(runners.desktopWin, ['self-hosted', 'Windows', 'X64', 'ray-win'])
+  assert.deepEqual(runners.desktopWin, ['self-hosted', 'Windows', 'X64', 'postfly-win'])
   // A role without a variable keeps its hosted image.
   assert.equal(runners.desktopMacArm64, 'macos-15')
   for (const eventName of ['workflow_dispatch', 'schedule']) {
     assert.equal(resolveRunners(selfHosted, { ...push, eventName }).trusted, true)
   }
   // Android also accepts a Linux machine with KVM.
-  assert.deepEqual(resolveRunners({ RAY_RUNNER_ANDROID: '["self-hosted","Linux","X64"]' }, push).runners.android, [
+  assert.deepEqual(resolveRunners({ POSTFLY_RUNNER_ANDROID: '["self-hosted","Linux","X64"]' }, push).runners.android, [
     'self-hosted',
     'Linux',
     'X64'
   ])
-  const arm64 = resolveRunners({ RAY_RUNNER_DESKTOP_MAC_ARM64: '["self-hosted","macOS","ARM64"]' }, push).runners
+  const arm64 = resolveRunners({ POSTFLY_RUNNER_DESKTOP_MAC_ARM64: '["self-hosted","macOS","ARM64"]' }, push).runners
   assert.deepEqual(desktopMatrix(arm64).include.at(-1), {
     os: 'macos-15',
     arch: 'arm64',
@@ -83,21 +83,21 @@ test('untrusted runs skip only self-hosted lanes whose hosted fallback is macOS'
     desktopMatrix(runners).include.map(entry => entry.runner),
     ['windows-2025', 'macos-15']
   )
-  assert.match(skippedSummary(skipped), /RAY_RUNNER_UNTRUSTED=hosted/)
+  assert.match(skippedSummary(skipped), /POSTFLY_RUNNER_UNTRUSTED=hosted/)
   assert.equal(skippedSummary([]), '')
   // An unconfigured macOS role stays hosted: only self-hosted lanes are affected.
-  assert.equal(resolveRunners({ ...selfHosted, RAY_RUNNER_IOS: '' }, bot).runners.ios, 'macos-26')
+  assert.equal(resolveRunners({ ...selfHosted, POSTFLY_RUNNER_IOS: '' }, bot).runners.ios, 'macos-26')
 
-  const hosted = resolveRunners({ ...selfHosted, RAY_RUNNER_UNTRUSTED: 'hosted' }, bot)
+  const hosted = resolveRunners({ ...selfHosted, POSTFLY_RUNNER_UNTRUSTED: 'hosted' }, bot)
   assert.deepEqual(hosted.runners, HOSTED_RUNNERS)
   assert.deepEqual(hosted.skipped, [])
-  const arm64 = resolveRunners({ RAY_RUNNER_DESKTOP_MAC_ARM64: '["self-hosted","macOS","ARM64"]' }, bot)
+  const arm64 = resolveRunners({ POSTFLY_RUNNER_DESKTOP_MAC_ARM64: '["self-hosted","macOS","ARM64"]' }, bot)
   assert.equal(arm64.runners.desktopMacArm64, null)
   assert.deepEqual(
     arm64.skipped.map(entry => entry.role),
     ['desktopMacArm64']
   )
-  assert.throws(() => resolveRunners({ RAY_RUNNER_UNTRUSTED: 'self-hosted' }, push), /RAY_RUNNER_UNTRUSTED/)
+  assert.throws(() => resolveRunners({ POSTFLY_RUNNER_UNTRUSTED: 'self-hosted' }, push), /POSTFLY_RUNNER_UNTRUSTED/)
 })
 
 test('bots, fork pull requests and unknown events never reach self-hosted machines', () => {
@@ -121,24 +121,24 @@ test('bots, fork pull requests and unknown events never reach self-hosted machin
 
 test('malformed or mismatched labels fail closed, even for untrusted events', () => {
   const cases = [
-    [{ RAY_RUNNER_IOS: 'ray-ios' }, /JSON array/],
-    [{ RAY_RUNNER_IOS: '[]' }, /non-empty/],
-    [{ RAY_RUNNER_IOS: '["self-hosted", 3]' }, /non-empty JSON array of label strings/],
-    [{ RAY_RUNNER_IOS: '["macOS","ray-ios"]' }, /"self-hosted"/],
-    [{ RAY_RUNNER_IOS: '["self-hosted","Linux"]' }, /"macOS"/],
+    [{ POSTFLY_RUNNER_IOS: 'postfly-ios' }, /JSON array/],
+    [{ POSTFLY_RUNNER_IOS: '[]' }, /non-empty/],
+    [{ POSTFLY_RUNNER_IOS: '["self-hosted", 3]' }, /non-empty JSON array of label strings/],
+    [{ POSTFLY_RUNNER_IOS: '["macOS","postfly-ios"]' }, /"self-hosted"/],
+    [{ POSTFLY_RUNNER_IOS: '["self-hosted","Linux"]' }, /"macOS"/],
     // An x64 desktop build must not land on an arm64 Mac (Rosetta) or vice versa.
-    [{ RAY_RUNNER_DESKTOP_MAC_X64: '["self-hosted","macOS","ARM64"]' }, /"X64"/],
-    [{ RAY_RUNNER_DESKTOP_MAC_ARM64: '["self-hosted","macOS","X64"]' }, /"ARM64"/],
-    [{ RAY_RUNNER_DESKTOP_WIN: '["self-hosted","macOS","X64"]' }, /"Windows"/],
+    [{ POSTFLY_RUNNER_DESKTOP_MAC_X64: '["self-hosted","macOS","ARM64"]' }, /"X64"/],
+    [{ POSTFLY_RUNNER_DESKTOP_MAC_ARM64: '["self-hosted","macOS","X64"]' }, /"ARM64"/],
+    [{ POSTFLY_RUNNER_DESKTOP_WIN: '["self-hosted","macOS","X64"]' }, /"Windows"/],
     // The Android runner script supports macOS and Linux hosts, not Windows.
-    [{ RAY_RUNNER_ANDROID: '["self-hosted","Windows","X64"]' }, /"Linux" or the "macOS"/]
+    [{ POSTFLY_RUNNER_ANDROID: '["self-hosted","Windows","X64"]' }, /"Linux" or the "macOS"/]
   ]
   for (const [variables, error] of cases) {
     assert.throws(() => resolveRunners(variables, push), error, JSON.stringify(variables))
     assert.throws(() => resolveRunners(variables, { ...push, actor: 'dependabot[bot]' }), error)
   }
   // Labels match case-insensitively, as GitHub does.
-  assert.deepEqual(resolveRunners({ RAY_RUNNER_IOS: '["Self-Hosted","MACOS"]' }, push).runners.ios, [
+  assert.deepEqual(resolveRunners({ POSTFLY_RUNNER_IOS: '["Self-Hosted","MACOS"]' }, push).runners.ios, [
     'Self-Hosted',
     'MACOS'
   ])
@@ -173,5 +173,5 @@ test('workflows pass every runner variable and keep releases on hosted images', 
   assert.equal(ci.jobs.mobile.if, "needs.select.outputs.mobileEnabled == 'true'")
   // Signing secrets stay on clean hosted images.
   const release = parse(readFileSync(resolve(root, '.github/workflows/release-desktop.yml'), 'utf8'))
-  assert.equal(JSON.stringify(release).includes('vars.RAY_RUNNER'), false)
+  assert.equal(JSON.stringify(release).includes('vars.POSTFLY_RUNNER'), false)
 })

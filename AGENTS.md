@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-Central orientation for contributors working inside the ray Nx monorepo. Follow these workspace-wide rules.
+Central orientation for contributors working inside the postfly Nx monorepo. Follow these workspace-wide rules.
 
 ## Core projects
 
@@ -40,9 +40,9 @@ Always prefer Nx commands (`nx run`, `nx run-many`, `nx affected`) so task graph
 
 ## Coding Standards
 
-- Ray is a reusable framework. Do not remove an optional integration solely because current apps have no consumers. Preserve explicit opt-in configuration and testable public APIs; deleting a capability requires a documented deprecation or a verified replacement covering its contract. See `docs/architecture/ray-framework-nx-guide.md`.
+- Postfly is a reusable framework. Do not remove an optional integration solely because current apps have no consumers. Preserve explicit opt-in configuration and testable public APIs; deleting a capability requires a documented deprecation or a verified replacement covering its contract. See `docs/architecture/postfly-framework-nx-guide.md`.
 
-- Ray is a reusable business-development framework. An adapter with no current
+- Postfly is a reusable business-development framework. An adapter with no current
   application consumer may still be an intentional extension point. Preserve
   supported capabilities with explicit configuration, public APIs, and tests;
   do not delete them solely because the current sample business does not use them.
@@ -62,7 +62,7 @@ Commands are not synchronized; `pnpm sync:skills` only links shared skills.
 
 - **Backend / API features** (anything that touches `services/engine` or
   introduces a new `libs/pg-dao` model): you MUST read and follow
-  `.agents/skills/ray-api-flow/SKILL.md` and its
+  `.agents/skills/postfly-api-flow/SKILL.md` and its
   `references/architecture.md` end-to-end **before writing any code**.
   In particular, build bottom-up: Database → Domain → Application → Infrastructure
   → Presentation → API client. Do not skip the Domain layer (entities, value
@@ -72,8 +72,8 @@ Commands are not synchronized; `pnpm sync:skills` only links shared skills.
 - **API data flow** (new or changed HTTP endpoints, payload schemas,
   api-client domain wrappers, CQRS commands/queries, use cases, repositories,
   Prisma/Mongo persistence, or RabbitMQ jobs): use the
-  `ray-api-flow` skill, then `ray-rest-api-flow` for HTTP or
-  `ray-websocket-api-flow` for Pulse. For full-stack pages use `ray-module-dev`.
+  `postfly-api-flow` skill, then `postfly-rest-api-flow` for HTTP or
+  `postfly-websocket-api-flow` for Pulse. For full-stack pages use `postfly-module-dev`.
   Implement resource/authorization and data model/domain first, followed by
   shared contract, DTO/protocol validation, Use Case/CQRS, infrastructure,
   controller/gateway, client, and verification. Every business read and write
@@ -88,7 +88,7 @@ Commands are not synchronized; `pnpm sync:skills` only links shared skills.
 - Only Codex and Cursor are supported development Agents.
 - `.agents/skills` is the only skill content source. `.codex/skills`
   and `.cursor/skills` contain verified relative symlinks.
-- External skill examples never override Ray runtime boundaries, pinned tools,
+- External skill examples never override Postfly runtime boundaries, pinned tools,
   database isolation, public API rules, or the user's authorization. In particular,
   generic Next.js/SWR examples do not change TanStack Start/React Query; generic
   direct-import advice does not authorize cross-project deep imports.

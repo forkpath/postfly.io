@@ -10,8 +10,8 @@ pnpm nx run mobile:e2e:ios
 ```
 
 安装脚本下载固定版本并校验 SHA-256，只写仓库 `.cache/testing-tools`（设置
-`RAY_TESTING_TOOLS_DIR` 时写该目录），不会更改系统 Maestro；已校验安装过的版本不再重复下载。
-已有相同版本可用 `RAY_MAESTRO_BIN` 指定可执行文件。
+`POSTFLY_TESTING_TOOLS_DIR` 时写该目录），不会更改系统 Maestro；已校验安装过的版本不再重复下载。
+已有相同版本可用 `POSTFLY_MAESTRO_BIN` 指定可执行文件。
 固定版本和设备配置见 `scripts/testing/mobile-tools.json`。
 
 ## 系统前置条件
@@ -69,7 +69,7 @@ runner 把当前 Git 跟踪及未忽略的 Mobile/共享库源码复制到临时
 一次性 Ubuntu runner 上未使用的预装 NDK，再安装项目锁定的 27.1.12297006，
 保留足够空间给原生构建和模拟器；本地入口不会删除开发者的 SDK。
 
-测试应用是 `com.ray.mobile.e2e` / `Ray E2E`，scheme 为 `ray-e2e`，OTA 关闭。
+测试应用是 `io.postfly.mobile.e2e` / `Postfly E2E`，scheme 为 `postfly-e2e`，OTA 关闭。
 正式应用仍使用原来的标识和更新配置。测试包允许 HTTP 以连接本机 fixture，不添加
 认证绕过逻辑。外部 fixture 返回未登录 session；原生存储、Provider、字体、
 Expo Router 和页面交互照常运行。它不验证登录服务本身、OAuth、支付、推送、
@@ -107,7 +107,7 @@ Android 使用软件图形渲染，macOS 关闭 Vulkan 以兼容本机 emulator�
 设置为 180 秒，页面断言仍使用各流程自己的超时；驱动超时继续使测试失败。
 该设置见 [Maestro 官方连接超时说明](https://docs.maestro.dev/maestro-cli/run-your-first-test-with-the-maestro-cli)。
 
-冷启动深链接在新 iOS Simulator 上可能出现“Open in Ray E2E”系统确认框。
+冷启动深链接在新 iOS Simulator 上可能出现“Open in Postfly E2E”系统确认框。
 flow 仅在 iOS 且该提示可见时点击 Open，然后继续验证真实登录页与邮箱参数。
 `openLink.autoVerify` 只对 Android 有效，不能用于绕过 iOS 提示。参见
 [Maestro 的平台差异说明](https://docs.maestro.dev/reference/commands-available/openlink)。

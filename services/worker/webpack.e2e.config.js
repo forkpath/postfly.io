@@ -4,7 +4,7 @@ const { resolve } = require('node:path')
 // Use the production compiler and module resolver for the real child process.
 module.exports = {
   output: {
-    path: resolve(process.env.RAY_TEST_REPORT_DIR ?? '../../dist/test-results/worker/e2e', 'process'),
+    path: resolve(process.env.POSTFLY_TEST_REPORT_DIR ?? '../../dist/test-results/worker/e2e', 'process'),
     clean: true
   },
   plugins: [

@@ -87,7 +87,7 @@ const AppShellInner = memo<AppShellProps>(({ user, menu, children, headerActions
         {/* 页脚 */}
         <footer className="flex items-center justify-between gap-3 px-4 py-3 max-md:flex-col sm:px-6 md:gap-6">
           <p className="text-muted-foreground max-md:text-center text-sm text-balance">
-            {`©${new Date().getFullYear()}`} Ray
+            {`©${new Date().getFullYear()}`} Postfly
           </p>
         </footer>
       </div>

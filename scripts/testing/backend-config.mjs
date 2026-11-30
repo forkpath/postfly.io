@@ -24,7 +24,7 @@ export function backendConfig(project, suite) {
     },
     plugins: [
       {
-        name: 'ray-nest-test-decorators',
+        name: 'postfly-nest-test-decorators',
         enforce: 'pre',
         async transform(source, id) {
           if (!/\.[cm]?tsx?$/.test(id) || id.includes('/node_modules/')) return
@@ -54,7 +54,7 @@ export function backendConfig(project, suite) {
       reporters: ['default', 'junit'],
       outputFile: {
         junit: resolve(
-          process.env.RAY_TEST_REPORT_DIR ?? resolve(workspace, `dist/test-results/${project}/${suite}`),
+          process.env.POSTFLY_TEST_REPORT_DIR ?? resolve(workspace, `dist/test-results/${project}/${suite}`),
           'junit.xml'
         )
       }

@@ -1,16 +1,16 @@
 ---
-name: ray-module-dev
-description: Ray 全栈任务编排与页面交付；用于跨 Engine/Pulse/client/Studio 的功能、Web/Desktop 页面路由、导航、表格、错误和缓存处理。后端规则交由 ray-api-flow 与 REST/WS 专项技能；Mobile/Extension 读取专属约束。
+name: postfly-module-dev
+description: Postfly 全栈任务编排与页面交付；用于跨 Engine/Pulse/client/Studio 的功能、Web/Desktop 页面路由、导航、表格、错误和缓存处理。后端规则交由 postfly-api-flow 与 REST/WS 专项技能；Mobile/Extension 读取专属约束。
 ---
 
-# Ray 全栈编排
+# Postfly 全栈编排
 
 先确认目标端、已有功能、用户路径、资源归属、UI 状态和交付门禁。不要假设所有任务都需要 DB、API 或实时消息。
 
 ## 按需阅读
 
-- 有后端接口：使用 ../ray-api-flow/SKILL.md，再选择 REST 或 WebSocket 技能；不重复定义另一套后端标准。
-- 跨库/跨端：读取 ../ray-api-flow/references/runtime-libraries.md。
+- 有后端接口：使用 ../postfly-api-flow/SKILL.md，再选择 REST 或 WebSocket 技能；不重复定义另一套后端标准。
+- 跨库/跨端：读取 ../postfly-api-flow/references/runtime-libraries.md。
 - Web/Desktop 页面：读取 [Studio 与路由](references/studio.md)。
 - Mobile：使用 building-native-ui；有网络请求再使用 native-data-fetching，核验 native auth/UI adapter。
 - Extension：先读取当前 apps/extension 配置及入口；按 background/content/popup 权限设计，不引入 Node/Studio 依赖。

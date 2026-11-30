@@ -10,7 +10,7 @@ Node Better Auth 实例、数据库适配、认证插件及 Nest guard/decorator
 
 Engine/Pulse 等 Node 应用；通用入口 @libs/auth-server，Nest 集成使用明确声明的 @libs/auth-server/nest。前端禁止使用。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

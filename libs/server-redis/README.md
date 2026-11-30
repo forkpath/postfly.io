@@ -10,7 +10,7 @@ RedisService、CacheModule、ThrottlerModule 和连接/缓存/限流配置，Nod
 
 Engine 缓存/限流、Pulse 广播等；通过 Nest 注册与 DI 使用，不在通用 util 中初始化连接。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

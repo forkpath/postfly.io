@@ -12,10 +12,10 @@ import { SubHeading } from '~/components/marketing/subheading'
 export const Route = createFileRoute('/_marketing/contact')({
   head: () => ({
     meta: [
-      { title: 'Contact - Ray' },
+      { title: 'Contact - Postfly' },
       {
         name: 'description',
-        content: 'Get in touch with the Ray team.'
+        content: 'Get in touch with the Postfly team.'
       }
     ]
   }),

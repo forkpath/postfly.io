@@ -10,7 +10,7 @@ Axios 底层客户端：统一响应解包、鉴权 header 注入和类型化网
 
 api-client 和运行时兼容的调用方，在需要稳定 HTTP 契约时通过 createApiClient 使用。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 

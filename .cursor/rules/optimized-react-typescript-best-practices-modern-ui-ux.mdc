@@ -3,11 +3,11 @@ globs: apps/{web,desktop,mobile,extension}/**/*.{ts,tsx},libs/{studio,ui-web,ui-
 alwaysApply: false
 ---
 
-# Ray frontend entry
+# Postfly frontend entry
 
-Read AGENTS.md and .agents/skills/ray-module-dev/SKILL.md.
-For runtime library choice follow ray-api-flow/references/runtime-libraries.md;
-for Web/Desktop pages read ray-module-dev/references/studio.md.
+Read AGENTS.md and .agents/skills/postfly-module-dev/SKILL.md.
+For runtime library choice follow postfly-api-flow/references/runtime-libraries.md;
+for Web/Desktop pages read postfly-module-dev/references/studio.md.
 Use current TanStack Start/Router/Query conventions. Do not assume Next.js RSC
 or replace server-state management with SWR because an external skill uses them.
 Reuse UI tokens, i18n, public APIs, accessibility and existing error handlers.

@@ -6,9 +6,9 @@
 #   - processes started from the runner work directory or from the test runners'
 #     temporary workspaces (Metro, Maestro and its iOS driver, Electron, Gradle and
 #     Kotlin daemons, dev servers), and Android emulators started from ANDROID_HOME;
-#   - simulators created by scripts/testing/run-mobile.mjs (named ray-e2e-*);
-#   - temporary workspaces of the mobile and desktop test runners (ray-* in the
-#     temporary directory) and desktop update-test caches (ray-update-test-*).
+#   - simulators created by scripts/testing/run-mobile.mjs (named postfly-e2e-*);
+#   - temporary workspaces of the mobile and desktop test runners (postfly-* in the
+#     temporary directory) and desktop update-test caches (postfly-update-test-*).
 # It acts only on the runner account's own processes and files and never touches
 # simulators outside those patterns. The adb server on port 5037 is shared by every
 # account on the machine, so it is left running.
@@ -37,13 +37,13 @@ kill_matching() {
 }
 
 # The runner exposes RUNNER_TEMP (<runner>/_work/_temp) to job hooks; its parent is the
-# work directory. RAY_RUNNER_WORK_DIR overrides it.
-work_dir="${RAY_RUNNER_WORK_DIR:-}"
+# work directory. POSTFLY_RUNNER_WORK_DIR overrides it.
+work_dir="${POSTFLY_RUNNER_WORK_DIR:-}"
 if [[ -z "$work_dir" && -n "${RUNNER_TEMP:-}" ]]; then
   work_dir="$(dirname "$RUNNER_TEMP")"
 fi
 if [[ -z "$work_dir" || ! -d "$work_dir" ]]; then
-  echo "macos-job-cleanup: runner work directory not found; set RAY_RUNNER_WORK_DIR. Skipping work directory processes." >&2
+  echo "macos-job-cleanup: runner work directory not found; set POSTFLY_RUNNER_WORK_DIR. Skipping work directory processes." >&2
   work_dir=""
 fi
 
@@ -54,10 +54,10 @@ user_temp="$(getconf DARWIN_USER_TEMP_DIR 2>/dev/null)"
 [[ -n "$user_temp" ]] && temp_dirs+=("${user_temp%/}")
 
 [[ -n "$work_dir" ]] && kill_matching "$work_dir/"
-for dir in "${temp_dirs[@]}"; do kill_matching "$dir/ray-"; done
+for dir in "${temp_dirs[@]}"; do kill_matching "$dir/postfly-"; done
 # Emulators (qemu, crashpad) run from the SDK, which only CI uses in this account.
 [[ -n "${ANDROID_HOME:-}" ]] && kill_matching "${ANDROID_HOME%/}/emulator/"
-kill_matching '-avd ray-e2e-'
+kill_matching '-avd postfly-e2e-'
 # Kotlin and Gradle daemons outlive a --no-daemon build and hold gigabytes of memory.
 kill_matching 'KotlinCompileDaemon|GradleDaemon'
 # Maestro's iOS driver runs as an xcodebuild test session.
@@ -65,7 +65,7 @@ kill_matching 'xcodebuild .*test-without-building'
 
 if command -v xcrun >/dev/null 2>&1; then
   xcrun simctl list devices 2>/dev/null |
-    sed -nE 's/^[[:space:]]*ray-e2e-[^ ]+ \(([0-9A-F-]{36})\).*/\1/p' |
+    sed -nE 's/^[[:space:]]*postfly-e2e-[^ ]+ \(([0-9A-F-]{36})\).*/\1/p' |
     while read -r udid; do
       xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
       xcrun simctl delete "$udid" >/dev/null 2>&1 || true
@@ -76,10 +76,10 @@ fi
 for dir in "${temp_dirs[@]}"; do
   [[ -d "$dir" ]] || continue
   find "$dir" -mindepth 1 -maxdepth 1 -user "$uid" \
-    \( -name 'ray-mobile-*' -o -name 'ray-smoke-*' -o -name 'ray-update-e2e-*' -o -name 'ray-e2e-*' \) \
+    \( -name 'postfly-mobile-*' -o -name 'postfly-smoke-*' -o -name 'postfly-update-e2e-*' -o -name 'postfly-e2e-*' \) \
     -exec rm -rf {} + 2>/dev/null || true
 done
-find "$HOME/Library/Caches" -mindepth 1 -maxdepth 1 -name 'ray-update-test-*' -exec rm -rf {} + 2>/dev/null || true
+find "$HOME/Library/Caches" -mindepth 1 -maxdepth 1 -name 'postfly-update-test-*' -exec rm -rf {} + 2>/dev/null || true
 
 planted=()
 [[ -d "$HOME/.gradle/init.d" && -n "$(ls -A "$HOME/.gradle/init.d" 2>/dev/null)" ]] && planted+=("$HOME/.gradle/init.d")

@@ -38,7 +38,7 @@ function createTestClient(customFetchImpl?: (input: string | URL | Request, init
   return createClient({
     baseURL,
     fetchOptions: customFetchImpl ? { customFetchImpl } : undefined,
-    mobile: { scheme: 'ray', storage: createMemoryStorage() },
+    mobile: { scheme: 'postfly', storage: createMemoryStorage() },
     lastLoginMethod: { storage: createMemoryStorage() }
   })
 }

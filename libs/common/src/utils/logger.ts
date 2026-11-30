@@ -1,4 +1,4 @@
-const PREFIX = '[ray]'
+const PREFIX = '[postfly]'
 
 export const logger = {
   info: (...args: unknown[]) => console.info(PREFIX, ...args),

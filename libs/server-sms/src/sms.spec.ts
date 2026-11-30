@@ -14,7 +14,7 @@ vi.mock('@alicloud/dysmsapi20170525', () => ({
 }))
 
 describe('optional SMS adapter', () => {
-  const sms = { accessKeyId: 'test', accessKeySecret: 'test', signName: 'Ray' }
+  const sms = { accessKeyId: 'test', accessKeySecret: 'test', signName: 'Postfly' }
 
   it('resolves through Nest and sends the configured signature and template', async () => {
     mock.send.mockResolvedValue({ body: { code: 'OK' } })
@@ -25,7 +25,7 @@ describe('optional SMS adapter', () => {
     expect(mock.send).toHaveBeenLastCalledWith(
       expect.objectContaining({
         phoneNumbers: '15500000000',
-        signName: 'Ray',
+        signName: 'Postfly',
         templateCode: 'template-test',
         templateParam: '{"code":"123456"}'
       })

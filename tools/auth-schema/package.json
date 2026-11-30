@@ -1,5 +1,5 @@
 {
-  "name": "@ray/auth-schema-tool",
+  "name": "@postfly/auth-schema-tool",
   "version": "0.0.0",
   "private": true,
   "nx": {

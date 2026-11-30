@@ -26,7 +26,7 @@ import { careers } from '~/constants/marketing/careers'
 export const Route = createFileRoute('/_marketing/careers')({
   head: () => ({
     meta: [
-      { title: 'Careers - Ray' },
+      { title: 'Careers - Postfly' },
       {
         name: 'description',
         content: 'Join our team and build the future of AI-driven workflows.'

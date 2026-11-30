@@ -12,7 +12,7 @@ ENV PULSE_PORT=3001
 COPY dist/services/pulse ./
 
 # Install the standalone Nx runtime graph without workspace-only overrides.
-RUN --mount=type=cache,id=ray-runtime-pnpm,target=/pnpm/store \
+RUN --mount=type=cache,id=postfly-runtime-pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --prod --ignore-scripts --store-dir=/pnpm/store
 
 EXPOSE 3001

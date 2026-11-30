@@ -16,9 +16,9 @@ export async function executable(directory) {
     const names = await readdir(directory)
     const folder = names.find(name => name === 'mac' || name.startsWith('mac-'))
     if (!folder) throw new Error('Missing macOS unpacked app')
-    return path.join(directory, folder, 'Ray.app/Contents/MacOS/Ray')
+    return path.join(directory, folder, 'Postfly.app/Contents/MacOS/Postfly')
   }
-  if (process.platform === 'win32') return path.join(directory, 'win-unpacked/Ray.exe')
+  if (process.platform === 'win32') return path.join(directory, 'win-unpacked/Postfly.exe')
   throw new Error('Desktop tests require macOS or Windows')
 }
 export function packageTest(extraEnv = {}, dir = true) {

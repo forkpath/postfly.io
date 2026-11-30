@@ -13,7 +13,7 @@ export async function withPublicRegistry(env, endpoint, operation) {
   } catch (error) {
     if (error.code !== 'ENOENT') throw new Error('Cannot read Docker CLI plugin configuration')
   }
-  const directory = await mkdtemp(resolve(tmpdir(), 'ray-public-docker-'))
+  const directory = await mkdtemp(resolve(tmpdir(), 'postfly-public-docker-'))
   try {
     await writeFile(
       resolve(directory, 'config.json'),

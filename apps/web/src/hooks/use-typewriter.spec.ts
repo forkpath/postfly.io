@@ -8,17 +8,17 @@ describe('useTypewriter', () => {
   afterEach(() => vi.useRealTimers())
 
   it('advances at the requested speed and stops at completion', () => {
-    const { result } = renderHook(() => useTypewriter('Ray', 50))
+    const { result } = renderHook(() => useTypewriter('Postfly', 50))
     act(() => vi.advanceTimersByTime(50))
-    expect(result.current).toEqual({ displayText: 'R', isComplete: false })
-    act(() => vi.advanceTimersByTime(100))
-    expect(result.current).toEqual({ displayText: 'Ray', isComplete: true })
+    expect(result.current).toEqual({ displayText: 'P', isComplete: false })
+    act(() => vi.advanceTimersByTime(300))
+    expect(result.current).toEqual({ displayText: 'Postfly', isComplete: true })
     expect(vi.getTimerCount()).toBe(0)
   })
 
   it('resets on input changes and releases its timer on unmount', () => {
     const { result, rerender, unmount } = renderHook(({ text }) => useTypewriter(text), {
-      initialProps: { text: 'Ray' }
+      initialProps: { text: 'Postfly' }
     })
     act(() => vi.advanceTimersByTime(100))
     rerender({ text: 'New' })

@@ -36,20 +36,20 @@ describe('release boundaries', () => {
     expect(() => validateRelease({}, 'darwin', '1.0.0-beta.1')).toThrow('stable')
   })
   it('writes updater configuration for directory-only packages before signing', async () => {
-    const directory = await mkdtemp(path.join(os.tmpdir(), 'ray-dir-config-'))
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'postfly-dir-config-'))
     try {
       const config = createConfig({ DESKTOP_UPDATE_BASE_URL: 'https://cdn.example.com' }, 'darwin', 'x64')
       await config.afterPack({
         appOutDir: directory,
         targets: [{ name: 'dir' }],
-        packager: { getResourcesDir: () => directory, appInfo: { updaterCacheDirName: 'ray-updater' } }
+        packager: { getResourcesDir: () => directory, appInfo: { updaterCacheDirName: 'postfly-updater' } }
       })
       const yaml = require('yaml')
       expect(yaml.parse(await readFile(path.join(directory, 'app-update.yml'), 'utf8'))).toEqual({
         provider: 'generic',
         channel: 'latest',
         url: 'https://cdn.example.com/stable/darwin/x64/',
-        updaterCacheDirName: 'ray-updater'
+        updaterCacheDirName: 'postfly-updater'
       })
     } finally {
       await rm(directory, { recursive: true, force: true })

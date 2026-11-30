@@ -1,16 +1,16 @@
 # 单元测试覆盖率门槛
 
-CI 的质量任务设置 `RAY_TEST_COVERAGE=true`，现有 `nx affected -t ...test...`
+CI 的质量任务设置 `POSTFLY_TEST_COVERAGE=true`，现有 `nx affected -t ...test...`
 对受影响项目执行覆盖率检查；全量任务使用同一份配置。覆盖率不足由 Vitest 返回非零，
 沿主质量任务进入 `Required checks`。普通本地单测默认不采集覆盖率。
 
 ```sh
 # 单个项目，检查其完整单测套件与覆盖率
-RAY_TEST_COVERAGE=true pnpm nx run ui-web:test
+POSTFLY_TEST_COVERAGE=true pnpm nx run ui-web:test
 # 多个项目
-RAY_TEST_COVERAGE=true pnpm nx run-many -t test -p ui-web,web,engine
+POSTFLY_TEST_COVERAGE=true pnpm nx run-many -t test -p ui-web,web,engine
 # 当前分支受影响项目；基线按实际目标分支选择
-RAY_TEST_COVERAGE=true pnpm nx affected -t test --base=dev
+POSTFLY_TEST_COVERAGE=true pnpm nx affected -t test --base=dev
 ```
 
 不要用按单文件分片的 `test-ci--*` 入口检查项目总覆盖率；本工作区 CI 使用完整的

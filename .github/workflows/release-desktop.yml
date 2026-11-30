@@ -69,10 +69,10 @@ jobs:
         with:
           name: desktop-release-${{ matrix.os }}-${{ matrix.arch }}
           path: |
-            dist/desktop/release/*/*/Ray-*.dmg
-            dist/desktop/release/*/*/Ray-*.zip
-            dist/desktop/release/*/*/Ray-*.exe
-            dist/desktop/release/*/*/Ray-*.blockmap
+            dist/desktop/release/*/*/Postfly-*.dmg
+            dist/desktop/release/*/*/Postfly-*.zip
+            dist/desktop/release/*/*/Postfly-*.exe
+            dist/desktop/release/*/*/Postfly-*.blockmap
             dist/desktop/release/*/*/latest*.yml
             dist/desktop/release/*/*/release.json
           if-no-files-found: error

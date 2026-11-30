@@ -5,5 +5,5 @@ interface HeaderProps {
 }
 
 export const Header = ({ origin }: HeaderProps) => {
-  return <Img src={`${origin}/images/logo-text.png`} alt="Ray Logo" className="mb-10" height={45} />
+  return <Img src={`${origin}/images/logo-text.png`} alt="Postfly Logo" className="mb-10" height={45} />
 }

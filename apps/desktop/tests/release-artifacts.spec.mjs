@@ -12,13 +12,13 @@ const require = createRequire(import.meta.url)
 const version = require('../package.json').version
 const { stringify } = require('yaml')
 const env = {
-  DESKTOP_UPDATE_BASE_URL: 'https://cdn.example.com/ray',
+  DESKTOP_UPDATE_BASE_URL: 'https://cdn.example.com/postfly',
   DESKTOP_S3_BUCKET: 'test',
-  DESKTOP_S3_PREFIX: 'ray',
+  DESKTOP_S3_PREFIX: 'postfly',
   GITHUB_REF: `refs/tags/desktop-v${version}`
 }
 it('requires all target receipts, package version and actual artifact checksums before upload', async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'ray-release-test-'))
+  const root = await mkdtemp(path.join(os.tmpdir(), 'postfly-release-test-'))
   try {
     for (const [platform, arch] of [
       ['darwin', 'arm64'],
@@ -40,7 +40,7 @@ it('requires all target receipts, package version and actual artifact checksums 
       )
       const files = []
       for (const ext of platform === 'darwin' ? ['dmg', 'zip'] : ['exe']) {
-        const url = `Ray-${version}-${platform}-${arch}.${ext}`
+        const url = `Postfly-${version}-${platform}-${arch}.${ext}`
         const bytes = Buffer.from(url)
         await writeFile(path.join(directory, url), bytes)
         files.push({ url, size: bytes.length, sha512: createHash('sha512').update(bytes).digest('base64') })
@@ -53,9 +53,9 @@ it('requires all target receipts, package version and actual artifact checksums 
     const release = await collectRelease(root, env)
     expect(release.artifacts).toHaveLength(5)
     expect(release.manifests).toHaveLength(3)
-    expect(release.manifests[0].key).toBe('ray/stable/darwin/arm64/latest-mac.yml')
+    expect(release.manifests[0].key).toBe('postfly/stable/darwin/arm64/latest-mac.yml')
     await expect(collectRelease(root, { ...env, GITHUB_REF: 'refs/tags/desktop-v999.0.0' })).rejects.toThrow('metadata')
-    const installer = path.join(root, 'win32/x64', `Ray-${version}-win32-x64.exe`)
+    const installer = path.join(root, 'win32/x64', `Postfly-${version}-win32-x64.exe`)
     const original = await readFile(installer)
     await writeFile(installer, 'corrupt')
     await expect(collectRelease(root, env)).rejects.toThrow('Checksum')

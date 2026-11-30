@@ -9,7 +9,7 @@ import { pipeline } from 'node:stream/promises'
 const tools = JSON.parse(await readFile(resolve(import.meta.dirname, 'mobile-tools.json'), 'utf8'))
 const root = resolve(import.meta.dirname, '../..')
 // Self-hosted runners point this outside the checkout, which actions/checkout cleans every job.
-const toolsDirectory = process.env.RAY_TESTING_TOOLS_DIR || resolve(root, '.cache/testing-tools')
+const toolsDirectory = process.env.POSTFLY_TESTING_TOOLS_DIR || resolve(root, '.cache/testing-tools')
 const directory = resolve(toolsDirectory, `maestro-${tools.maestroVersion}`)
 const binary = resolve(directory, 'maestro/bin/maestro')
 // Written only after a verified extraction, so an interrupted install is never reused.

@@ -213,7 +213,7 @@
     "check": "检查更新",
     "download": "下载更新",
     "restart": "重启并安装",
-    "restartHint": "重启前请保存工作。Ray 将关闭并安装更新。",
+    "restartHint": "重启前请保存工作。Postfly 将关闭并安装更新。",
     "bridgeError": "无法连接更新服务，请重试。",
     "states": {
       "unconfigured": "此版本尚未配置更新服务。",

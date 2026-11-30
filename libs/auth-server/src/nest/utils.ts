@@ -7,7 +7,7 @@ import type { ExecutionContext } from '@nestjs/common'
 export function getRequestFromContext(context: ExecutionContext) {
   const contextType = context.getType()
 
-  // ray框架不会使用graphql接口，所以这里不需要处理
+  // postfly框架不会使用graphql接口，所以这里不需要处理
   //   if (contextType === 'graphql') {
   //     return GqlExecutionContext.create(context).getContext().req
   //   }

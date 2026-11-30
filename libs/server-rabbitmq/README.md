@@ -10,7 +10,7 @@ Nest RabbitMQ 连接模块、消息发布服务和 platform exchange/重试队�
 
 Engine 发布轻量任务引用、Worker 消费；业务库通过明确契约调用，不在前端引入 AMQP。
 
-依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/ray-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
+依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
 ## 环境变量与配置来源
 
