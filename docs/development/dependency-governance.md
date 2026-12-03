@@ -355,3 +355,25 @@ react-router 固定为 1.170.42、router-plugin 固定为 1.168.43，并用 over
 
 验证：原始扫描与评估器通过；`pnpm ci:checks` 138 项、全部项目 typecheck（47）、test（40）、lint（48）通过；
 web、desktop、engine、pulse、worker 构建与 `mobile:export`（Android/iOS 包含内联解码器）通过。
+
+## 2026-12-03：ws 8.23 与新一批 High/Critical 告警
+
+Dependabot PR #48（ws 8.22.0 → 8.23.0）提交时，官方源新公布的告警让 `Dependency security` 在 dev 上也开始失败：
+原始扫描为 **high 29、critical 2**。本次仍全部通过升级或安全下限处理，不新增豁免，原始扫描降为 **high 0、critical 0**
+（low 15、moderate 84 不阻断）。
+
+| 包                           | 告警                                           | 处理                                                               |
+| ---------------------------- | ---------------------------------------------- | ------------------------------------------------------------------ |
+| ws 6.2.6 / 7.5.13 / 8.22.0   | GHSA-37g9-w4hg-h9qr                            | 根依赖 `^8.23.0`；安全下限 6.2.7 / 7.5.14 / 8.23.1（各自主版本内） |
+| tar 7.5.22                   | GHSA-25mm-r35j-6hgm 等 19 项（7.x 全线受影响） | 安全下限 `>=7.0.0 <8.0.2 → 8.1.0`（跨主版本，见下）                |
+| websocket-driver 0.7.5       | GHSA-v36f-rjg3-3v46（critical）等 6 项         | 原有下限 0.7.5 改为 `<0.8.2 → 0.8.3`                               |
+| http-proxy-middleware 2.0.10 | GHSA-hvp5-3mrg-q5hg                            | 安全下限 2.0.12                                                    |
+| cross-spawn 7.0.6            | GHSA-ghv9-86vm-4v8m（critical）                | 安全下限 7.1.2                                                     |
+
+- **tar 8**：最新的 electron-builder 26.18 仍声明 `tar ^7.5.7`，修复只在 8.x。tar 8 要求 Node 22+（CI 使用 24），
+  保留 CommonJS 入口与 `extract`/`create` API。app-builder-lib 只在 `electronGet`（`extract({ file, cwd, strip: 1 })`）
+  和 tar._ 归档目标（`create({ file, portable, cwd, prefix })`）中使用 tar，两种调用已在 8.1.0 上实测通过；
+  桌面端当前未使用 tar._ 目标。electron-builder 改用 tar 8 后删除该下限。
+- **websocket-driver 0.8**：只经 webpack-dev-server → sockjs → faye-websocket 引入（开发服务器），不进入产物。
+
+验证：冻结安装、原始扫描与评估器通过；`pnpm ci:checks` 134 项通过。远端以 PR 的 `Required checks` 为准。
