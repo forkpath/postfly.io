@@ -32,7 +32,7 @@ const steps = []
 let active
 let interrupted = false
 let passed = false
-let cleaned = false
+let cleaned
 function stop() {
   interrupted = true
   active?.()

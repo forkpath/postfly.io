@@ -297,6 +297,14 @@
       }
     },
     {
+      "plugin": "@nx/js/typescript",
+      "options": {
+        "typecheck": {
+          "targetName": "typecheck"
+        }
+      }
+    },
+    {
       "plugin": "@nx/vite/plugin",
       "options": {
         "buildTargetName": "build",
@@ -326,12 +334,14 @@
     {
       "plugin": "@nx/expo/plugin",
       "options": {
-        "startTargetName": "start",
-        "runIosTargetName": "run-ios",
-        "runAndroidTargetName": "run-android",
+        "buildTargetName": "release",
         "exportTargetName": "export",
+        "installTargetName": "install",
         "prebuildTargetName": "prebuild",
-        "buildTargetName": "build",
+        "runAndroidTargetName": "run-android",
+        "runIosTargetName": "run-ios",
+        "serveTargetName": "serve",
+        "startTargetName": "start",
         "submitTargetName": "submit"
       }
     }
@@ -354,5 +364,8 @@
       }
     }
   },
-  "analytics": false
+  "analytics": false,
+  "affected": {
+    "legacy": true
+  }
 }

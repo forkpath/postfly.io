@@ -112,3 +112,4 @@ blob-report/
 /artifacts/ci-baseline-summary/
 
 # patches/ contains source dependency patches when used; do not ignore it.
+.vitest

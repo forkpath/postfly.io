@@ -50,3 +50,15 @@ there is no CI-only source rewrite.
 On 2026-09-29, upstream tags 5.2.1 with this fix, but the npm registry returns 404
 for that version. Remove the patch when a published pinned version includes the
 fix, after passing the iOS Release build and simulator E2E suite again.
+
+## nestjs-i18n 10.8.5
+
+NestJS 12 ships ESM only, and `@nestjs/common` 12's exports map resolves
+`@nestjs/common/interfaces` to a file that does not exist. The type declaration
+`dist/interfaces/i18n-options.interface.d.ts` imports `ModuleMetadata` and the
+provider types from that subpath, so `I18nModule.forRootAsync` options collapse
+to `any` and fail typecheck. The patch imports the same types from
+`@nestjs/common`. Runtime code is unchanged.
+
+Remove the patch when a nestjs-i18n release imports from the package root, after
+`server-nest:typecheck` and the engine build pass without it.

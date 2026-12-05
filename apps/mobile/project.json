@@ -62,18 +62,15 @@
       }
     },
     "release": {
-      "executor": "@nx/expo:build",
-      "cache": false,
       "options": {
-        "profile": "production",
-        "interactive": false
+        "args": ["--non-interactive", "--profile=production"]
       },
       "configurations": {
         "ios": {
-          "platform": "ios"
+          "args": ["--non-interactive", "--profile=production", "--platform=ios"]
         },
         "android": {
-          "platform": "android"
+          "args": ["--non-interactive", "--profile=production", "--platform=android"]
         }
       }
     },
