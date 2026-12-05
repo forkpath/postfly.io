@@ -73,8 +73,11 @@ export async function checkMobileTools({
         if (!value) throw new Error(`Missing React Native ${name} version`)
         return value
       }
+      // From API 37 the SDK names platforms with the minor release (platforms;android-37.0).
+      const compileSdk = version('compileSdk')
+      const platform = /^\d+$/.test(compileSdk) && Number(compileSdk) >= 37 ? `${compileSdk}.0` : compileSdk
       for (const path of [
-        `platforms/android-${version('compileSdk')}/android.jar`,
+        `platforms/android-${platform}/android.jar`,
         `build-tools/${version('buildTools')}/source.properties`,
         `ndk/${version('ndkVersion')}/source.properties`
       ])
