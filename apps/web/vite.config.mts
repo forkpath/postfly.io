@@ -1,6 +1,7 @@
 import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 
+import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin'
 import tailwindcss from '@tailwindcss/vite'
 import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -24,7 +25,8 @@ export default defineConfig(async ({ command }) => {
       }
     }),
     viteReact(),
-    tailwindcss()
+    tailwindcss(),
+    nxReadySignal()
   ]
 
   if (command === 'build') {

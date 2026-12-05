@@ -11,7 +11,7 @@ autoInstallPeers: true
 catalog:
   '@babel/core': 7.29.7
   '@hookform/resolvers': ^5.1.1
-  '@nx/vite': 23.2.1
+  '@nx/vite': 24.1.0
   '@playwright/test': 1.57.0
   '@sentry/react': 10.47.0
   '@tailwindcss/vite': ^4.3.3
@@ -24,8 +24,8 @@ catalog:
   '@tanstack/router-plugin': 1.168.43
   '@testing-library/react': 16.3.0
   '@vitejs/plugin-react': 6.1.1
-  '@vitest/coverage-v8': 4.1.11
-  '@vitest/ui': 4.1.11
+  '@vitest/coverage-v8': 5.1.2
+  '@vitest/ui': 5.1.2
   axios: ^1.20.0
   dayjs: ^1.11.19
   envin: ^1.1.13
@@ -36,7 +36,7 @@ catalog:
   typescript: 6.0.3
   vite: 8.3.4
   vite-plugin-svgr: ^4.5.0
-  vitest: 4.1.11
+  vitest: 5.1.2
   zod: ^4.3.5
 
 catalogs:
@@ -168,8 +168,6 @@ overrides:
   '@xhmikosr/decompress@>=11.0.0 <11.1.4': 11.1.4
   '@xmldom/xmldom@>=0.8.0 <0.8.15': 0.8.15
   'adm-zip@>=0.5.0 <0.6.1': 0.6.1
-  # Nx pins an older Axios; application imports already use the patched catalog.
-  'nx@23.2.1>axios': 1.20.0
   'body-parser@>=1.0.0 <1.20.9': 1.20.9
   'body-parser@>=2.0.0 <2.4.0': 2.4.0
   'brace-expansion@>=1.0.0 <1.1.20': 1.1.20
@@ -181,6 +179,7 @@ overrides:
   'compression@>=1.0.0 <1.8.2': 1.8.2
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
   'defu@>=6.0.0 <6.1.5': 6.1.5
+  'dompurify@>=3.0.0 <3.5.0': 3.5.1
   # Prisma pins effect 3.20.0 exactly (GHSA-7589-6fvf-x4pw); a range survives Prisma bumps.
   'effect@>=3.0.0 <3.22.1': 3.22.5
   'fast-uri@>=3.0.0 <3.1.7': 3.1.7
@@ -239,5 +238,6 @@ packageExtensions:
 patchedDependencies:
   braces@3.0.3: patches/braces@3.0.3.patch
   http-cache-semantics@4.2.0: patches/http-cache-semantics@4.2.0.patch
+  nestjs-i18n@10.8.5: patches/nestjs-i18n@10.8.5.patch
   query-string@7.1.3: patches/query-string@7.1.3.patch
   react-native-ios-utilities@5.2.0: patches/react-native-ios-utilities@5.2.0.patch

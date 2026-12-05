@@ -377,3 +377,28 @@ Dependabot PR #48（ws 8.22.0 → 8.23.0）提交时，官方源新公布的告�
 - **websocket-driver 0.8**：只经 webpack-dev-server → sockjs → faye-websocket 引入（开发服务器），不进入产物。
 
 验证：冻结安装、原始扫描与评估器通过；`pnpm ci:checks` 134 项通过。远端以 PR 的 `Required checks` 为准。
+
+## 2026-12-05：Nx 24 升级
+
+`nx migrate 24.1.0` 共执行 26 个迁移（Nx 迁移运行器全部 applied，0 未解决），随之升级的大版本：
+ESLint 10、Vitest 5、NestJS 12、typescript-eslint 8.74、eslint-plugin-react-hooks 7。
+
+- **删除 `nx@23.2.1>axios` override**：Nx 24 不再依赖 Axios，按 2026-10-01 的记录移除。
+- **NestJS 12 只发布 ESM**：CommonJS 产物经 Node 24 的 `require(esm)` 加载。旧版 nestjs-pino / nestjs-i18n 的
+  类型声明引用 `@nestjs/common/interfaces` 子路径，Nest 12 的 exports 不再解析，导致配置类型退化为 `any`。
+  nestjs-pino 升到 5.3（已支持 12）；nestjs-i18n 最新 10.8.5 仍未修复，新增一行类型补丁
+  `patches/nestjs-i18n@10.8.5.patch`（见 [patches/README.md](../../patches/README.md)）。
+- **仍未声明支持 Nest 12 的插件**（peer 警告，构建与测试均通过）：@golevelup/nestjs-rabbitmq 7（9.x 支持）、
+  @sentry/nestjs 10（11.x 支持）、nestjs-zod 5、@nest-lab/throttler-storage-redis 1。前两者是大版本升级，单独处理。
+- **ESLint 10**：eslint-plugin-import 换成 eslint-plugin-import-x（规则前缀 `import-x/`），按 `@nx/eslint-plugin`
+  的方式用 `require(...).default` 加载，避免同名插件注册两个对象。eslint-plugin-react 与 eslint-plugin-jsx-a11y
+  没有 ESLint 10 版本，已移除，React 项目只保留 Nx 预设中的 rules-of-hooks 与 exhaustive-deps。
+  ESLint 10 从被检查文件向上查找配置，`files` 相对最近的项目配置解析；根配置中按工作区路径编写的块
+  （运行时边界、测试夹具导入、Mobile/Extension 父级相对导入）加了 `basePath`，否则这些规则不会生效。
+- **dompurify**：GHSA-hrxw-jjj6-2g2j（high）经 posthog-js 引入 3.3.2，加与 Expo 58 升级相同的安全下限
+  `>=3.0.0 <3.5.0 → 3.5.1`。
+- Nx 24 默认按任务计算 affected，迁移设置 `affected.legacy: true` 保留按项目选择的旧行为。
+- Mobile `release` 从已删除的 `@nx/expo:build` 改为插件推断的 `eas build`，保留 production profile 与非交互参数。
+
+验证：全部受影响项目的 lint、typecheck、typecheck-tests、test、build 通过（48 个项目 lint）；`pnpm ci:checks` 134 项通过；
+依赖审计 high/critical 为 0。远端以 PR 的 `Required checks` 为准。

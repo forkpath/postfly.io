@@ -33,9 +33,13 @@ function getWsException(): typeof WsExceptionClass {
     WsException = loaded
     return loaded
   } catch (error) {
-    throw new Error(
-      '@nestjs/websockets is required for WebSocket support. Please install it: npm install @nestjs/websockets @nestjs/platform-ws, error: ' +
-        error
+    // tsconfig lib is es2020, which has no Error options parameter; set cause directly.
+    throw Object.assign(
+      new Error(
+        '@nestjs/websockets is required for WebSocket support. Please install it: npm install @nestjs/websockets @nestjs/platform-ws, error: ' +
+          error
+      ),
+      { cause: error }
     )
   }
 }

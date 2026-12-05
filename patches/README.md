@@ -28,3 +28,15 @@ and the `'query-string@7>decode-uri-component': '-'` override removes the
 vulnerable dependency from the lockfile. Remove both with the Expo SDK 58 upgrade:
 expo-router 58 no longer depends on query-string. Re-run `mobile:export` and the
 mobile test suites after removing it.
+
+## nestjs-i18n 10.8.5
+
+NestJS 12 ships ESM only, and `@nestjs/common` 12's exports map resolves
+`@nestjs/common/interfaces` to a file that does not exist. The type declaration
+`dist/interfaces/i18n-options.interface.d.ts` imports `ModuleMetadata` and the
+provider types from that subpath, so `I18nModule.forRootAsync` options collapse
+to `any` and fail typecheck. The patch imports the same types from
+`@nestjs/common`. Runtime code is unchanged.
+
+Remove the patch when a nestjs-i18n release imports from the package root, after
+`server-nest:typecheck` and the engine build pass without it.

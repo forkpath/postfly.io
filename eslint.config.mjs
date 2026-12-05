@@ -1,7 +1,15 @@
-import { builtinModules } from 'node:module'
+import { builtinModules, createRequire } from 'node:module'
 
 import nx from '@nx/eslint-plugin'
-import importPlugin from 'eslint-plugin-import'
+
+// Load import-x the way @nx/eslint-plugin's React presets do (CommonJS `.default`), so both
+// register the same object under `import-x`; ESLint rejects two different plugin objects.
+const importPluginModule = createRequire(import.meta.url)('eslint-plugin-import-x')
+const importPlugin = importPluginModule.default ?? importPluginModule
+
+// ESLint 10 resolves `files` against the nearest config file (each project's own
+// eslint.config.mjs), so blocks written with workspace-relative paths set basePath.
+const workspaceRoot = import.meta.dirname
 
 // The TypeScript compiler checks redeclarations and permits overloads and
 // value/type pairs. ESLint's JS rule cannot distinguish those namespaces.
@@ -94,8 +102,12 @@ export default [
   ...nx.configs['flat/typescript'],
   ...nx.configs['flat/javascript'],
   typescriptOverrides,
-  ...noParentRelativeImports(['apps/mobile/src', 'apps/extension/src']),
+  ...noParentRelativeImports(['apps/mobile/src', 'apps/extension/src']).map(config => ({
+    ...config,
+    basePath: workspaceRoot
+  })),
   {
+    basePath: workspaceRoot,
     files: ['libs/{email,analytics,monitoring}/src/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
@@ -128,6 +140,7 @@ export default [
     }
   },
   {
+    basePath: workspaceRoot,
     files: ['{apps,services,libs}/**/src/**/*.{ts,tsx}'],
     ignores: ['**/*.spec.{ts,tsx}', '**/*.test.{ts,tsx}', '**/tests/**', 'libs/testing-server/**'],
     rules: {
@@ -142,7 +155,7 @@ export default [
   },
   {
     plugins: {
-      import: importPlugin
+      'import-x': importPlugin
     }
   },
   {
@@ -303,7 +316,7 @@ export default [
       'guard-for-in': 'error',
       'id-blacklist': 'off',
       'id-match': 'off',
-      'import/no-deprecated': 'warn',
+      'import-x/no-deprecated': 'warn',
       'no-bitwise': 'error',
       'no-caller': 'error',
       'no-console': [
