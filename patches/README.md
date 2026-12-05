@@ -14,6 +14,11 @@ uses that prebuilt core, so quoted imports such as `#import "RCTBridge.h"` fail 
   `React` Swift module also no longer exposes `RCTImageLoaderWithAttributionProtocol`, so
   the deprecated `RNIImageRemoteURLMaker.swift` calls the `ImageLoader` module through a
   local `@objc` protocol with the same `loadImageWithURLRequest:callback:` selector.
+  The prebuilt core is also built with `RCT_REMOVE_LEGACY_ARCH`, which removes
+  `RCTSurfacePresenterBridgeAdapter`; the patch compiles out the bridge-adapter lookups in
+  `UIApplication+RNIHelpers.mm` and `UIView+RNIPaperHelpers.mm` for React Native 0.88 and later
+  (they return `nil` / fall back to `RCTBridge.currentBridge`). Expo's app delegate is not
+  `RCTAppDelegate`, so these lookups never found an adapter in this app anyway.
 
 Both are the latest published versions (2026-12-05). Remove these hunks when a published
 version uses framework-style imports, after the iOS Release build and simulator E2E suite pass.

@@ -82,7 +82,7 @@ index 09be306d5aa39337c5114c2ad6ba7513218e0751..a93de4063d1d3097ef51d5c5402d72a8
    
    var reactTouchHandlers: [RCTTouchHandler]? {
 diff --git a/ios/Sources/ObjcHelpers/UIApplication+RNIHelpers.mm b/ios/Sources/ObjcHelpers/UIApplication+RNIHelpers.mm
-index a3cb9522f3727cc7f9f148675bf4c35cc7a19e27..2c93fd21e3aff24ed209aaf401e4cee872443be1 100644
+index a3cb9522f3727cc7f9f148675bf4c35cc7a19e27..6e1e7ceea66df6717871dab293879e6ff3aebcfb 100644
 --- a/ios/Sources/ObjcHelpers/UIApplication+RNIHelpers.mm
 +++ b/ios/Sources/ObjcHelpers/UIApplication+RNIHelpers.mm
 @@ -16,7 +16,7 @@
@@ -94,6 +94,58 @@ index a3cb9522f3727cc7f9f148675bf4c35cc7a19e27..2c93fd21e3aff24ed209aaf401e4cee8
  #endif
  
  #import <React/RCTSurfacePresenter.h>
+@@ -113,7 +113,11 @@
+ 
+ - (RCTSurfacePresenterBridgeAdapter *)reactBridgeAdapter
+ {
+-  #ifdef USE_RCT_APP_DELEGATE
++  // React Native 0.88's prebuilt core is built with RCT_REMOVE_LEGACY_ARCH, which removes
++  // RCTSurfacePresenterBridgeAdapter and RCTAppDelegate's `bridgeAdapter`.
++  #if defined(RCT_REMOVE_LEGACY_ARCH) || (defined(REACT_NATIVE_TARGET_VERSION) && REACT_NATIVE_TARGET_VERSION >= 88)
++  return nil;
++  #elif defined(USE_RCT_APP_DELEGATE)
+   RCTAppDelegate *reactAppDelegate = [self reactAppDelegate];
+   
+   if(reactAppDelegate == nil){
+@@ -134,6 +138,9 @@
+ 
+ - (RCTSurfacePresenter *) reactSurfacePresenter
+ {
++  #if defined(RCT_REMOVE_LEGACY_ARCH) || (defined(REACT_NATIVE_TARGET_VERSION) && REACT_NATIVE_TARGET_VERSION >= 88)
++  return nil;
++  #else
+   RCTSurfacePresenterBridgeAdapter *reactBridgeAdapter = [self reactBridgeAdapter];
+   
+   if(reactBridgeAdapter == nil){
+@@ -141,6 +148,7 @@
+   };
+   
+   return [reactBridgeAdapter surfacePresenter];
++  #endif
+ }
+ 
+ - (RCTMountingManager *)reactMountingManager
+diff --git a/ios/Sources/ObjcHelpers/UIView+RNIPaperHelpers.mm b/ios/Sources/ObjcHelpers/UIView+RNIPaperHelpers.mm
+index 4083b045e1a2ccf7edf23a382c48d1ca98e7e944..7aba2f5775e52cf35bef7c0c76901932a4c3e3fe 100644
+--- a/ios/Sources/ObjcHelpers/UIView+RNIPaperHelpers.mm
++++ b/ios/Sources/ObjcHelpers/UIView+RNIPaperHelpers.mm
+@@ -27,12 +27,16 @@
+ - (RCTBridge *)reactGetPaperBridge
+ {
+   #if RCT_NEW_ARCH_ENABLED
++  // React Native 0.88's prebuilt core is built with RCT_REMOVE_LEGACY_ARCH, which removes
++  // RCTSurfacePresenterBridgeAdapter.
++  #if !(defined(RCT_REMOVE_LEGACY_ARCH) || (defined(REACT_NATIVE_TARGET_VERSION) && REACT_NATIVE_TARGET_VERSION >= 88))
+   RCTSurfacePresenterBridgeAdapter *reactBridgeAdapter =
+     [[UIApplication sharedApplication] reactBridgeAdapter];
+     
+   if(reactBridgeAdapter != nil){
+     return reactBridgeAdapter.bridge;
+   };
++  #endif
+   #else
+   RCTRootView *reactPaperRootView = [self reactGetPaperRootView];
+   if(reactPaperRootView != nil){
 diff --git a/ios/Sources/RNIDetachedView/RNIDetachedViewManager.mm b/ios/Sources/RNIDetachedView/RNIDetachedViewManager.mm
 index 333b40537e41190a433ac261ca521bf7f693c313..b5e57263d5b2863d115a4630756e8493e5f4cbf5 100644
 --- a/ios/Sources/RNIDetachedView/RNIDetachedViewManager.mm
