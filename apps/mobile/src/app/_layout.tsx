@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, useFonts } from '@expo-google-fonts/geist'
 import { GeistMono_400Regular } from '@expo-google-fonts/geist-mono'
 import * as Sentry from '@sentry/react-native'
-import { router, Stack, useNavigationContainerRef, usePathname } from 'expo-router'
+import { router, Stack, useNavigationContainerRef } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { View } from 'react-native'
 
@@ -62,8 +62,6 @@ const useSetupAuth = () => {
 
 const RootLayout = () => {
   const navigationRef = useNavigationContainerRef()
-  const pathname = usePathname()
-  useEffect(() => console.log('[e2e-debug] pathname', pathname), [pathname])
 
   useEffect(() => {
     if (navigationRef) {
@@ -82,19 +80,11 @@ const RootLayout = () => {
 
   const authLoaded = useSetupAuth()
 
-  const loaded = fontsLoaded && authLoaded
-
-  useEffect(
-    () =>
-      console.log(
-        '[e2e-debug] splash gate',
-        JSON.stringify({ fontsLoaded, fontsError: String(fontsError), authLoaded })
-      ),
-    [fontsLoaded, fontsError, authLoaded]
-  )
+  // A font load failure falls back to system fonts; it must not keep the splash screen (and its
+  // input-blocking starting window) up forever.
+  const loaded = (fontsLoaded || fontsError !== null) && authLoaded
 
   if (loaded) {
-    console.log('[e2e-debug] splash hide')
     SplashScreen.hide()
   }
 

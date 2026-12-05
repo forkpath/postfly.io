@@ -389,6 +389,14 @@ react-native-gesture-handler 3、@sentry/react-native 8（@sentry/cli 3）、jes
   `patches/query-string@7.1.3.patch` 与 `'query-string@7>decode-uri-component': '-'` override；锁文件中已无 query-string
   与 decode-uri-component。
 - **react-native-ios-utilities 补丁保留**：5.2.0 仍是最新发布版本，修复尚未发布。
+- **iOS 预编译 React 核心**：RN 0.88 的 `React.xcframework` 只认 `<React/...>` 头文件，Swift `React` 模块也不再暴露
+  `RCTImageLoaderWithAttributionProtocol`；新增 `react-native-ios-context-menu@3.2.1` 补丁、扩展 ios-utilities 补丁，
+  zeego 的 `@react-native-menu/menu` 覆盖升到 2.4.0。
+- **uniwind 补丁**：uniwind 的 Metro resolver 把 `react-native` 导入重定向到 `uniwind/components`，后者按名字转发
+  React Native 导出。1.6.3（以及当前最新的 1.14.0）缺少 RN 0.88 新增的 `AssetRegistry` 等 14 个导出，expo-asset 58
+  从 `react-native` 取 `AssetRegistry`，导致 `useFonts` 报错、启动画面一直不隐藏、Android 点击全部被系统丢弃。
+  `patches/uniwind@1.6.3.patch` 补齐转发，`apps/mobile/tests/uniwind-components.spec.ts` 检查不再缺导出；
+  根布局在字体加载失败时也会隐藏启动画面。
 - **dompurify**：升级期间官方源新公布 GHSA-hrxw-jjj6-2g2j（high，`<3.5.0`），经 posthog-js 引入 3.3.2，dev 上同样失败。
   加安全下限 `>=3.0.0 <3.5.0 → 3.5.1`（同主版本），不新增豁免。
 - **Android SDK**：Expo 58 / RN 0.88 的 compileSdk 为 37、build-tools 37.0.0，CI 与自托管 runner 安装命令同步；

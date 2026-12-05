@@ -18,6 +18,16 @@ uses that prebuilt core, so quoted imports such as `#import "RCTBridge.h"` fail 
 Both are the latest published versions (2026-12-05). Remove these hunks when a published
 version uses framework-style imports, after the iOS Release build and simulator E2E suite pass.
 
+## uniwind 1.6.3
+
+Uniwind's Metro resolver redirects app imports of `react-native` to `uniwind/components`, which
+re-exports React Native by name. 1.6.3 (and 1.14.0, the latest on 2026-12-05) does not list the
+exports React Native 0.88 added, such as `AssetRegistry`; expo-asset 58 imports it from
+`react-native`, so font loading failed and the splash screen never hid on device. The patch
+forwards the 14 missing names in `src/components/index.ts` (the `react-native` export condition
+Metro uses) and the two `dist` builds. `apps/mobile/tests/uniwind-components.spec.ts` fails when
+any React Native export is missing again. Remove the patch once a published uniwind forwards them.
+
 ## react-native-ios-utilities 5.2.0
 
 The iOS Release build with Expo 57 / React Native 0.86 fails to link
