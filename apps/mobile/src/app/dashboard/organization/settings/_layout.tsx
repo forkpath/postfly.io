@@ -4,12 +4,16 @@ import { useTranslation } from '@libs/i18n'
 
 import { BaseHeader } from '~/modules/common/layout/header'
 
+// Expo Router 58 removed the navigator `initialRouteName` prop; keep `index` as the back anchor.
+export const unstable_settings = {
+  anchor: 'index'
+}
+
 export default function SettingsLayout() {
   const { t } = useTranslation('common')
 
   return (
     <Stack
-      initialRouteName="index"
       screenOptions={{
         animation: 'fade',
         animationDuration: 200

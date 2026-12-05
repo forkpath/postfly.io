@@ -190,8 +190,8 @@ sudo chmod 755 /Users/Shared/postfly-runner-hooks /Users/Shared/postfly-runner-h
 export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 SDK=$HOME/Library/Android/sdk
 yes | sdkmanager --sdk_root="$SDK" --licenses >/dev/null
-sdkmanager --sdk_root="$SDK" 'cmdline-tools;latest' 'platform-tools' 'emulator' 'platforms;android-36' \
-  'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.30.5' 'system-images;android-36;google_atd;x86_64'
+sdkmanager --sdk_root="$SDK" 'cmdline-tools;latest' 'platform-tools' 'emulator' 'platforms;android-37' \
+  'build-tools;37.0.0' 'ndk;27.1.12297006' 'cmake;3.30.5' 'system-images;android-36;google_atd;x86_64'
 "$SDK/emulator/emulator" -accel-check     # 应输出 Hypervisor.Framework ... accel
 xcrun simctl list runtimes | grep 'iOS 26.5'
 xcrun simctl list devicetypes | grep 'iPhone 17 Pro'

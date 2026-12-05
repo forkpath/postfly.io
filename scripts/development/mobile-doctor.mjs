@@ -113,9 +113,9 @@ export async function checkMobileTools({
     await check('iOS Xcode', async () => {
       const selected = await execute('xcodebuild', ['-version'])
       const version = selected.match(/^Xcode (\d+)\.(\d+)(?:\.\d+)?(?:\r?\n|$)/)
-      // Expo SDK 57 minimum: https://docs.expo.dev/versions/latest/
+      // Expo SDK 58 minimum: https://docs.expo.dev/versions/latest/
       if (!version || Number(version[1]) < 26 || (Number(version[1]) === 26 && Number(version[2]) < 4))
-        throw new Error(`Expo SDK 57 requires Xcode 26.4 or newer; got ${selected.trim() || 'empty output'}`)
+        throw new Error(`Expo SDK 58 requires Xcode 26.4 or newer; got ${selected.trim() || 'empty output'}`)
       if (e2e && !selected.startsWith(`Xcode ${tools.xcodeVersion}\n`))
         throw new Error(`E2E expects Xcode ${tools.xcodeVersion}; selected ${selected.split('\n')[0]}`)
       await execute('xcodebuild', ['-checkFirstLaunchStatus'])

@@ -17,7 +17,7 @@ module.exports = {
       path.resolve(__dirname, '../..', target).replace('*', '$1')
     ])
   ),
-  // jest-expo 57 handles pnpm paths and excludes the Babel plugins themselves.
+  // jest-expo 58 handles pnpm paths and excludes the Babel plugins themselves.
   transformIgnorePatterns: require('jest-expo/jest-preset').transformIgnorePatterns,
   maxWorkers: 2,
   testTimeout: 15000,

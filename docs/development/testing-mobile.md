@@ -34,14 +34,14 @@ pnpm nx run mobile:e2e:ios
   或商店证书。保留 Xcode 在链接阶段生成的模拟器 entitlements，确保真实
   SecureStore 能访问该测试应用的 Keychain；不能设置 `CODE_SIGNING_ALLOWED=NO`。
 
-Expo 57 的官方最低要求是 Xcode 26.4；本套件固定到 GitHub `macos-26`
+Expo 58 的官方最低要求是 Xcode 26.4；本套件固定到 GitHub `macos-26`
 已提供的 Xcode 26.5 / iOS 26.5。CI 依次查找 `/Applications/Xcode_26.5.app`、`Xcode-26.5.app`、
 `Xcode.app`，使用第一个版本号相符的；自有 Mac 见 [自托管 Runner](self-hosted-runners.md)。本地可用
 `DEVELOPER_DIR` 选择并行安装的 Xcode。旧工具链会在构建前明确失败，不修改依赖源码绕过编译器要求。
 参见 [Expo 兼容表](https://docs.expo.dev/versions/latest/) 和
 [GitHub runner 清单](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md)。
 
-React Native 0.86 预编译库与菜单依赖的链接兼容修复由 pnpm 固定补丁应用，
+React Native 0.86 起的预编译库与菜单依赖的链接兼容修复由 pnpm 固定补丁应用，
 来源与移除条件见 [依赖补丁说明](../../patches/README.md)。
 
 Mobile 显式声明与 Sentry React Native SDK 匹配的 `@sentry/cli` 开发依赖，

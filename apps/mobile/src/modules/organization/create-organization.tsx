@@ -110,7 +110,7 @@ export const CreateOrganizationBottomSheet = ({
                 <Text>{t('cancel')}</Text>
               </Button>
             </BottomSheetCloseTrigger>
-            <Button onPress={form.handleSubmit(onSubmit)} disabled={form.formState.isSubmitting}>
+            <Button onPress={() => void form.handleSubmit(onSubmit)()} disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting ? (
                 <Spin>
                   <Icons.Loader2 className="text-primary-foreground" size={16} />

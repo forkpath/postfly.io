@@ -86,7 +86,7 @@ const TotpForm = memo<FormProps>(({ redirectTo = pathsConfig.index }) => {
         className="w-full"
         size="lg"
         disabled={form.formState.isSubmitting}
-        onPress={form.handleSubmit(data => verifyTotp.mutateAsync(data))}
+        onPress={() => void form.handleSubmit(data => verifyTotp.mutateAsync(data))()}
       >
         {form.formState.isSubmitting ? (
           <Spin>

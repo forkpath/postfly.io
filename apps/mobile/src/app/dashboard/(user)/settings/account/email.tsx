@@ -122,17 +122,19 @@ const EditEmail = () => {
         <Button
           className="w-full"
           size="lg"
-          onPress={form.handleSubmit(data =>
-            changeEmail.mutateAsync({
-              newEmail: data.email,
-              callbackURL: pathsConfig.dashboard.user.settings.account.email,
-              fetchOptions: {
-                headers: {
-                  'x-url': Linking.createURL(pathsConfig.dashboard.user.settings.account.email)
+          onPress={() =>
+            void form.handleSubmit(data =>
+              changeEmail.mutateAsync({
+                newEmail: data.email,
+                callbackURL: pathsConfig.dashboard.user.settings.account.email,
+                fetchOptions: {
+                  headers: {
+                    'x-url': Linking.createURL(pathsConfig.dashboard.user.settings.account.email)
+                  }
                 }
-              }
-            })
-          )}
+              })
+            )()
+          }
           disabled={form.formState.isSubmitting}
         >
           {form.formState.isSubmitting ? (

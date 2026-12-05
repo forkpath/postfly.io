@@ -62,12 +62,14 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
       <Button
         className="w-full"
         size="lg"
-        onPress={form.handleSubmit(data =>
-          resetPassword.mutateAsync({
-            newPassword: data.password,
-            token
-          })
-        )}
+        onPress={() =>
+          void form.handleSubmit(data =>
+            resetPassword.mutateAsync({
+              newPassword: data.password,
+              token
+            })
+          )()
+        }
         disabled={form.formState.isSubmitting}
       >
         {form.formState.isSubmitting ? (
