@@ -19,6 +19,8 @@ uses that prebuilt core, so quoted imports such as `#import "RCTBridge.h"` fail 
   `UIApplication+RNIHelpers.mm` and `UIView+RNIPaperHelpers.mm` for React Native 0.88 and later
   (they return `nil` / fall back to `RCTBridge.currentBridge`). Expo's app delegate is not
   `RCTAppDelegate`, so these lookups never found an adapter in this app anyway.
+  `RCTCxxBridge` is no longer declared either, so `RNIUtilitiesModule.mm` reads the bridge's
+  `runtime` through `objc_msgSend` after a `respondsToSelector:` check.
 
 Both are the latest published versions (2026-12-05). Remove these hunks when a published
 version uses framework-style imports, after the iOS Release build and simulator E2E suite pass.
