@@ -5,6 +5,12 @@ export const ThemeMode = {
 } as const
 
 export const ThemeColor = {
+  MOSS: 'moss',
+  JADE: 'jade',
+  SAGE: 'sage',
+  BRASS: 'brass',
+  BRONZE: 'bronze',
+  TAUPE: 'taupe',
   ORANGE: 'orange',
   ROSE: 'rose',
   RED: 'red',
@@ -70,6 +76,10 @@ export interface ThemeColorsVariables {
   'sidebar-accent-foreground': ColorVariable
   'sidebar-border': ColorVariable
   'sidebar-ring': ColorVariable
+  /** Liquid glass wallpaper tints (optional; themes without them inherit the default theme's values). */
+  'wall-1'?: ColorVariable
+  'wall-2'?: ColorVariable
+  'wall-3'?: ColorVariable
 }
 
 export interface ThemeColors {

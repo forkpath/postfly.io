@@ -12,7 +12,7 @@ import { Text, TextClassContext } from './text'
 function Card({ className, ...props }: ViewProps & React.RefAttributes<React.ComponentRef<typeof View>>) {
   return (
     <TextClassContext.Provider value="text-card-foreground">
-      <View className={cn('border-border bg-card rounded-lg border', className)} {...props} />
+      <View className={cn('border-glass-border bg-card rounded-lg border', className)} {...props} />
     </TextClassContext.Provider>
   )
 }
@@ -32,7 +32,7 @@ function CardTitle({
     <Text
       role="heading"
       aria-level={3}
-      className={cn('font-sans-medium text-card-foreground text-lg leading-tight tracking-tight', className)}
+      className={cn('font-sans-semibold text-card-foreground text-lg leading-tight tracking-tight', className)}
       {...props}
     />
   )

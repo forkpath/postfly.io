@@ -2,7 +2,23 @@ import { defineEnv } from 'envin'
 import * as z from 'zod'
 
 const THEME_MODES = ['system', 'light', 'dark'] as const
-const THEME_COLORS = ['orange', 'rose', 'red', 'yellow', 'gray', 'stone', 'green', 'blue', 'violet'] as const
+const THEME_COLORS = [
+  'moss',
+  'jade',
+  'sage',
+  'brass',
+  'bronze',
+  'taupe',
+  'orange',
+  'rose',
+  'red',
+  'yellow',
+  'gray',
+  'stone',
+  'green',
+  'blue',
+  'violet'
+] as const
 
 export default defineEnv({
   clientPrefix: 'VITE_',
@@ -11,7 +27,7 @@ export default defineEnv({
     VITE_API_BASE_URL: z.url(),
     VITE_DEFAULT_LOCALE: z.string().optional().default('en'),
     VITE_THEME_MODE: z.enum(THEME_MODES).optional().default('system'),
-    VITE_THEME_COLOR: z.enum(THEME_COLORS).optional().default('orange')
+    VITE_THEME_COLOR: z.enum(THEME_COLORS).optional().default('moss')
   },
   env: {
     ...import.meta.env,

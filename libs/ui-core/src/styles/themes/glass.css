@@ -1,0 +1,39 @@
+/*
+ * Liquid glass material tokens (Postfly design system).
+ *
+ * These depend only on the light / dark mode, not on the theme colour: every theme
+ * shares the same frosting, rim highlight and shadows. Colour tokens (card, popover,
+ * wall-*) come from variables.css. Web applies blur via the `glass*` utilities in
+ * ui-web; React Native has no backdrop-filter and uses `GlassView` (expo-blur).
+ */
+@layer theme {
+  :root {
+    --glass-blur: 30px;
+    --glass-saturate: 180%;
+    --glass-blur-sm: 18px;
+
+    @variant light {
+      --glass: oklch(1 0 0 / 50%);
+      --glass-strong: oklch(1 0 0 / 74%);
+      --glass-thin: oklch(1 0 0 / 38%);
+      --glass-border: oklch(1 0 0 / 78%);
+      --glass-highlight: oklch(1 0 0 / 95%);
+      --glass-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 95%), inset 0 -1px 0 oklch(1 0 0 / 25%), 0 1px 2px oklch(0.29 0.01 95 / 5%),
+        0 18px 48px oklch(0.29 0.01 95 / 10%);
+      --glass-shadow-float:
+        inset 0 1px 0 oklch(1 0 0 / 100%), 0 2px 6px oklch(0.29 0.01 95 / 6%), 0 30px 70px oklch(0.29 0.01 95 / 18%);
+    }
+
+    @variant dark {
+      --glass: oklch(1 0 0 / 6%);
+      --glass-strong: oklch(0.2371 0.0058 121.89 / 72%);
+      --glass-thin: oklch(1 0 0 / 5%);
+      --glass-border: oklch(1 0 0 / 14%);
+      --glass-highlight: oklch(1 0 0 / 16%);
+      --glass-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 16%), inset 0 -1px 0 oklch(1 0 0 / 3%), 0 24px 60px oklch(0 0 0 / 40%);
+      --glass-shadow-float: inset 0 1px 0 oklch(1 0 0 / 22%), 0 30px 80px oklch(0 0 0 / 55%);
+    }
+  }
+}

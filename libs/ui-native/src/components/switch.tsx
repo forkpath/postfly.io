@@ -15,7 +15,7 @@ function Switch({ className, ...props }: SwitchPrimitives.RootProps & React.RefA
     >
       <SwitchPrimitives.Thumb
         className={cn(
-          'bg-background size-6 rounded-full transition-transform',
+          'size-6 rounded-full bg-white shadow-sm shadow-black/20 transition-transform',
           props.checked ? 'dark:bg-primary-foreground translate-x-5' : 'dark:bg-foreground translate-x-0'
         )}
       />
