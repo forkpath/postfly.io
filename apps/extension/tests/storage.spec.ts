@@ -10,12 +10,12 @@ import { getStorage, StorageKey, useStorage } from '~/lib/storage'
 describe('extension theme storage', () => {
   it('uses the configured fallback, writes and removes a preference', async () => {
     const { result } = renderHook(() => useStorage(StorageKey.THEME))
-    expect(result.current.data).toEqual({ mode: 'system', color: 'orange' })
+    expect(result.current.data).toEqual({ mode: 'system', color: 'moss' })
     act(() => result.current.set({ mode: 'dark', color: 'blue' }))
     await waitFor(() => expect(result.current.data).toEqual({ mode: 'dark', color: 'blue' }))
     expect(await getStorage(StorageKey.THEME).getValue()).toEqual({ mode: 'dark', color: 'blue' })
     act(() => result.current.remove())
-    await waitFor(() => expect(result.current.data).toEqual({ mode: 'system', color: 'orange' }))
+    await waitFor(() => expect(result.current.data).toEqual({ mode: 'system', color: 'moss' }))
   })
 
   it('reads an existing value and reacts to another extension context', async () => {
@@ -48,7 +48,7 @@ describe('extension theme storage', () => {
     const { result } = renderHook(() => useStorage(StorageKey.THEME))
     await act(() => item.setValue({ mode: 'dark', color: 'blue' }))
     await act(async () => {
-      completeRead({ mode: 'system', color: 'orange' })
+      completeRead({ mode: 'system', color: 'moss' })
     })
     expect(result.current.data).toEqual({ mode: 'dark', color: 'blue' })
   })
@@ -59,6 +59,6 @@ describe('extension theme storage', () => {
     const log = vi.spyOn(logger, 'error').mockImplementation(() => undefined)
     const { result } = renderHook(() => useStorage(StorageKey.THEME))
     await waitFor(() => expect(log).toHaveBeenCalledWith('Failed to read extension storage:', failure))
-    expect(result.current.data).toEqual({ mode: 'system', color: 'orange' })
+    expect(result.current.data).toEqual({ mode: 'system', color: 'moss' })
   })
 })

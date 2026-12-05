@@ -8,7 +8,7 @@ const defaults = {
   locale: 'en',
   theme: {
     mode: 'system' as ThemeMode,
-    color: 'orange' as ThemeColor
+    color: 'moss' as ThemeColor
   }
 } as const
 

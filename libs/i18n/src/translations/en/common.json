@@ -170,6 +170,12 @@
     },
     "color": {
       "label": "Color",
+      "moss": "Moss",
+      "jade": "Jade",
+      "sage": "Sage",
+      "brass": "Brass",
+      "bronze": "Bronze",
+      "taupe": "Taupe",
       "orange": "Orange",
       "rose": "Rose",
       "red": "Red",

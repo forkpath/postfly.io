@@ -66,7 +66,7 @@ function DropdownMenuSubContent({
     <Animated.View entering={FadeIn}>
       <DropdownMenuPrimitive.SubContent
         className={cn(
-          'bg-popover border-border overflow-hidden rounded-md border p-1 shadow-lg shadow-black/5',
+          'bg-popover border-glass-border overflow-hidden rounded-md border p-1.5 shadow-lg shadow-black/10',
           className
         )}
         {...props}
@@ -104,7 +104,7 @@ function DropdownMenuContent({
             <TextClassContext.Provider value="text-popover-foreground">
               <DropdownMenuPrimitive.Content
                 className={cn(
-                  'bg-popover border-border min-w-32 overflow-hidden rounded-md border p-1 shadow-lg shadow-black/5',
+                  'bg-popover border-glass-border min-w-32 overflow-hidden rounded-md border p-1.5 shadow-lg shadow-black/10',
                   className
                 )}
                 {...props}

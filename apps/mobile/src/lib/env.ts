@@ -26,7 +26,7 @@ export const mobileEnv = {
     color: parseEnum<ThemeColorValue>(
       process.env.EXPO_PUBLIC_THEME_COLOR as ThemeColorValue | undefined,
       Object.values(ThemeColor) as ThemeColorValue[],
-      ThemeColor.ORANGE as ThemeColorValue
+      ThemeColor.MOSS as ThemeColorValue
     )
   },
 

@@ -9,21 +9,20 @@ import { cn } from '@libs/ui-core'
 
 import { TextClassContext } from './text'
 
-const buttonVariants = cva('group shrink-0 flex-row items-center justify-center gap-2 rounded-md shadow-none', {
+const buttonVariants = cva('group shrink-0 flex-row items-center justify-center gap-2 rounded-full shadow-none', {
   variants: {
     variant: {
-      default: 'bg-primary active:bg-primary/90 shadow-sm shadow-black/5',
-      destructive: 'bg-destructive active:bg-destructive/90 dark:bg-destructive/60 shadow-sm shadow-black/5',
-      outline:
-        'border-border bg-background active:bg-accent dark:bg-input/30 dark:border-input dark:active:bg-input/50 border shadow-sm shadow-black/5',
-      secondary: 'bg-secondary active:bg-secondary/80 shadow-sm shadow-black/5',
+      default: 'bg-primary active:bg-primary/90 shadow-md shadow-primary/30',
+      destructive: 'bg-destructive active:bg-destructive/90 dark:bg-destructive/60',
+      outline: 'border-glass-border bg-glass-thin active:bg-accent border',
+      secondary: 'bg-secondary active:bg-secondary/80',
       ghost: 'active:bg-accent dark:active:bg-accent/50',
       link: ''
     },
     size: {
-      default: 'h-10 px-4 py-2',
-      sm: 'h-9 gap-1.5 rounded-md px-3',
-      lg: 'h-11 rounded-md px-6',
+      default: 'h-10 px-5 py-2',
+      sm: 'h-8 gap-1.5 px-3.5',
+      lg: 'h-12 px-6',
       icon: 'h-10 w-10'
     }
   },
@@ -33,7 +32,7 @@ const buttonVariants = cva('group shrink-0 flex-row items-center justify-center 
   }
 })
 
-const buttonTextVariants = cva('text-foreground font-sans-medium text-sm', {
+const buttonTextVariants = cva('text-foreground font-sans-semibold text-sm', {
   variants: {
     variant: {
       default: 'text-primary-foreground',

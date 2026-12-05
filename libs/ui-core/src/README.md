@@ -2,6 +2,8 @@
 
 本模块提供共享 UI 工具、Tailwind CSS 集成，以及基于 CSS 变量的全局多主题系统。
 
+视觉规范（液态玻璃 · 苔原绿）见 [`docs/design/design-system.md`](../../../docs/design/design-system.md)。
+
 ## 目录内容
 
 - `styles/globals.css`: Tailwind CSS 与主题变量的入口。
@@ -9,6 +11,7 @@
 - `styles/themes/colors/*.ts`: 使用 OKLCH 定义的主题配色。
 - `styles/themes/build.ts`: 从主题注册表生成 `variables.css`。
 - `styles/themes/variables.css`: 自动生成的主题 CSS 变量文件。
+- `styles/themes/glass.css`: 液态玻璃材质变量（磨砂、描边、高光、投影），只随明暗变化。
 - `lib/utils.ts`: `cn()` 工具，用于合并 Tailwind 类名与 `tailwind-merge`。
 - `types/index.ts`: 主题类型与断点定义。
 
@@ -39,7 +42,7 @@
 主题选择规则：
 
 - 模式：在父节点添加 `.light` 或 `.dark` 切换模式。
-- 主题色：在父节点设置 `data-theme="blue" | "orange" | ...` 切换配色。
+- 主题色：在父节点设置 `data-theme="moss" | "jade" | ...`（默认 `moss` 苔原绿） 切换配色。
 
 两者可组合使用（例如 `data-theme="blue"` 且 `.dark`）。
 

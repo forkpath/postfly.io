@@ -8,7 +8,7 @@ import { themes } from './themes'
 const OUTPUT_PATH = 'variables.css'
 
 const oklchToString = (l: number, c: number, h: number, a?: number) =>
-  `oklch(${l} ${c} ${h}${a ? ` / ${a * 100}%` : ''})`
+  `oklch(${l} ${c} ${h}${a ? ` / ${Number((a * 100).toFixed(2))}%` : ''})`
 
 const indent = (level: number) => '  '.repeat(level)
 

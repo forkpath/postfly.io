@@ -43,7 +43,7 @@ const loadRootEnv = (mode: string) =>
           VITE_ANALYTICS_PROVIDER: 'posthog',
           VITE_MONITORING_PROVIDER: 'sentry',
           VITE_THEME_MODE: 'system',
-          VITE_THEME_COLOR: 'orange'
+          VITE_THEME_COLOR: 'moss'
         }
       : loadEnv(mode, workspaceRoot, '')
 

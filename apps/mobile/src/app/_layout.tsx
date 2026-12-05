@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
-import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, useFonts } from '@expo-google-fonts/geist'
 import { GeistMono_400Regular } from '@expo-google-fonts/geist-mono'
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter'
 import * as Sentry from '@sentry/react-native'
 import { router, Stack, useNavigationContainerRef } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
@@ -72,10 +72,10 @@ const RootLayout = () => {
   useTheme()
   const [fontsLoaded, fontsError] = useFonts({
     GeistMono_400Regular,
-    Geist_400Regular,
-    Geist_500Medium,
-    Geist_600SemiBold,
-    Geist_700Bold
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold
   })
 
   const authLoaded = useSetupAuth()

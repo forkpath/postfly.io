@@ -55,7 +55,8 @@ export const useTheme = () => {
         Object.entries(colors).reduce(
           (acc, [key, value]: [string, ColorVariable]) => {
             const [l, c, h, a] = value
-            acc[`--${key}`] = a !== undefined ? `oklch(${l} ${c} ${h} / ${a * 100}%)` : `oklch(${l} ${c} ${h})`
+            acc[`--${key}`] =
+              a !== undefined ? `oklch(${l} ${c} ${h} / ${Number((a * 100).toFixed(2))}%)` : `oklch(${l} ${c} ${h})`
             return acc
           },
           {} as Record<string, string>

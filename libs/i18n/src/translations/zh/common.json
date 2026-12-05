@@ -170,6 +170,12 @@
     },
     "color": {
       "label": "颜色",
+      "moss": "苔原绿",
+      "jade": "墨玉绿",
+      "sage": "鼠尾草",
+      "brass": "黄铜",
+      "bronze": "古铜",
+      "taupe": "灰褐",
       "orange": "橙色",
       "rose": "玫瑰",
       "red": "红色",

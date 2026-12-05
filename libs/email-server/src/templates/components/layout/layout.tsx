@@ -9,9 +9,14 @@ import { ThemeMode, themes } from '@libs/ui-core'
 import { Footer } from './footer'
 import { Header } from './header'
 
-const variables = themes['orange'][ThemeMode.LIGHT]
-const colors = mapValues(variables, ([l, c, h, alpha]) =>
-  formatHex(
+const variables = themes['moss'][ThemeMode.LIGHT]
+const colors = mapValues(variables, value => {
+  if (!value) {
+    return undefined
+  }
+
+  const [l, c, h, alpha] = value
+  return formatHex(
     oklch({
       mode: 'oklch',
       l,
@@ -20,7 +25,7 @@ const colors = mapValues(variables, ([l, c, h, alpha]) =>
       alpha
     })
   )
-)
+})
 
 export const Layout = ({
   children,
