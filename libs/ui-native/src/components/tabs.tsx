@@ -13,7 +13,7 @@ function Tabs({ className, ...props }: TabsPrimitive.RootProps & React.RefAttrib
 function TabsList({ className, ...props }: TabsPrimitive.ListProps & React.RefAttributes<TabsPrimitive.ListRef>) {
   return (
     <TabsPrimitive.List
-      className={cn('bg-muted mr-auto flex h-10 flex-row items-center justify-center rounded-lg p-[3px]', className)}
+      className={cn('bg-muted mr-auto flex h-10 flex-row items-center justify-center rounded-full p-[3px]', className)}
       {...props}
     />
   )
@@ -33,9 +33,9 @@ function TabsTrigger({
     >
       <TabsPrimitive.Trigger
         className={cn(
-          'flex flex-row items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1.5 shadow-none shadow-black/5',
+          'flex flex-row items-center justify-center gap-1.5 rounded-full border border-transparent px-3 py-1.5 shadow-none shadow-black/5',
           props.disabled && 'opacity-50',
-          props.value === value && 'bg-background dark:border-foreground/10 dark:bg-input/30 shadow-sm',
+          props.value === value && 'bg-glass-strong border-glass-border shadow-sm',
           className
         )}
         {...props}
