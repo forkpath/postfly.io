@@ -85,7 +85,11 @@ const RootLayout = () => {
   const loaded = fontsLoaded && authLoaded
 
   useEffect(
-    () => console.log('[e2e-debug] splash gate', JSON.stringify({ fontsLoaded, fontsError: String(fontsError), authLoaded })),
+    () =>
+      console.log(
+        '[e2e-debug] splash gate',
+        JSON.stringify({ fontsLoaded, fontsError: String(fontsError), authLoaded })
+      ),
     [fontsLoaded, fontsError, authLoaded]
   )
 
