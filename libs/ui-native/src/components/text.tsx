@@ -12,7 +12,7 @@ const Text = ({
   asChild = false,
   ...props
 }: React.ComponentProps<typeof RNText> &
-  React.RefAttributes<RNText> & {
+  React.RefAttributes<React.ComponentRef<typeof RNText>> & {
     asChild?: boolean
   }) => {
   const textClass = React.useContext(TextClassContext)

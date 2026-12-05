@@ -9,7 +9,7 @@ import { cn } from '@libs/ui-core'
 
 import { Text, TextClassContext } from './text'
 
-function Card({ className, ...props }: ViewProps & React.RefAttributes<View>) {
+function Card({ className, ...props }: ViewProps & React.RefAttributes<React.ComponentRef<typeof View>>) {
   return (
     <TextClassContext.Provider value="text-card-foreground">
       <View className={cn('border-border bg-card rounded-lg border', className)} {...props} />

@@ -59,12 +59,14 @@ export const ForgotPasswordForm = () => {
       <Button
         className="w-full"
         size="lg"
-        onPress={form.handleSubmit(data =>
-          forgetPassword.mutateAsync({
-            ...data,
-            redirectTo: Linking.createURL(pathsConfig.setup.auth.updatePassword)
-          })
-        )}
+        onPress={() =>
+          void form.handleSubmit(data =>
+            forgetPassword.mutateAsync({
+              ...data,
+              redirectTo: Linking.createURL(pathsConfig.setup.auth.updatePassword)
+            })
+          )()
+        }
         disabled={form.formState.isSubmitting}
       >
         {form.formState.isSubmitting ? (

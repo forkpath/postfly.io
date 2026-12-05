@@ -63,7 +63,7 @@ function Alert({
   iconClassName,
   ...props
 }: ViewProps &
-  React.RefAttributes<View> &
+  React.RefAttributes<React.ComponentRef<typeof View>> &
   VariantProps<typeof alertVariants> & {
     icon?: Icon
     iconClassName?: string
@@ -84,13 +84,19 @@ function Alert({
   )
 }
 
-function AlertTitle({ className, ...props }: React.ComponentProps<typeof Text> & React.RefAttributes<Text>) {
+function AlertTitle({
+  className,
+  ...props
+}: React.ComponentProps<typeof Text> & React.RefAttributes<React.ComponentRef<typeof Text>>) {
   return (
     <Text className={cn('font-sans-medium ml-0.5 min-h-4 pl-6 leading-none tracking-tight', className)} {...props} />
   )
 }
 
-function AlertDescription({ className, ...props }: React.ComponentProps<typeof Text> & React.RefAttributes<Text>) {
+function AlertDescription({
+  className,
+  ...props
+}: React.ComponentProps<typeof Text> & React.RefAttributes<React.ComponentRef<typeof Text>>) {
   const variant = React.useContext(AlertContext)
 
   return <Text className={cn(alertDescriptionVariants({ variant }), className)} {...props} />

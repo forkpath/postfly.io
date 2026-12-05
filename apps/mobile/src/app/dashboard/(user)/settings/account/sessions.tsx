@@ -93,7 +93,7 @@ export default function Sessions() {
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
-              onRefresh={() => refetch()}
+              onRefresh={() => void refetch()}
               tintColorClassName="accent-primary"
               colorsClassName="accent-primary"
             />

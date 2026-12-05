@@ -377,3 +377,27 @@ Dependabot PR #48（ws 8.22.0 → 8.23.0）提交时，官方源新公布的告�
 - **websocket-driver 0.8**：只经 webpack-dev-server → sockjs → faye-websocket 引入（开发服务器），不进入产物。
 
 验证：冻结安装、原始扫描与评估器通过；`pnpm ci:checks` 134 项通过。远端以 PR 的 `Required checks` 为准。
+
+## 2026-12-05：Expo SDK 58
+
+移动端从 Expo SDK 57.0.34 升级到 58.1.1（React Native 0.86.3 → 0.88.1，React 19.2.3 → 19.3.0），版本按
+expo 58.1.1 的 `bundledNativeModules` 对齐，`expo-doctor` 20/20 通过。随 SDK 升级的大版本：
+react-native-gesture-handler 3、@sentry/react-native 8（@sentry/cli 3）、jest 30 / jest-expo 58；
+@react-native-community/cli 跟随 RN 0.88 模板升到 20.2。React 19.3 同时用于 web、desktop、extension（共用 `react19` catalog）。
+
+- **删除 query-string 补丁**：expo-router 58 不再依赖 query-string，按 2026-11-29 的记录删除
+  `patches/query-string@7.1.3.patch` 与 `'query-string@7>decode-uri-component': '-'` override；锁文件中已无 query-string
+  与 decode-uri-component。
+- **react-native-ios-utilities 补丁保留**：5.2.0 仍是最新发布版本，修复尚未发布。
+- **iOS 预编译 React 核心**：RN 0.88 的 `React.xcframework` 只认 `<React/...>` 头文件，Swift `React` 模块也不再暴露
+  `RCTImageLoaderWithAttributionProtocol`；新增 `react-native-ios-context-menu@3.2.1` 补丁、扩展 ios-utilities 补丁，
+  zeego 的 `@react-native-menu/menu` 覆盖升到 2.4.0。
+- **uniwind 补丁**：uniwind 的 Metro resolver 把 `react-native` 导入重定向到 `uniwind/components`，后者按名字转发
+  React Native 导出。1.6.3（以及当前最新的 1.14.0）缺少 RN 0.88 新增的 `AssetRegistry` 等 14 个导出，expo-asset 58
+  从 `react-native` 取 `AssetRegistry`，导致 `useFonts` 报错、启动画面一直不隐藏、Android 点击全部被系统丢弃。
+  `patches/uniwind@1.6.3.patch` 补齐转发，`apps/mobile/tests/uniwind-components.spec.ts` 检查不再缺导出；
+  根布局在字体加载失败时也会隐藏启动画面。
+- **dompurify**：升级期间官方源新公布 GHSA-hrxw-jjj6-2g2j（high，`<3.5.0`），经 posthog-js 引入 3.3.2，dev 上同样失败。
+  加安全下限 `>=3.0.0 <3.5.0 → 3.5.1`（同主版本），不新增豁免。
+- **Android SDK**：Expo 58 / RN 0.88 的 compileSdk 为 37、build-tools 37.0.0，CI 与自托管 runner 安装命令同步；
+  模拟器镜像仍为 Android 36。

@@ -68,7 +68,7 @@ const BackupCodeForm = memo<FormProps>(({ redirectTo = pathsConfig.index }) => {
         className="w-full"
         size="lg"
         disabled={form.formState.isSubmitting}
-        onPress={form.handleSubmit(data => verifyBackupCode.mutateAsync(data))}
+        onPress={() => void form.handleSubmit(data => verifyBackupCode.mutateAsync(data))()}
       >
         {form.formState.isSubmitting ? (
           <Spin>

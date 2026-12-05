@@ -8,12 +8,16 @@ import { Icons } from '@libs/ui-native'
 import { UserHeader } from '~/modules/common/layout/header'
 import { TabBarLabel } from '~/modules/common/styled'
 
+// Expo Router 58 removed the navigator `initialRouteName` prop; keep `index` as the back anchor.
+export const unstable_settings = {
+  anchor: 'index'
+}
+
 export default function UserLayout() {
   const { t } = useTranslation('common')
 
   return (
     <Tabs
-      initialRouteName="index"
       screenOptions={{
         tabBarStyle: {
           paddingTop: 4

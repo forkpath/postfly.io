@@ -22,11 +22,7 @@ export const ThemeProvider = memo<ThemeProviderProps>(({ children }) => {
       {isAndroid && (
         <NavigationBar.NavigationBar style={resolvedTheme === ThemeMode.DARK ? ThemeMode.LIGHT : ThemeMode.DARK} />
       )}
-      <StatusBar
-        barStyle={resolvedTheme === ThemeMode.DARK ? 'light-content' : 'dark-content'}
-        translucent
-        backgroundColor="transparent"
-      />
+      <StatusBar barStyle={resolvedTheme === ThemeMode.DARK ? 'light-content' : 'dark-content'} />
     </NavigationThemeProvider>
   )
 })
