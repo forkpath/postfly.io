@@ -120,13 +120,15 @@ export default function Password() {
             variant="default"
             size="lg"
             disabled={form.formState.isSubmitting}
-            onPress={form.handleSubmit(data =>
-              changePassword.mutateAsync({
-                ...data,
-                currentPassword: data.password,
-                revokeOtherSessions: true
-              })
-            )}
+            onPress={() =>
+              void form.handleSubmit(data =>
+                changePassword.mutateAsync({
+                  ...data,
+                  currentPassword: data.password,
+                  revokeOtherSessions: true
+                })
+              )()
+            }
           >
             {form.formState.isSubmitting ? (
               <Spin>

@@ -11,7 +11,7 @@ function Textarea({
   placeholderTextColorClassName,
   selectionColorClassName,
   ...props
-}: TextInputProps & React.RefAttributes<TextInput>) {
+}: TextInputProps & React.RefAttributes<React.ComponentRef<typeof TextInput>>) {
   return (
     <TextInput
       className={cn(

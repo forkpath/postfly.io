@@ -43,7 +43,7 @@ const badgeTextVariants = cva('font-sans-medium text-xs', {
 })
 
 type BadgeProps = ViewProps &
-  React.RefAttributes<View> & {
+  React.RefAttributes<React.ComponentRef<typeof View>> & {
     asChild?: boolean
   } & VariantProps<typeof badgeVariants>
 

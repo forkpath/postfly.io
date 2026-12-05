@@ -58,7 +58,7 @@ const EditName = () => {
         <Button
           className="w-full"
           size="lg"
-          onPress={form.handleSubmit(data => updateUser.mutateAsync(data))}
+          onPress={() => void form.handleSubmit(data => updateUser.mutateAsync(data))()}
           disabled={form.formState.isSubmitting}
         >
           {form.formState.isSubmitting ? (

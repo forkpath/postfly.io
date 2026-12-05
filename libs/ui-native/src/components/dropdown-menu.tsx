@@ -231,7 +231,10 @@ function DropdownMenuSeparator({
   return <DropdownMenuPrimitive.Separator className={cn('bg-border -mx-1 my-1 h-px', className)} {...props} />
 }
 
-function DropdownMenuShortcut({ className, ...props }: TextProps & React.RefAttributes<Text>) {
+function DropdownMenuShortcut({
+  className,
+  ...props
+}: TextProps & React.RefAttributes<React.ComponentRef<typeof Text>>) {
   return <Text className={cn('text-muted-foreground ml-auto text-xs tracking-widest', className)} {...props} />
 }
 

@@ -117,7 +117,7 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
         <Button
           className="w-full"
           size="lg"
-          onPress={form.handleSubmit(data => signIn.mutateAsync(data))}
+          onPress={() => void form.handleSubmit(data => signIn.mutateAsync(data))()}
           disabled={form.formState.isSubmitting}
         >
           {form.formState.isSubmitting ? (

@@ -14,7 +14,7 @@ function Input({
   placeholderTextColorClassName,
   selectionColorClassName,
   ...props
-}: TextInputProps & React.RefAttributes<TextInput>) {
+}: TextInputProps & React.RefAttributes<React.ComponentRef<typeof TextInput>>) {
   return (
     <TextInput
       className={cn(inputVariants(), props.editable === false && 'opacity-50', className)}

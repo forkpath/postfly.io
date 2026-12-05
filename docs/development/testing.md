@@ -87,7 +87,7 @@ pnpm nx run extension:test -- --watch
 
 默认 `test` 执行完退出，零用例或断言失败返回非零。`typecheck-tests` 单独检查用例与 fixture 的类型；应用编译不加载 Jest globals。单测无需根 `.env`、生产账户或运行中的后端。JUnit 位于 `dist/test-results/<project>/unit/junit.xml`，按需传 `--coverage` 时覆盖率位于 `coverage/apps/<project>`。
 
-- Mobile：在 `apps/mobile/tests` 新增 `*.spec.ts(x)`，使用与 Expo 57 匹配的 `jest-expo`、RN preset 和 Testing Library。v14 的 `render`、`renderHook`、交互必须 `await`。参考 `settings-tile.spec.tsx` 的真实原生按钮、`copy-to-clipboard.spec.ts` 的原生适配器正反例，以及 `router.spec.tsx` 的测试路由与深链接参数。测试路由不放入 `src/app`。
+- Mobile：在 `apps/mobile/tests` 新增 `*.spec.ts(x)`，使用与 Expo 58 匹配的 `jest-expo`、RN preset 和 Testing Library。v14 的 `render`、`renderHook`、交互必须 `await`。参考 `settings-tile.spec.tsx` 的真实原生按钮、`copy-to-clipboard.spec.ts` 的原生适配器正反例，以及 `router.spec.tsx` 的测试路由与深链接参数。测试路由不放入 `src/app`。
 - Extension：在 `apps/extension/tests` 新增 `*.spec.ts(x)`。官方 WXT fake browser 每例重置；测试实际存储封装、消息分发和错误边界。WXT 0.20 的 `WxtVitest` 即使禁用配置文件仍调用 dotenv，因此独立测试配置直接使用其 fake browser 并禁用环境文件读取。浏览器替身不能证明扩展权限或真实注入能力。
 - Web：在 `apps/web/src` 与被测模块相邻添加 `*.spec.ts(x)`。专用 Vitest 配置不加载 TanStack Start/Nitro 的生产构建插件。参考身份同步 Provider 和定时器生命周期的用例。
 

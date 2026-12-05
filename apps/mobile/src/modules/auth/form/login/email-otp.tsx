@@ -111,7 +111,12 @@ export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
             )}
           />
 
-          <Button className="w-full" size="lg" onPress={handleRequestSubmit} disabled={isRequestSubmitting}>
+          <Button
+            className="w-full"
+            size="lg"
+            onPress={() => void handleRequestSubmit()}
+            disabled={isRequestSubmitting}
+          >
             {isRequestSubmitting ? (
               <Spin>
                 <Icons.Loader2 className="text-primary-foreground size-5" />
@@ -155,7 +160,7 @@ export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
           )}
         />
 
-        <Button className="w-full" size="lg" onPress={handleVerifySubmit} disabled={isVerifySubmitting}>
+        <Button className="w-full" size="lg" onPress={() => void handleVerifySubmit()} disabled={isVerifySubmitting}>
           {isVerifySubmitting ? (
             <Spin>
               <Icons.Loader2 className="text-primary-foreground size-5" />

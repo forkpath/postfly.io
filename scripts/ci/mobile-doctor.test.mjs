@@ -159,3 +159,21 @@ test('E2E checks the runner CMake default even when a local override exists', as
   await checkMobileTools({ ...options, platform: 'android', e2e: true })
   assert.match(options.failures[0].message, /cmake\/3.30.5\/bin\/cmake/)
 })
+
+test('API 37 and later compile platforms use the minor-release directory', async t => {
+  const options = await fixture(t)
+  await writeFile(
+    resolve(options.directory, 'node_modules/react-native/gradle/libs.versions.toml'),
+    'compileSdk = "37"\nbuildTools = "36.0.0"\nndkVersion = "27.1"'
+  )
+  await mkdir(resolve(options.directory, 'sdk/platforms/android-37'), { recursive: true })
+  await writeFile(resolve(options.directory, 'sdk/platforms/android-37/android.jar'), '')
+  await checkMobileTools({ ...options, platform: 'android' })
+  assert.match(options.failures[0].message, /android-37\.0\/android.jar/)
+
+  options.failures.length = 0
+  await mkdir(resolve(options.directory, 'sdk/platforms/android-37.0'), { recursive: true })
+  await writeFile(resolve(options.directory, 'sdk/platforms/android-37.0/android.jar'), '')
+  await checkMobileTools({ ...options, platform: 'android' })
+  assert.deepEqual(options.failures, [])
+})

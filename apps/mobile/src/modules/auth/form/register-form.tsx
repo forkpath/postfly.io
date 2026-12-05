@@ -90,13 +90,15 @@ export const RegisterForm = ({ redirectTo = pathsConfig.index, email }: Register
       <Button
         className="w-full"
         size="lg"
-        onPress={form.handleSubmit(data =>
-          signUp.mutateAsync({
-            ...data,
-            name: generateName(data.email),
-            callbackURL: redirectTo
-          })
-        )}
+        onPress={() =>
+          void form.handleSubmit(data =>
+            signUp.mutateAsync({
+              ...data,
+              name: generateName(data.email),
+              callbackURL: redirectTo
+            })
+          )()
+        }
         disabled={form.formState.isSubmitting}
       >
         {form.formState.isSubmitting ? (

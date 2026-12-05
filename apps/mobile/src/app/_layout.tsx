@@ -70,7 +70,7 @@ const RootLayout = () => {
   }, [navigationRef])
 
   useTheme()
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontsError] = useFonts({
     GeistMono_400Regular,
     Geist_400Regular,
     Geist_500Medium,
@@ -80,7 +80,9 @@ const RootLayout = () => {
 
   const authLoaded = useSetupAuth()
 
-  const loaded = fontsLoaded && authLoaded
+  // A font load failure falls back to system fonts; it must not keep the splash screen (and its
+  // input-blocking starting window) up forever.
+  const loaded = (fontsLoaded || fontsError !== null) && authLoaded
 
   if (loaded) {
     SplashScreen.hide()

@@ -1,5 +1,40 @@
 # Dependency patches
 
+## React Native 0.88 header imports
+
+React Native 0.88 ships a prebuilt `React.xcframework` whose headers resolve only as
+`<React/...>` (there is no header map or VFS overlay for quoted imports). Expo SDK 58
+uses that prebuilt core, so quoted imports such as `#import "RCTBridge.h"` fail with
+`'RCTBridge.h' file not found`.
+
+- `react-native-ios-context-menu@3.2.1.patch` rewrites its two `#import "RCTBridge.h"`
+  lines to `<React/RCTBridge.h>`.
+- `react-native-ios-utilities@5.2.0.patch` (below) also rewrites `RCTBridge.h`,
+  `RCTAppDelegate.h` and `RCTFollyConvert.h` to their `<React/...>` form. The prebuilt
+  `React` Swift module also no longer exposes `RCTImageLoaderWithAttributionProtocol`, so
+  the deprecated `RNIImageRemoteURLMaker.swift` calls the `ImageLoader` module through a
+  local `@objc` protocol with the same `loadImageWithURLRequest:callback:` selector.
+  The prebuilt core is also built with `RCT_REMOVE_LEGACY_ARCH`, which removes
+  `RCTSurfacePresenterBridgeAdapter`; the patch compiles out the bridge-adapter lookups in
+  `UIApplication+RNIHelpers.mm` and `UIView+RNIPaperHelpers.mm` for React Native 0.88 and later
+  (they return `nil` / fall back to `RCTBridge.currentBridge`). Expo's app delegate is not
+  `RCTAppDelegate`, so these lookups never found an adapter in this app anyway.
+  `RCTCxxBridge` is no longer declared either, so `RNIUtilitiesModule.mm` reads the bridge's
+  `runtime` through `objc_msgSend` after a `respondsToSelector:` check.
+
+Both are the latest published versions (2026-12-05). Remove these hunks when a published
+version uses framework-style imports, after the iOS Release build and simulator E2E suite pass.
+
+## uniwind 1.6.3
+
+Uniwind's Metro resolver redirects app imports of `react-native` to `uniwind/components`, which
+re-exports React Native by name. 1.6.3 (and 1.14.0, the latest on 2026-12-05) does not list the
+exports React Native 0.88 added, such as `AssetRegistry`; expo-asset 58 imports it from
+`react-native`, so font loading failed and the splash screen never hid on device. The patch
+forwards the 14 missing names in `src/components/index.ts` (the `react-native` export condition
+Metro uses) and the two `dist` builds. `apps/mobile/tests/uniwind-components.spec.ts` fails when
+any React Native export is missing again. Remove the patch once a published uniwind forwards them.
+
 ## react-native-ios-utilities 5.2.0
 
 The iOS Release build with Expo 57 / React Native 0.86 fails to link
@@ -15,19 +50,6 @@ there is no CI-only source rewrite.
 On 2026-09-29, upstream tags 5.2.1 with this fix, but the npm registry returns 404
 for that version. Remove the patch when a published pinned version includes the
 fix, after passing the iOS Release build and simulator E2E suite again.
-
-## query-string 7.1.3
-
-expo-router 57 depends on query-string 7, which requires decode-uri-component
-0.2.2 ([GHSA-qr28-fpjm-wq7f](https://github.com/advisories/GHSA-qr28-fpjm-wq7f)).
-The fixed decode-uri-component 0.5.x is ESM-only, so this CommonJS release cannot
-`require` it from Metro, Jest or Node.
-
-The patch inlines the decode-uri-component 0.5.1 decoder (MIT) into `index.js`,
-and the `'query-string@7>decode-uri-component': '-'` override removes the
-vulnerable dependency from the lockfile. Remove both with the Expo SDK 58 upgrade:
-expo-router 58 no longer depends on query-string. Re-run `mobile:export` and the
-mobile test suites after removing it.
 
 ## nestjs-i18n 10.8.5
 

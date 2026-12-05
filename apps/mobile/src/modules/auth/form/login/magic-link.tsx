@@ -63,13 +63,15 @@ export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(({ redirectTo = 
       <Button
         className="w-full"
         size="lg"
-        onPress={form.handleSubmit(data =>
-          signIn.mutateAsync({
-            ...data,
-            name: generateName(data.email),
-            callbackURL: redirectTo
-          })
-        )}
+        onPress={() =>
+          void form.handleSubmit(data =>
+            signIn.mutateAsync({
+              ...data,
+              name: generateName(data.email),
+              callbackURL: redirectTo
+            })
+          )()
+        }
         disabled={form.formState.isSubmitting}
       >
         {form.formState.isSubmitting ? (

@@ -1,0 +1,161 @@
+diff --git a/dist/common/components/index.js b/dist/common/components/index.js
+index a5f8e0a0eac1268b11d13f24485b4004c2e91de8..1866943f071215178f9b409479691b01e8b92c3b 100644
+--- a/dist/common/components/index.js
++++ b/dist/common/components/index.js
+@@ -310,5 +310,48 @@ module.exports = {
+   },
+   get XamlHost() {
+     return require("react-native").XamlHost;
+-  }
++  },
++  // React Native 0.88 exports not yet listed by uniwind (patched)
++  get AssetRegistry() {
++    return require("react-native").AssetRegistry;
++  },
++  get EventEmitter() {
++    return require("react-native").EventEmitter;
++  },
++  get unstable_DEFAULT_INITIAL_NUM_TO_RENDER() {
++    return require("react-native").unstable_DEFAULT_INITIAL_NUM_TO_RENDER;
++  },
++  get unstable_NativeText() {
++    return require("react-native").unstable_NativeText;
++  },
++  get unstable_NativeView() {
++    return require("react-native").unstable_NativeView;
++  },
++  get unstable_VirtualArray() {
++    return require("react-native").unstable_VirtualArray;
++  },
++  get unstable_VirtualColumn() {
++    return require("react-native").unstable_VirtualColumn;
++  },
++  get unstable_VirtualColumnGenerator() {
++    return require("react-native").unstable_VirtualColumnGenerator;
++  },
++  get unstable_VirtualRow() {
++    return require("react-native").unstable_VirtualRow;
++  },
++  get unstable_createVirtualCollectionView() {
++    return require("react-native").unstable_createVirtualCollectionView;
++  },
++  get unstable_getScrollParent() {
++    return require("react-native").unstable_getScrollParent;
++  },
++  get useAnimatedColor() {
++    return require("react-native").useAnimatedColor;
++  },
++  get useAnimatedValueXY() {
++    return require("react-native").useAnimatedValueXY;
++  },
++  get usePressability() {
++    return require("react-native").usePressability;
++  },
+ };
+\ No newline at end of file
+diff --git a/dist/module/components/index.js b/dist/module/components/index.js
+index 3ef92109eacb4c5cee52f5fc8ef3721b137349d1..f9b957f59310593778bed7d2a63d7d9ca1d27c33 100644
+--- a/dist/module/components/index.js
++++ b/dist/module/components/index.js
+@@ -308,5 +308,48 @@ module.exports = {
+   },
+   get XamlHost() {
+     return require("react-native").XamlHost;
+-  }
++  },
++  // React Native 0.88 exports not yet listed by uniwind (patched)
++  get AssetRegistry() {
++    return require("react-native").AssetRegistry;
++  },
++  get EventEmitter() {
++    return require("react-native").EventEmitter;
++  },
++  get unstable_DEFAULT_INITIAL_NUM_TO_RENDER() {
++    return require("react-native").unstable_DEFAULT_INITIAL_NUM_TO_RENDER;
++  },
++  get unstable_NativeText() {
++    return require("react-native").unstable_NativeText;
++  },
++  get unstable_NativeView() {
++    return require("react-native").unstable_NativeView;
++  },
++  get unstable_VirtualArray() {
++    return require("react-native").unstable_VirtualArray;
++  },
++  get unstable_VirtualColumn() {
++    return require("react-native").unstable_VirtualColumn;
++  },
++  get unstable_VirtualColumnGenerator() {
++    return require("react-native").unstable_VirtualColumnGenerator;
++  },
++  get unstable_VirtualRow() {
++    return require("react-native").unstable_VirtualRow;
++  },
++  get unstable_createVirtualCollectionView() {
++    return require("react-native").unstable_createVirtualCollectionView;
++  },
++  get unstable_getScrollParent() {
++    return require("react-native").unstable_getScrollParent;
++  },
++  get useAnimatedColor() {
++    return require("react-native").useAnimatedColor;
++  },
++  get useAnimatedValueXY() {
++    return require("react-native").useAnimatedValueXY;
++  },
++  get usePressability() {
++    return require("react-native").usePressability;
++  },
+ };
+diff --git a/src/components/index.ts b/src/components/index.ts
+index b822a302e506550d2990f07efdd35a755f98d1b0..d2c75157c2a3b8089952b2330cded6d073d8c0f4 100644
+--- a/src/components/index.ts
++++ b/src/components/index.ts
+@@ -310,4 +310,47 @@ module.exports = {
+     get XamlHost() {
+         return require('react-native').XamlHost
+     },
++    // React Native 0.88 exports not yet listed by uniwind (patched)
++    get AssetRegistry() {
++        return require('react-native').AssetRegistry
++    },
++    get EventEmitter() {
++        return require('react-native').EventEmitter
++    },
++    get unstable_DEFAULT_INITIAL_NUM_TO_RENDER() {
++        return require('react-native').unstable_DEFAULT_INITIAL_NUM_TO_RENDER
++    },
++    get unstable_NativeText() {
++        return require('react-native').unstable_NativeText
++    },
++    get unstable_NativeView() {
++        return require('react-native').unstable_NativeView
++    },
++    get unstable_VirtualArray() {
++        return require('react-native').unstable_VirtualArray
++    },
++    get unstable_VirtualColumn() {
++        return require('react-native').unstable_VirtualColumn
++    },
++    get unstable_VirtualColumnGenerator() {
++        return require('react-native').unstable_VirtualColumnGenerator
++    },
++    get unstable_VirtualRow() {
++        return require('react-native').unstable_VirtualRow
++    },
++    get unstable_createVirtualCollectionView() {
++        return require('react-native').unstable_createVirtualCollectionView
++    },
++    get unstable_getScrollParent() {
++        return require('react-native').unstable_getScrollParent
++    },
++    get useAnimatedColor() {
++        return require('react-native').useAnimatedColor
++    },
++    get useAnimatedValueXY() {
++        return require('react-native').useAnimatedValueXY
++    },
++    get usePressability() {
++        return require('react-native').usePressability
++    },
+ }
