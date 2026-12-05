@@ -72,7 +72,7 @@ const RootLayout = () => {
   }, [navigationRef])
 
   useTheme()
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontsError] = useFonts({
     GeistMono_400Regular,
     Geist_400Regular,
     Geist_500Medium,
@@ -84,7 +84,13 @@ const RootLayout = () => {
 
   const loaded = fontsLoaded && authLoaded
 
+  useEffect(
+    () => console.log('[e2e-debug] splash gate', JSON.stringify({ fontsLoaded, fontsError: String(fontsError), authLoaded })),
+    [fontsLoaded, fontsError, authLoaded]
+  )
+
   if (loaded) {
+    console.log('[e2e-debug] splash hide')
     SplashScreen.hide()
   }
 
