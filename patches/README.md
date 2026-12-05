@@ -10,7 +10,10 @@ uses that prebuilt core, so quoted imports such as `#import "RCTBridge.h"` fail 
 - `react-native-ios-context-menu@3.2.1.patch` rewrites its two `#import "RCTBridge.h"`
   lines to `<React/RCTBridge.h>`.
 - `react-native-ios-utilities@5.2.0.patch` (below) also rewrites `RCTBridge.h`,
-  `RCTAppDelegate.h` and `RCTFollyConvert.h` to their `<React/...>` form.
+  `RCTAppDelegate.h` and `RCTFollyConvert.h` to their `<React/...>` form. The prebuilt
+  `React` Swift module also no longer exposes `RCTImageLoaderWithAttributionProtocol`, so
+  the deprecated `RNIImageRemoteURLMaker.swift` calls the `ImageLoader` module through a
+  local `@objc` protocol with the same `loadImageWithURLRequest:callback:` selector.
 
 Both are the latest published versions (2026-12-05). Remove these hunks when a published
 version uses framework-style imports, after the iOS Release build and simulator E2E suite pass.

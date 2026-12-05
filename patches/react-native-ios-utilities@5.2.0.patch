@@ -1,3 +1,47 @@
+diff --git a/ios/Sources/Deprecated/RNIImage/RNIImageRemoteURLMaker.swift b/ios/Sources/Deprecated/RNIImage/RNIImageRemoteURLMaker.swift
+index a3e77ce55203e0f192ccda452c08ee777fac8060..9663318bd3b05bda47d1aae68d13c99e4f8f1224 100644
+--- a/ios/Sources/Deprecated/RNIImage/RNIImageRemoteURLMaker.swift
++++ b/ios/Sources/Deprecated/RNIImage/RNIImageRemoteURLMaker.swift
+@@ -10,6 +10,18 @@ import React
+ import DGSwiftUtilities
+ 
+ 
++/// React Native 0.88's prebuilt `React` Swift module no longer exposes the
++/// RCTImage protocols, so the `ImageLoader` module is called through this
++/// Objective-C selector-compatible protocol instead.
++@objc public protocol RNIImageLoaderCompat {
++  @objc(loadImageWithURLRequest:callback:)
++  @discardableResult
++  func loadImage(
++    with request: URLRequest,
++    callback: ((Error?, UIImage?) -> Void)?
++  ) -> (() -> Void)?;
++}
++
+ @available(*, deprecated, message: "Use `ImageConfig` instead")
+ public class RNIImageRemoteURLMaker {
+   
+@@ -104,14 +116,17 @@ public class RNIImageRemoteURLMaker {
+   // MARK: - Properties
+   // ------------------
+   
+-  public lazy var imageLoader: RCTImageLoaderWithAttributionProtocol? = {
++  public lazy var imageLoader: RNIImageLoaderCompat? = {
+     guard let bridge = RCTBridge.current(),
+-          let imageLoaderModuleRaw = bridge.module(forName: "ImageLoader")
++          let imageLoaderModuleRaw = bridge.module(forName: "ImageLoader") as? NSObject,
++          imageLoaderModuleRaw.responds(
++            to: NSSelectorFromString("loadImageWithURLRequest:callback:")
++          )
+     else {
+       return nil
+     };
+     
+-    return imageLoaderModuleRaw as? RCTImageLoaderWithAttributionProtocol;
++    return unsafeBitCast(imageLoaderModuleRaw, to: RNIImageLoaderCompat.self);
+   }();
+   
+   public var state: State = .INITIAL;
 diff --git a/ios/Sources/Extensions+Helpers/RCTView+Helpers.swift b/ios/Sources/Extensions+Helpers/RCTView+Helpers.swift
 index 09be306d5aa39337c5114c2ad6ba7513218e0751..a93de4063d1d3097ef51d5c5402d72a8cced94ca 100644
 --- a/ios/Sources/Extensions+Helpers/RCTView+Helpers.swift
