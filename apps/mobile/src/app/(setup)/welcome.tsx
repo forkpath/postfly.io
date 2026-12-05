@@ -42,7 +42,10 @@ const WelcomePage = () => {
   const { t } = useTranslation(['common', 'marketing', 'auth'])
 
   return (
-    <View className="bg-background flex-1 px-6 pt-2 pb-4">
+    <View
+      className="bg-background flex-1 px-6 pt-2 pb-4"
+      onTouchStart={e => console.log('[e2e-debug] welcome touchStart', e.nativeEvent.pageX, e.nativeEvent.pageY)}
+    >
       <SafeAreaView className="bg-background flex-1 gap-12">
         <View className="flex-1 gap-8 pt-2">
           <Slider threshold={ITEM_WIDTH}>
@@ -85,7 +88,16 @@ const WelcomePage = () => {
             testID="welcome-login"
             variant="outline"
             size="lg"
-            onPress={() => router.navigate(pathsConfig.setup.auth.login)}
+            onPressIn={() => console.log('[e2e-debug] welcome-login pressIn')}
+            onPress={() => {
+              console.log('[e2e-debug] welcome-login press')
+              try {
+                router.navigate(pathsConfig.setup.auth.login)
+                console.log('[e2e-debug] navigate returned')
+              } catch (error) {
+                console.log('[e2e-debug] navigate threw', String(error))
+              }
+            }}
           >
             <Text>
               {t('register.alreadyHaveAccount')} {t('login.cta')}
