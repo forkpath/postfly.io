@@ -300,7 +300,7 @@ overrides:
   '@wxt-dev/module-react>@vitejs/plugin-react': 6.1.1
   h3@2.0.1-rc.20>srvx: 0.11.22
   '@tanstack/router-core': 1.171.35
-  zeego>@react-native-menu/menu: 2.0.0
+  zeego>@react-native-menu/menu: 2.4.0
   zod: 4.6.7
   '@babel/plugin-transform-modules-systemjs@>=7.0.0 <7.29.4': 7.29.4
   '@isaacs/brace-expansion@>=5.0.0 <5.0.1': 5.0.1
@@ -364,7 +364,7 @@ overrides:
   ws@>=7.0.0 <7.5.14: 7.5.14
   ws@>=8.0.0 <8.23.0: 8.23.1
 
-packageExtensionsChecksum: sha256-36OBmPos+0962TW7Jhbyr40SF+t72xun9andX8vYMcY=
+packageExtensionsChecksum: sha256-1hALzi+pkH41ZlekcysL5MRiQwkaZfi6IhDNYlHEyfU=
 
 patchedDependencies:
   braces@3.0.3:
@@ -373,8 +373,11 @@ patchedDependencies:
   http-cache-semantics@4.2.0:
     hash: bfcf00566a3fdf00a595f838b4fb57e05aed93d48de2192d046459540f4fb98a
     path: patches/http-cache-semantics@4.2.0.patch
+  react-native-ios-context-menu@3.2.1:
+    hash: f0f8f9a1df5997ba660f25cb84988c5e99a1c12314c0fca9a861449895efd72d
+    path: patches/react-native-ios-context-menu@3.2.1.patch
   react-native-ios-utilities@5.2.0:
-    hash: 89e0dc24d57e1f7da2bef75eb88f0619ffed01cf71f7caec0f999052b3bd15ea
+    hash: 7c2af703386ce83262af003dddb8b5622bf0a7eedbd1d898c430663898e0e6b9
     path: patches/react-native-ios-utilities@5.2.0.patch
 
 importers:
@@ -740,10 +743,10 @@ importers:
         version: 3.3.0(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       react-native-ios-context-menu:
         specifier: catalog:native
-        version: 3.2.1(react-native-ios-utilities@5.2.0(patch_hash=89e0dc24d57e1f7da2bef75eb88f0619ffed01cf71f7caec0f999052b3bd15ea)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+        version: 3.2.1(patch_hash=f0f8f9a1df5997ba660f25cb84988c5e99a1c12314c0fca9a861449895efd72d)(react-native-ios-utilities@5.2.0(patch_hash=7c2af703386ce83262af003dddb8b5622bf0a7eedbd1d898c430663898e0e6b9)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       react-native-ios-utilities:
         specifier: catalog:native
-        version: 5.2.0(patch_hash=89e0dc24d57e1f7da2bef75eb88f0619ffed01cf71f7caec0f999052b3bd15ea)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+        version: 5.2.0(patch_hash=7c2af703386ce83262af003dddb8b5622bf0a7eedbd1d898c430663898e0e6b9)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       react-native-keyboard-controller:
         specifier: catalog:native
         version: 1.22.7(react-native-reanimated@4.7.1(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
@@ -809,7 +812,7 @@ importers:
         version: 8.23.1
       zeego:
         specifier: catalog:native
-        version: 3.0.6(d7907ff062ac2c737e490131dc5529a3)
+        version: 3.0.6(14a2a47c90554f1e2704d14d10f1fb7f)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -1436,10 +1439,10 @@ importers:
         version: 3.3.0(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       react-native-ios-context-menu:
         specifier: catalog:native
-        version: 3.2.1(react-native-ios-utilities@5.2.0(patch_hash=89e0dc24d57e1f7da2bef75eb88f0619ffed01cf71f7caec0f999052b3bd15ea)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+        version: 3.2.1(patch_hash=f0f8f9a1df5997ba660f25cb84988c5e99a1c12314c0fca9a861449895efd72d)(react-native-ios-utilities@5.2.0(patch_hash=7c2af703386ce83262af003dddb8b5622bf0a7eedbd1d898c430663898e0e6b9)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       react-native-ios-utilities:
         specifier: catalog:native
-        version: 5.2.0(patch_hash=89e0dc24d57e1f7da2bef75eb88f0619ffed01cf71f7caec0f999052b3bd15ea)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+        version: 5.2.0(patch_hash=7c2af703386ce83262af003dddb8b5622bf0a7eedbd1d898c430663898e0e6b9)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       react-native-keyboard-controller:
         specifier: catalog:native
         version: 1.22.7(react-native-reanimated@4.7.1(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
@@ -1481,7 +1484,7 @@ importers:
         version: 41.20.2(6474c6b8dad8e34a35bdd68355b2cb49)
       zeego:
         specifier: catalog:native
-        version: 3.0.6(d7907ff062ac2c737e490131dc5529a3)
+        version: 3.0.6(14a2a47c90554f1e2704d14d10f1fb7f)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -3265,14 +3268,8 @@ packages:
     resolution: {integrity: sha512-zP0tnfqrFFRL8INtOaQ6XwEYfdIpIH9vrEo7y0bHQGQa50z4/QWXE5CI4nRUHxqFW4MVWOwXFg1hom1aAZHNkQ==}
     engines: {node: '>=22.13.0'}
 
-  '@expo/config-plugins@57.0.9':
-    resolution: {integrity: sha512-hHgfL1avkCdEvDSw7IwlKwRYYNgcxzbNNMIk6W6lTkJpY0MajinAfeJUS0J+wPCsjUfGbVqOJM+XhPaO5ulUxg==}
-
   '@expo/config-plugins@58.0.14':
     resolution: {integrity: sha512-2R96Wy16bE3tty+LibRcYQf/0EuX1UvlmdlQfcsE1YuGiBzjAAX0pUATzys+J8+V7iSmohRITAWNOrjR/42yFQ==}
-
-  '@expo/config-types@57.0.2':
-    resolution: {integrity: sha512-ewW08OonrcRIsRKIlFvvcmmafE5zemb1ocu3HkNwtVPyRtj2w42pZCAkMIROYpcVBaPnc3mDT9UZDzwXWC3i6g==}
 
   '@expo/config-types@58.0.3':
     resolution: {integrity: sha512-wyfrwkTT/hQHzwyqkXkngKxoOa8L6ovsTP4h/UukS1mTmssee5et6HOPoN5RtawdJPnm5JO28f//C/wXlpka8Q==}
@@ -3317,9 +3314,6 @@ packages:
 
   '@expo/inline-modules@0.2.11':
     resolution: {integrity: sha512-H+ajCjJfEZHGBt8PeeZyk/368DeQ2ASoBNk9v8/sDAYmoFZ+2UB+xPDHQ7uQx+PYm7oBMOXLrG42HramHX7d7Q==}
-
-  '@expo/json-file@11.0.1':
-    resolution: {integrity: sha512-zxHWj4MKKMAL29ZQSY/Fssx4Thluk40JmuGNaeS078wy/NhlFhnVi+rHHunulE3xJAJ0CM73m8VK2+GkF9eRwQ==}
 
   '@expo/json-file@11.2.1':
     resolution: {integrity: sha512-UPhKoFCj8BcwgLB1rKQ1CuR/REITnZLiqxHEHOeH1tPsdXcHGtUDh0P5bLbr7oU0nKVdtJ5rzyKx8jniMQdESQ==}
@@ -3402,19 +3396,8 @@ packages:
   '@expo/plist@0.10.2':
     resolution: {integrity: sha512-kaCDdGLtezkt5s1w7iCaISNJ+RkNac/1yBYYE8XyXLSJu3czGHZKzJGQ8fFOrpEGm6GdlIHFpzVeiF01ZVyHyg==}
 
-  '@expo/plist@0.8.1':
-    resolution: {integrity: sha512-3gTReGIUm0oRaMClsAJYxBnVPCl6fVpsl8HS+DTVxDhW4GyVyxg9E/Znm3BvcHtUJ51RJJI14pC1wvrNilCRHw==}
-
   '@expo/prebuild-config@58.0.21':
     resolution: {integrity: sha512-FFM5R2LbcIww0+eBVpT/Ba3Wh/nOEDOMgGXRJdoQZVUfkZXyPA2pWvhOzWD2Ze6mDZG1aDEEiaeyJZ92d3pRMQ==}
-
-  '@expo/require-utils@57.0.5':
-    resolution: {integrity: sha512-kTAXj9lDFEIPMsbAOGCGbjBbMF0oi7CqkYM79KOX0DDD9wSwXmlKL1z2h8OwsrBf7mbOo2DjlRvZu4BEjrIxGw==}
-    peerDependencies:
-      typescript: ^5.0.0 || ^5.0.0-0 || ^6.0.0 || ^7.0.0
-    peerDependenciesMeta:
-      typescript:
-        optional: true
 
   '@expo/require-utils@58.0.6':
     resolution: {integrity: sha512-k9Ce7indjY3+nRBNT6wKw7NghN7pP6WhFnYNjuDiAypwjtVgaZHpD9fo0/g3/emDUpM6ebl8Ekz/teyUGfD9og==}
@@ -3448,9 +3431,6 @@ packages:
 
   '@expo/schema-utils@58.0.3':
     resolution: {integrity: sha512-DwoMEpT3H+r1lU+YUEP10UcUW7sDKmfvgE7oA+zQeuGyi0XxDSDgRZUUZ5nOGp+lymmTicoIUKkoN7rByuI04g==}
-
-  '@expo/sdk-runtime-versions@1.0.0':
-    resolution: {integrity: sha512-Doz2bfiPndXYFPMRwPyGa1k5QaKDVpY806UJj570epIiMzWaYyCtobasyfC++qfIXVb5Ocy7r3tP9d62hAQ7IQ==}
 
   '@expo/sdk-runtime-versions@1.0.1':
     resolution: {integrity: sha512-kvisefkhxu8Fm/4M8G6DEqUaigrXfrSOm2lFw7hsk/nq0zchcp6B4wSk8rlheHY8FRi5iHxKtoVMGY/3M6h04A==}
@@ -6684,8 +6664,8 @@ packages:
       react: '>=16'
       react-native: '>=0.57'
 
-  '@react-native-menu/menu@2.0.0':
-    resolution: {integrity: sha512-hb8Mirw6aKPGONhgo52IiNpwHtISVrgCT3rMdFX1qS7eOFNzOcQh8d2UDnaH5zVpxN+QuvWtaaiRMGFpIjzdtA==}
+  '@react-native-menu/menu@2.4.0':
+    resolution: {integrity: sha512-dSNzcF13muvfxt4MDJQ2o60mDKjzzSZnHj1UGzLq8k+Iu+ZlLdx1sYTyhsEp0yE+i+qv+qucyEL9Oau+CzbEhA==}
     peerDependencies:
       react: '*'
       react-native: '*'
@@ -13005,10 +12985,6 @@ packages:
   get-tsconfig@4.14.3:
     resolution: {integrity: sha512-++QEw4DIY7WGoukz+/+A/8dGYPT9l9yIadnmSgZ8Rjr3YVSVDipQSO9CdnJo9ePqFqUUqh+wk9uIaoiAwsiPkA==}
 
-  getenv@2.0.0:
-    resolution: {integrity: sha512-VilgtJj/ALgGY77fiLam5iD336eSWi96Q15JSAG1zi8NRBysm3LXKdGnHb4m5cuyxvOLQQKWpBZAT6ni4FI2iQ==}
-    engines: {node: '>=6'}
-
   giget@3.3.1:
     resolution: {integrity: sha512-r+mvuDjrjMpsdw46Kmeydb8bdHm7wOKw8wNBtTndkjbPjgAp5oUJUxRE76wZFknxIPokfWvep2qSXK37aXE6zg==}
     hasBin: true
@@ -13040,10 +13016,6 @@ packages:
     resolution: {integrity: sha512-DfXN8DfhJ7NH3Oe7cFmu3NCu1wKbkReJ8TorzSAFbSKrlNaQSKfIzqYqVY8zlbs2NLBbWpRiU52GX2PbaBVNkg==}
     deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
     hasBin: true
-
-  glob@13.0.0:
-    resolution: {integrity: sha512-tvZgpqk6fz4BaNZ66ZsRaZnbHvP/jG3uKJvAZOwEVUL4RTA5nJeeLYfyN9/VA8NX/V3IBG+hkeuGpKjvELkVhA==}
-    engines: {node: 20 || >=22}
 
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
@@ -18957,11 +18929,6 @@ packages:
     resolution: {integrity: sha512-pMZTvIkT1d+TFGvDOqodOclx0QWkkgi6Tdoa8gC8ffGAAqz9pzPTZWAybbsHHoED/ztMtkv/VoYTYyShUn81hA==}
     engines: {node: '>= 0.4.0'}
 
-  uuid@7.0.3:
-    resolution: {integrity: sha512-DPSke0pXhTZgoF/d+WSt2QaKMCFSfx7QegxEWT+JOuHF5aWrKEn0G+ztjuJg/gG8/ItK+rbPCD/yNv8yyih6Cg==}
-    deprecated: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
-    hasBin: true
-
   uuid@8.3.2:
     resolution: {integrity: sha512-+NYs2QeMWy+GWFOEm9xnn6HCDp0l7QBD7ml8zLUmJ+93Q5NF0NocErnwkTkXVFNiX3/fpC6afS8Dhb/gz7R7eg==}
     deprecated: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
@@ -19453,10 +19420,6 @@ packages:
       web-ext:
         optional: true
 
-  xcode@3.0.1:
-    resolution: {integrity: sha512-kCz5k7J7XbJtjABOvkc5lJmkiDh8VhjVCGNiqdKCscmVpdVUpEAyXv1xmCLkQJ5dsHqx3IPO4XW+NTDhU/fatA==}
-    engines: {node: '>=10.0.0'}
-
   xcode@4.0.0:
     resolution: {integrity: sha512-dDaoWzc9EP2fp9FS9PVZUkyvFxY4y1TOV9pcKaKLk++Ei/qb97XDFEVP7GnW7Osii/TzVABJ0jq2F+9/lq0TVA==}
     engines: {node: '>=14.17.0'}
@@ -19581,7 +19544,7 @@ packages:
   zeego@3.0.6:
     resolution: {integrity: sha512-vg0GCMPYg6or/J91bwRnUpIYwz7QnhkyeKOdd3FjvICg+Gzq2D5QhD8k5RUSv1B+048LpNmNYdLm8qJVIbBONw==}
     peerDependencies:
-      '@react-native-menu/menu': 2.0.0
+      '@react-native-menu/menu': 2.4.0
       react: '*'
       react-native: '*'
       react-native-ios-context-menu: 3.1.0
@@ -22064,25 +22027,6 @@ snapshots:
     dependencies:
       node-forge: 1.4.4
 
-  '@expo/config-plugins@57.0.9(typescript@6.0.3)':
-    dependencies:
-      '@expo/config-types': 57.0.2
-      '@expo/json-file': 11.0.1
-      '@expo/plist': 0.8.1
-      '@expo/require-utils': 57.0.5(typescript@6.0.3)
-      '@expo/sdk-runtime-versions': 1.0.0
-      chalk: 4.1.2
-      debug: 4.4.3(supports-color@7.2.0)
-      getenv: 2.0.0
-      glob: 13.0.0
-      semver: 7.8.5
-      slugify: 1.6.6
-      xcode: 3.0.1
-      xml2js: 0.6.0
-    transitivePeerDependencies:
-      - supports-color
-      - typescript
-
   '@expo/config-plugins@58.0.14(typescript@6.0.3)':
     dependencies:
       '@expo/config-types': 58.0.3
@@ -22100,8 +22044,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
       - typescript
-
-  '@expo/config-types@57.0.2': {}
 
   '@expo/config-types@58.0.3': {}
 
@@ -22179,11 +22121,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
       - typescript
-
-  '@expo/json-file@11.0.1':
-    dependencies:
-      '@babel/code-frame': 7.29.7
-      json5: 2.2.3
 
   '@expo/json-file@11.2.1':
     dependencies:
@@ -22325,12 +22262,6 @@ snapshots:
       '@xmldom/xmldom': 0.8.15
       xmlbuilder: 15.1.1
 
-  '@expo/plist@0.8.1':
-    dependencies:
-      '@xmldom/xmldom': 0.8.15
-      base64-js: 1.5.1
-      xmlbuilder: 15.1.1
-
   '@expo/prebuild-config@58.0.21(typescript@6.0.3)':
     dependencies:
       '@expo/config': 58.0.13(typescript@6.0.3)
@@ -22346,16 +22277,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
       - typescript
-
-  '@expo/require-utils@57.0.5(typescript@6.0.3)':
-    dependencies:
-      '@babel/code-frame': 7.29.7
-      '@babel/core': 7.29.7
-      '@babel/plugin-transform-modules-commonjs': 7.29.7(@babel/core@7.29.7)
-    optionalDependencies:
-      typescript: 6.0.3
-    transitivePeerDependencies:
-      - supports-color
 
   '@expo/require-utils@58.0.6(typescript@6.0.3)':
     dependencies:
@@ -22383,8 +22304,6 @@ snapshots:
       - supports-color
 
   '@expo/schema-utils@58.0.3': {}
-
-  '@expo/sdk-runtime-versions@1.0.0': {}
 
   '@expo/sdk-runtime-versions@1.0.1': {}
 
@@ -26423,7 +26342,7 @@ snapshots:
 
   '@react-native-google-signin/google-signin@16.0.0(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)':
     dependencies:
-      '@expo/config-plugins': 57.0.9(typescript@6.0.3)
+      '@expo/config-plugins': 58.0.14(typescript@6.0.3)
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0)
     optionalDependencies:
@@ -26438,7 +26357,7 @@ snapshots:
       react-native: 0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0)
     optional: true
 
-  '@react-native-menu/menu@2.0.0(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)':
+  '@react-native-menu/menu@2.4.0(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)':
     dependencies:
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0)
@@ -34018,8 +33937,6 @@ snapshots:
     dependencies:
       resolve-pkg-maps: 1.0.0
 
-  getenv@2.0.0: {}
-
   giget@3.3.1: {}
 
   git-raw-commits@4.0.0:
@@ -34051,12 +33968,6 @@ snapshots:
       minipass: 7.1.3
       package-json-from-dist: 1.0.1
       path-scurry: 1.11.1
-
-  glob@13.0.0:
-    dependencies:
-      minimatch: 10.2.3
-      minipass: 7.1.3
-      path-scurry: 2.0.2
 
   glob@13.0.7:
     dependencies:
@@ -38699,14 +38610,14 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0)
 
-  react-native-ios-context-menu@3.2.1(react-native-ios-utilities@5.2.0(patch_hash=89e0dc24d57e1f7da2bef75eb88f0619ffed01cf71f7caec0f999052b3bd15ea)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0):
+  react-native-ios-context-menu@3.2.1(patch_hash=f0f8f9a1df5997ba660f25cb84988c5e99a1c12314c0fca9a861449895efd72d)(react-native-ios-utilities@5.2.0(patch_hash=7c2af703386ce83262af003dddb8b5622bf0a7eedbd1d898c430663898e0e6b9)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0):
     dependencies:
       '@dominicstop/ts-event-emitter': 1.1.0
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0)
-      react-native-ios-utilities: 5.2.0(patch_hash=89e0dc24d57e1f7da2bef75eb88f0619ffed01cf71f7caec0f999052b3bd15ea)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+      react-native-ios-utilities: 5.2.0(patch_hash=7c2af703386ce83262af003dddb8b5622bf0a7eedbd1d898c430663898e0e6b9)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
 
-  react-native-ios-utilities@5.2.0(patch_hash=89e0dc24d57e1f7da2bef75eb88f0619ffed01cf71f7caec0f999052b3bd15ea)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0):
+  react-native-ios-utilities@5.2.0(patch_hash=7c2af703386ce83262af003dddb8b5622bf0a7eedbd1d898c430663898e0e6b9)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0):
     dependencies:
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0)
@@ -40951,8 +40862,6 @@ snapshots:
 
   utils-merge@1.0.1: {}
 
-  uuid@7.0.3: {}
-
   uuid@8.3.2: {}
 
   v8-to-istanbul@9.3.0:
@@ -41710,11 +41619,6 @@ snapshots:
       - unloader
       - webpack
 
-  xcode@3.0.1:
-    dependencies:
-      simple-plist: 1.3.1
-      uuid: 7.0.3
-
   xcode@4.0.0:
     dependencies:
       simple-plist: 1.3.1
@@ -41831,15 +41735,15 @@ snapshots:
 
   yoctocolors@2.2.0: {}
 
-  zeego@3.0.6(d7907ff062ac2c737e490131dc5529a3):
+  zeego@3.0.6(14a2a47c90554f1e2704d14d10f1fb7f):
     dependencies:
       '@radix-ui/react-context-menu': 2.2.16(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@radix-ui/react-dropdown-menu': 2.1.16(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@react-native-menu/menu': 2.0.0(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+      '@react-native-menu/menu': 2.4.0(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0)
-      react-native-ios-context-menu: 3.2.1(react-native-ios-utilities@5.2.0(patch_hash=89e0dc24d57e1f7da2bef75eb88f0619ffed01cf71f7caec0f999052b3bd15ea)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
-      react-native-ios-utilities: 5.2.0(patch_hash=89e0dc24d57e1f7da2bef75eb88f0619ffed01cf71f7caec0f999052b3bd15ea)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+      react-native-ios-context-menu: 3.2.1(patch_hash=f0f8f9a1df5997ba660f25cb84988c5e99a1c12314c0fca9a861449895efd72d)(react-native-ios-utilities@5.2.0(patch_hash=7c2af703386ce83262af003dddb8b5622bf0a7eedbd1d898c430663898e0e6b9)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+      react-native-ios-utilities: 5.2.0(patch_hash=7c2af703386ce83262af003dddb8b5622bf0a7eedbd1d898c430663898e0e6b9)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       sf-symbols-typescript: 2.2.0
     transitivePeerDependencies:
       - '@types/react'

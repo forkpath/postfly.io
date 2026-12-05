@@ -152,8 +152,9 @@ overrides:
   # @tanstack/react-start pins one router-core; peers (devtools, SSR query) must share it.
   # Update together with @tanstack/react-start, react-router and router-plugin.
   '@tanstack/router-core': 1.171.35
-  # Zeego 3.0.6 still pins 1.2.2, which does not compile with React Native 0.86 or later.
-  'zeego>@react-native-menu/menu': 2.0.0
+  # Zeego 3.0.6 still pins 1.2.2, which does not compile with React Native 0.86 or later. 2.0.0 imports
+  # "RCTBridge.h", which the RN 0.88 prebuilt core no longer resolves; 2.4.0 imports <React/RCTBridge.h>.
+  'zeego>@react-native-menu/menu': 2.4.0
   # One zod runtime for every library. Must satisfy each dependent's range (Better Auth 1.7 and
   # TanStack Router need >=4.5.4); scripts/ci/dependency-overrides.test.mjs checks this.
   zod: 4.6.7
@@ -229,11 +230,12 @@ overrides:
 packageExtensions:
   '@react-native-google-signin/google-signin@16.0.0':
     dependencies:
-      '@expo/config-plugins': 57.0.9
+      '@expo/config-plugins': 58.0.14
   zeego@3.0.6:
     peerDependencies:
-      '@react-native-menu/menu': 2.0.0
+      '@react-native-menu/menu': 2.4.0
 patchedDependencies:
   braces@3.0.3: patches/braces@3.0.3.patch
   http-cache-semantics@4.2.0: patches/http-cache-semantics@4.2.0.patch
+  react-native-ios-context-menu@3.2.1: patches/react-native-ios-context-menu@3.2.1.patch
   react-native-ios-utilities@5.2.0: patches/react-native-ios-utilities@5.2.0.patch

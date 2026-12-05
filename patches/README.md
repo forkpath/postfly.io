@@ -1,5 +1,20 @@
 # Dependency patches
 
+## React Native 0.88 header imports
+
+React Native 0.88 ships a prebuilt `React.xcframework` whose headers resolve only as
+`<React/...>` (there is no header map or VFS overlay for quoted imports). Expo SDK 58
+uses that prebuilt core, so quoted imports such as `#import "RCTBridge.h"` fail with
+`'RCTBridge.h' file not found`.
+
+- `react-native-ios-context-menu@3.2.1.patch` rewrites its two `#import "RCTBridge.h"`
+  lines to `<React/RCTBridge.h>`.
+- `react-native-ios-utilities@5.2.0.patch` (below) also rewrites `RCTBridge.h`,
+  `RCTAppDelegate.h` and `RCTFollyConvert.h` to their `<React/...>` form.
+
+Both are the latest published versions (2026-12-05). Remove these hunks when a published
+version uses framework-style imports, after the iOS Release build and simulator E2E suite pass.
+
 ## react-native-ios-utilities 5.2.0
 
 The iOS Release build with Expo 57 / React Native 0.86 fails to link
