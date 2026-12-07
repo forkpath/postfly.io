@@ -4,19 +4,14 @@ import { Container, Font, Head, Html, Section, Tailwind } from '@react-email/com
 import { formatHex, oklch } from 'culori'
 import { default as mapValues } from 'lodash/mapValues'
 
-import { ThemeMode, themes } from '@libs/ui-core'
+import { theme, ThemeMode } from '@libs/ui-core'
 
 import { Footer } from './footer'
 import { Header } from './header'
 
-const variables = themes['moss'][ThemeMode.LIGHT]
-const colors = mapValues(variables, value => {
-  if (!value) {
-    return undefined
-  }
-
-  const [l, c, h, alpha] = value
-  return formatHex(
+const variables = theme[ThemeMode.LIGHT]
+const colors = mapValues(variables, ([l, c, h, alpha]) =>
+  formatHex(
     oklch({
       mode: 'oklch',
       l,
@@ -25,7 +20,7 @@ const colors = mapValues(variables, value => {
       alpha
     })
   )
-})
+)
 
 export const Layout = ({
   children,

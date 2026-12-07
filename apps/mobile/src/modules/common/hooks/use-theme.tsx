@@ -1,4 +1,4 @@
-import type { ColorVariable, ThemeConfig } from '@libs/ui-core'
+import type { ThemeConfig } from '@libs/ui-core'
 
 import { useCallback, useEffect, useMemo } from 'react'
 
@@ -10,7 +10,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 
 import { logger } from '@libs/common'
 import { captureException } from '@libs/monitoring-native'
-import { ThemeMode, themes } from '@libs/ui-core'
+import { ThemeMode } from '@libs/ui-core'
 
 import { appConfig } from '~/config/app'
 
@@ -48,25 +48,11 @@ export const useTheme = () => {
 
     try {
       Uniwind.setTheme(config.mode)
-
-      const colors = themes[config.color][resolvedTheme]
-      Uniwind.updateCSSVariables(
-        resolvedTheme,
-        Object.entries(colors).reduce(
-          (acc, [key, value]: [string, ColorVariable]) => {
-            const [l, c, h, a] = value
-            acc[`--${key}`] =
-              a !== undefined ? `oklch(${l} ${c} ${h} / ${Number((a * 100).toFixed(2))}%)` : `oklch(${l} ${c} ${h})`
-            return acc
-          },
-          {} as Record<string, string>
-        )
-      )
     } catch (error) {
       logger.error(error)
       captureException(error)
     }
-  }, [resolvedTheme, config])
+  }, [config])
 
   useEffect(() => {
     updateTheme()

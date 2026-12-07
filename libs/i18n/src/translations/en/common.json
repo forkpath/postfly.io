@@ -168,24 +168,6 @@
       "label": "Customize theme",
       "description": "Pick a style and color for your app."
     },
-    "color": {
-      "label": "Color",
-      "moss": "Moss",
-      "jade": "Jade",
-      "sage": "Sage",
-      "brass": "Brass",
-      "bronze": "Bronze",
-      "taupe": "Taupe",
-      "orange": "Orange",
-      "rose": "Rose",
-      "red": "Red",
-      "yellow": "Yellow",
-      "gray": "Gray",
-      "stone": "Stone",
-      "green": "Green",
-      "blue": "Blue",
-      "violet": "Violet"
-    },
     "mode": {
       "label": "Mode",
       "system": "System",

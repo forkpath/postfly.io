@@ -4,24 +4,6 @@ export const ThemeMode = {
   DARK: 'dark'
 } as const
 
-export const ThemeColor = {
-  MOSS: 'moss',
-  JADE: 'jade',
-  SAGE: 'sage',
-  BRASS: 'brass',
-  BRONZE: 'bronze',
-  TAUPE: 'taupe',
-  ORANGE: 'orange',
-  ROSE: 'rose',
-  RED: 'red',
-  YELLOW: 'yellow',
-  GRAY: 'gray',
-  STONE: 'stone',
-  GREEN: 'green',
-  BLUE: 'blue',
-  VIOLET: 'violet'
-} as const
-
 export const DEFAULT_BREAKPOINTS = {
   sm: 640,
   md: 768,
@@ -30,7 +12,6 @@ export const DEFAULT_BREAKPOINTS = {
   '2xl': 1536
 } as const
 
-export type ThemeColor = (typeof ThemeColor)[keyof typeof ThemeColor]
 export type ThemeMode = (typeof ThemeMode)[keyof typeof ThemeMode]
 
 // OKLCH color variable (with optional opacity)
@@ -38,7 +19,6 @@ export type ColorVariable = readonly [number, number, number] | readonly [number
 
 export interface ThemeConfig {
   mode: ThemeMode
-  color: ThemeColor
 }
 
 export interface ThemeColorsVariables {
@@ -76,10 +56,16 @@ export interface ThemeColorsVariables {
   'sidebar-accent-foreground': ColorVariable
   'sidebar-border': ColorVariable
   'sidebar-ring': ColorVariable
-  /** Liquid glass wallpaper tints (optional; themes without them inherit the default theme's values). */
-  'wall-1'?: ColorVariable
-  'wall-2'?: ColorVariable
-  'wall-3'?: ColorVariable
+  /** Wallpaper tints behind the glass (page background only). */
+  'wall-1': ColorVariable
+  'wall-2': ColorVariable
+  'wall-3': ColorVariable
+  /** Liquid glass materials. */
+  glass: ColorVariable
+  'glass-strong': ColorVariable
+  'glass-thin': ColorVariable
+  'glass-border': ColorVariable
+  'glass-highlight': ColorVariable
 }
 
 export interface ThemeColors {

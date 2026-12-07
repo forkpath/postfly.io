@@ -1,6 +1,6 @@
 import type { Root } from 'react-dom/client'
 
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 
 import { createRoot } from 'react-dom/client'
 
@@ -30,13 +30,18 @@ export const Layout = ({ children, className, loadingFallback, errorFallback }: 
     theme.mode === ThemeMode.DARK ||
     (theme.mode === ThemeMode.SYSTEM && window.matchMedia('(prefers-color-scheme: dark)').matches)
 
+  // Theme variables are scoped to <html class="light|dark"> (see libs/ui-core/src/styles/themes/variables.css).
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark)
+    document.documentElement.classList.toggle('light', !isDark)
+  }, [isDark])
+
   return (
     <Providers>
-      <div className={cn({ dark: isDark })}>
+      <div>
         <div
           id="main"
-          className="bg-background text-foreground flex min-h-screen w-full min-w-92 flex-col font-sans text-base"
-          data-theme={theme.color}
+          className="wallpaper text-foreground flex min-h-screen w-full min-w-92 flex-col font-sans text-base"
         >
           <ErrorBoundary fallback={errorFallback}>
             <Suspense fallback={loadingFallback}>

@@ -3,7 +3,7 @@ import * as z from 'zod'
 
 import { NodeEnv } from '@libs/common'
 import { preset as i18n } from '@libs/i18n'
-import { ThemeColor, ThemeMode } from '@libs/ui-core'
+import { ThemeMode } from '@libs/ui-core'
 
 const castStringToBool = z.preprocess(val => {
   if (typeof val === 'string') {
@@ -39,8 +39,7 @@ export default defineEnv({
 
     VITE_URL: z.url(),
     VITE_DEFAULT_LOCALE: z.string().optional().default('en'),
-    VITE_THEME_MODE: z.enum(ThemeMode).optional().default(ThemeMode.SYSTEM),
-    VITE_THEME_COLOR: z.enum(ThemeColor).optional().default(ThemeColor.MOSS)
+    VITE_THEME_MODE: z.enum(ThemeMode).optional().default(ThemeMode.SYSTEM)
   },
   /**
    * Destructure all variables from `process.env` to make sure they aren't tree-shaken away.
@@ -50,7 +49,6 @@ export default defineEnv({
     VITE_URL: process.env.VITE_URL,
     VITE_DEFAULT_LOCALE: process.env.VITE_DEFAULT_LOCALE,
     VITE_THEME_MODE: process.env.VITE_THEME_MODE,
-    VITE_THEME_COLOR: process.env.VITE_THEME_COLOR,
 
     VITE_AUTH_PASSWORD: process.env.VITE_AUTH_PASSWORD,
     VITE_AUTH_MAGIC_LINK: process.env.VITE_AUTH_MAGIC_LINK,

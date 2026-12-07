@@ -10,7 +10,6 @@
         "EXPO_PUBLIC_SITE_URL": "http://localhost:3000",
         "EXPO_PUBLIC_DEFAULT_LOCALE": "zh",
         "EXPO_PUBLIC_THEME_MODE": "system",
-        "EXPO_PUBLIC_THEME_COLOR": "moss",
         "EXPO_PUBLIC_AUTH_PASSWORD": "true",
         "EXPO_PUBLIC_AUTH_MAGIC_LINK": "false",
         "EXPO_PUBLIC_AUTH_EMAIL_OTP": "false",
