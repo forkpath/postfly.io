@@ -104,9 +104,6 @@
         "env": "VITE_STRIPE_PUBLISHABLE_KEY"
       },
       {
-        "env": "VITE_THEME_COLOR"
-      },
-      {
         "env": "VITE_THEME_MODE"
       },
       {
@@ -194,9 +191,6 @@
       },
       {
         "env": "EXPO_PUBLIC_SITE_URL"
-      },
-      {
-        "env": "EXPO_PUBLIC_THEME_COLOR"
       },
       {
         "env": "EXPO_PUBLIC_THEME_MODE"

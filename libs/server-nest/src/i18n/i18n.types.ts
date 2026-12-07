@@ -828,24 +828,6 @@ export type I18nTranslations = {
                 "label": string;
                 "description": string;
             };
-            "color": {
-                "label": string;
-                "moss": string;
-                "jade": string;
-                "sage": string;
-                "brass": string;
-                "bronze": string;
-                "taupe": string;
-                "orange": string;
-                "rose": string;
-                "red": string;
-                "yellow": string;
-                "gray": string;
-                "stone": string;
-                "green": string;
-                "blue": string;
-                "violet": string;
-            };
             "mode": {
                 "label": string;
                 "system": string;

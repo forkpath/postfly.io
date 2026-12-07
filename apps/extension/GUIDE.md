@@ -59,7 +59,6 @@ VITE_DEFAULT_LOCALE=en                     # 默认语言（en | zh）
 
 # 主题
 VITE_THEME_MODE=system                     # 主题模式（light | dark | system）
-VITE_THEME_COLOR=orange                    # 主题色
 
 # Analytics（可选）
 VITE_POSTHOG_KEY=                          # PostHog 项目 API Key

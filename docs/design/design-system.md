@@ -5,24 +5,18 @@
 ## 设计原则
 
 - **内容在最底层，界面是漂浮的玻璃。** 页面底色是带主题色晕染的「墙纸」，侧栏、卡片、弹窗都是半透明磨砂玻璃叠在上面。
-- **稳重、有秩序，但留有可能。** 主题色取自大地与矿物（苔原绿为默认），避开高饱和的橙、青、红、蓝、紫。
+- **稳重、有秩序，但留有可能。** 品牌色是取自大地的苔原绿，避开高饱和的橙、青、红、蓝、紫。
 - **明暗同构。** 亮色（晨光）与暗色（夜空）共用一套材质、圆角和层级，只有透明度与投影强度不同。
 - **控件胶囊化，圆角同心递减。** 外层越大、内层越小，嵌套时视觉上同心。
 
 ## 颜色
 
-主题色在 `libs/ui-core/src/styles/themes/colors/*.ts` 中以 OKLCH 定义，构建脚本生成 `variables.css`。
+只有一套配色，不支持切换主题色。全部颜色在 `libs/ui-core/src/styles/themes/theme.ts` 中以 OKLCH 定义，构建脚本生成 `variables.css`。
 
-| 主题色         | key      | 亮色 primary | 暗色 primary |
-| -------------- | -------- | ------------ | ------------ |
-| 苔原绿（默认） | `moss`   | `#56673A`    | `#B4C38C`    |
-| 墨玉绿         | `jade`   | `#2F5245`    | `#9CC2B0`    |
-| 鼠尾草         | `sage`   | `#5D7264`    | `#B2C6B7`    |
-| 黄铜           | `brass`  | `#86661C`    | `#D8BA6E`    |
-| 古铜           | `bronze` | `#7A5A3F`    | `#CFAE8C`    |
-| 灰褐           | `taupe`  | `#675C55`    | `#C6BBB1`    |
-
-旧主题色（orange、blue 等）仍保留，便于用户在设置里切换，但不再是默认值。
+| token                | 亮色      | 暗色      | 用途                                     |
+| -------------------- | --------- | --------- | ---------------------------------------- |
+| `primary`            | `#56673A` | `#B4C38C` | 苔原绿。主按钮、选中、开关、进度、焦点环 |
+| `primary-foreground` | `#FFFFFF` | `#1A2010` | primary 填充上的文字                     |
 
 中性色是暖灰：
 
@@ -32,7 +26,7 @@
 | `foreground` | `#1A1C18`                      | `#F3F2EC`          |
 | `card`       | 白 50% 玻璃                    | 白 6% 玻璃         |
 | `popover`    | 白 74% 玻璃                    | 深灰 72% 玻璃      |
-| `wall-1..3`  | 主题色派生的三块色晕，用于墙纸 | 同左，更暗         |
+| `wall-1..3`  | 苔原绿派生的三块色晕，用于墙纸 | 同左，更暗         |
 
 所有组件只用语义 token（`bg-primary`、`text-muted-foreground`、`border-border` …），不要写死色值。
 
@@ -48,14 +42,14 @@
 | 细玻璃 glass-thin | 列表项、内层、次级按钮        | `glass-thin`             | `<GlassView material="thin">`   |
 | 媒体上的玻璃      | 叠在图片/视频上的标签、播放条 | `glass-on-media`         | `<GlassView>` + 深色底          |
 
-- 磨砂：`blur(30px) saturate(180%)`，细玻璃 `blur(18px)`。
+- 磨砂：`blur-glass` 30px、`glass-saturate` 180%，细玻璃 `blur-glass-sm` 18px。
 - 描边：1px 白色半透明描边 `--glass-border`，顶部 1px 内高光 `--glass-highlight`。
 - 投影：`shadow-glass`（面板）、`shadow-glass-float`（浮层），主按钮额外有 `shadow-primary-glow`（仅 Web）。
 - React Native 没有 `backdrop-filter`，用 `expo-blur` 的 `BlurView` 做磨砂，`GlassView` 已封装（`@libs/ui-native`）。iOS 26 之后可以换成系统原生玻璃。
 
 ## 圆角
 
-`--radius` 为 20px（1.25rem），Tailwind 圆角映射：
+圆角直接定义为 `--radius-*`，Tailwind 圆角映射：
 
 | 类名           | 值   | 用途                               |
 | -------------- | ---- | ---------------------------------- |
@@ -70,7 +64,7 @@
 - 无衬线：Inter + 思源黑体（Noto Sans SC），回退到 PingFang SC / Microsoft YaHei / 系统字体。
   - Web / Desktop / 插件：`@fontsource-variable/inter` 自托管，中文走系统字体。
   - 移动端：`@expo-google-fonts/inter`，中文走系统字体。
-- 等宽：Geist Mono（时间码、数值）。
+- 等宽：Geist Mono（时间码、数值），Web 端用 `@fontsource-variable/geist-mono` 自托管。
 - 标题字距 `tracking-tight`（约 -2.5%），正文 14–15px，行高 1.6–1.75。
 
 ## 组件约定
@@ -83,8 +77,18 @@
 - **Switch**：主题色轨道 + 白色圆钮。
 - **Badge**：新增 `glass`、`media` 变体；`success` 改为浅底深字。
 
-## 修改主题
+## 与 Claude 设计系统一一对应
 
-1. 编辑 `libs/ui-core/src/styles/themes/colors/*.ts`（玻璃中性色在 `colors/glass.ts`）。
-2. 运行 `npx tsx libs/ui-core/src/styles/themes/build.ts` 重新生成 `variables.css`。
-3. `themes.ts` 中第一项是 `:root` 默认主题。各端默认值：`VITE_THEME_COLOR`（Web / Desktop / 插件）、`EXPO_PUBLIC_THEME_COLOR`（移动端），默认 `moss`。
+设计系统「Postfly 设计系统 · 液态玻璃 + 苔原绿」（Claude Design System）中的 token 名就是仓库里的 CSS 变量名和 Tailwind 工具类名，规则见 `libs/ui-core/src/README.md`：
+
+- 颜色 `X` → `--X` → `bg-X` / `text-X` / `border-X`
+- 圆角 `radius-*` → `rounded-*`；间距 `spacing-*` → `p-*` / `gap-*`
+- 字号 `display`、`title-1..3`、`body`、`body-sm`、`caption`、`label`、`timecode` → `text-*`
+- 投影 `shadow-glass`、`shadow-glass-float`、`shadow-primary-glow` → `shadow-*`
+- 磨砂 `blur-glass`、`blur-glass-sm` → `backdrop-blur-*`；`glass-saturate` 由 `glass*` 工具类使用
+
+## 修改 token
+
+1. 先在 Claude 设计系统里改，再同步到仓库，保持两边一致。
+2. 颜色改 `libs/ui-core/src/styles/themes/theme.ts`，运行 `npx tsx libs/ui-core/src/styles/themes/build.ts` 重新生成 `variables.css`。
+3. 圆角、间距、字体、字号改 `libs/ui-core/src/styles/globals.css`；投影和磨砂改 `libs/ui-core/src/styles/themes/glass.css`。

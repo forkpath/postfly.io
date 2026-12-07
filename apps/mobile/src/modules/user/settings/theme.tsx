@@ -26,7 +26,7 @@ import { SettingsTile } from '~/modules/common/settings-tile'
 
 export const ThemeSettings = () => {
   const { t } = useTranslation('common')
-  const { config, setConfig, resolvedTheme } = useTheme()
+  const { config, setConfig } = useTheme()
 
   const onChange = (config: ThemeConfig) => {
     setConfig(config)
@@ -59,7 +59,7 @@ export const ThemeSettings = () => {
             </Button>
           </View>
 
-          <ThemeCustomizer config={config} onChange={onChange} resolvedTheme={resolvedTheme} />
+          <ThemeCustomizer config={config} onChange={onChange} />
 
           <BottomSheetCloseTrigger asChild>
             <Button>
