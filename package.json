@@ -11,6 +11,7 @@
     "clean:dry-run": "node scripts/clean.mjs --dry-run",
     "db:init": "dotenv -e .env -- nx run pg-dao:init",
     "db:seed": "dotenv -e .env -- nx run pg-dao:seed",
+    "brand:icons": "node scripts/brand/generate-icons.mjs",
     "db:studio": "nx run pg-dao:studio",
     "db:format": "nx run pg-dao:format",
     "db:validate": "nx run pg-dao:validate",
