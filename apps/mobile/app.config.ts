@@ -3,12 +3,14 @@ import type { ConfigContext, ExpoConfig } from 'expo/config'
 // A separate installed app keeps device tests away from real accounts and OTA.
 const isE2E = process.env.POSTFLY_MOBILE_E2E === 'true'
 
+// 品牌色：晨光 background #EEEDE8，夜空 background #0A0B0A（docs/brand/README.md）
 const SPLASH = {
   imageWidth: 150,
   image: './public/images/splash/splash.png',
+  backgroundColor: '#EEEDE8',
   dark: {
-    image: './public/images/splash/splash.png',
-    backgroundColor: '#0D121C'
+    image: './public/images/splash/splash-dark.png',
+    backgroundColor: '#0A0B0A'
   }
 } as const
 
@@ -41,7 +43,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     adaptiveIcon: {
       monochromeImage: './public/images/icon/android/monochrome.png',
       foregroundImage: './public/images/icon/android/adaptive.png',
-      backgroundColor: '#0D121C'
+      backgroundColor: '#E4E9D5'
     }
   },
   extra: {
