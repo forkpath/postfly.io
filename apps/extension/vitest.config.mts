@@ -34,8 +34,7 @@ export default defineConfig({
       VITE_URL: 'http://127.0.0.1:4178',
       VITE_API_BASE_URL: 'http://127.0.0.1:4178/api/v1',
       VITE_DEFAULT_LOCALE: 'en',
-      VITE_THEME_MODE: 'system',
-      VITE_THEME_COLOR: 'orange'
+      VITE_THEME_MODE: 'system'
     },
     reporters: ['default', 'junit'],
     outputFile: { junit: '../../dist/test-results/extension/unit/junit.xml' },

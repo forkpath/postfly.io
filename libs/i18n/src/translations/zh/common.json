@@ -168,18 +168,6 @@
       "label": "自定义主题",
       "description": "为你的应用选择样式和颜色。"
     },
-    "color": {
-      "label": "颜色",
-      "orange": "橙色",
-      "rose": "玫瑰",
-      "red": "红色",
-      "yellow": "黄色",
-      "gray": "灰色",
-      "stone": "石色",
-      "green": "绿色",
-      "blue": "蓝色",
-      "violet": "紫色"
-    },
     "mode": {
       "label": "模式",
       "system": "跟随系统",

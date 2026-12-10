@@ -1,89 +1,58 @@
 # ui-core
 
-本模块提供共享 UI 工具、Tailwind CSS 集成，以及基于 CSS 变量的全局多主题系统。
+本模块提供共享 UI 工具、Tailwind CSS 集成，以及 Postfly 设计系统（液态玻璃 · 苔原绿）的全部 token。
+
+视觉规范见 [`docs/design/design-system.md`](../../../docs/design/design-system.md)，token 与 Claude 设计系统「Postfly 设计系统 · 液态玻璃 + 苔原绿」一一对应。
 
 ## 目录内容
 
-- `styles/globals.css`: Tailwind CSS 与主题变量的入口。
-- `styles/themes/themes.ts`: 主题注册表，维护主题名与配色映射。
-- `styles/themes/colors/*.ts`: 使用 OKLCH 定义的主题配色。
-- `styles/themes/build.ts`: 从主题注册表生成 `variables.css`。
-- `styles/themes/variables.css`: 自动生成的主题 CSS 变量文件。
-- `lib/utils.ts`: `cn()` 工具，用于合并 Tailwind 类名与 `tailwind-merge`。
-- `types/index.ts`: 主题类型与断点定义。
+- `styles/globals.css`：Tailwind 入口；把颜色变量映射为 Tailwind token，并定义圆角、间距、字体、字号。
+- `styles/themes/theme.ts`：唯一的配色源（OKLCH），包含亮色 `light` 与暗色 `dark` 两套。
+- `styles/themes/build.ts`：由 `theme.ts` 生成 `variables.css`。
+- `styles/themes/variables.css`：自动生成的颜色变量，不要手改。
+- `styles/themes/glass.css`：玻璃效果 token（磨砂、饱和度、投影），亮暗各一套。
+- `lib/utils.ts`：`cn()`，合并 Tailwind 类名。
+- `types/index.ts`：`ThemeMode`、`ThemeConfig`、`ThemeColors` 等类型与断点。
 
-## Tailwind CSS 如何集成
+## token 命名规则
 
-`styles/globals.css` 负责接入 Tailwind 与主题变量：
+设计系统里的 token 名就是 CSS 变量名，也是 Tailwind 工具类名的后半段：
 
-- `@import 'tailwindcss';` 启用 Tailwind 处理。
-- `@import './themes/variables.css';` 引入生成后的主题变量。
-- `@custom-variant light` 与 `@custom-variant dark` 注册基于类的变体。
-- `@theme inline { ... }` 将 CSS 变量（如 `--primary`）映射为 Tailwind 主题 token
-  （如 `--color-primary`），使 Tailwind 的工具类读取当前主题值。
+| 设计系统 token                                                                   | CSS 变量           | Tailwind                                              |
+| -------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------- |
+| 颜色 `primary`、`glass-strong`、`wall-1` …                                       | `--primary` …      | `bg-primary`、`text-primary`、`border-glass-border` … |
+| 圆角 `radius-sm/md/lg/xl/full`                                                   | `--radius-*`       | `rounded-sm/md/lg/xl/full`                            |
+| 间距 `spacing-1 … spacing-16`                                                    | `--spacing-*`      | `p-4`、`gap-3` …                                      |
+| 字体 `sans`、`mono`                                                              | `--font-*`         | `font-sans`、`font-mono`                              |
+| 字号 `display`、`title-1/2/3`、`body`、`body-sm`、`caption`、`label`、`timecode` | `--text-*`         | `text-display` …                                      |
+| 投影 `shadow-glass`、`shadow-glass-float`、`shadow-primary-glow`                 | `--shadow-*`       | `shadow-glass` …                                      |
+| 磨砂 `blur-glass`、`blur-glass-sm`                                               | `--blur-*`         | `backdrop-blur-glass` …                               |
+| 饱和度 `glass-saturate`                                                          | `--glass-saturate` | 由 ui-web 的 `glass*` 工具类使用                      |
 
-因此 `bg-primary`、`text-foreground` 等工具类会随主题切换而变化。
+## 明暗模式
 
-## 多主题系统的原理
-
-主题在 TypeScript 中定义，在构建时生成 CSS：
-
-1. `styles/themes/colors/*.ts` 定义各主题的 `light` / `dark` 配色（OKLCH 数值）。
-2. `styles/themes/themes.ts` 汇总为 `themes` 映射。
-3. `styles/themes/build.ts` 将 `themes` 生成 CSS 并写入 `styles/themes/variables.css`。
-4. `styles/themes/variables.css` 结构包含：
-   - `:root` 的默认主题（取 `themes.ts` 中的第一项）
-   - `[data-theme='...']` 的主题覆盖
-   - 每个主题内部的 `light` / `dark` 变体
-
-主题选择规则：
-
-- 模式：在父节点添加 `.light` 或 `.dark` 切换模式。
-- 主题色：在父节点设置 `data-theme="blue" | "orange" | ...` 切换配色。
-
-两者可组合使用（例如 `data-theme="blue"` 且 `.dark`）。
-
-## 使用方式
-
-### 1) 全局引入
-
-在应用入口（如 root layout）引入全局样式：
-
-```ts
-import './styles/globals.css'
-```
-
-### 2) 设置主题模式与颜色
-
-在外层元素（通常为 `html` 或 `body`）设置类名与属性：
+只有一套配色，不再支持切换主题色。明暗由根元素的 class 决定：
 
 ```html
-<html class="light" data-theme="blue">
-  ...
-</html>
+<html class="light"
+  >…</html
+>
+<html class="dark"
+  >…</html
+>
 ```
 
-切换 `class` 即可在 light/dark 间切换；切换 `data-theme` 即可更换配色。
+Web / Desktop 由 next-themes 写入，插件在布局里写入，移动端由 Uniwind `setTheme` 切换。
 
-### 3) 使用 Tailwind 语义 token
+## 修改 token
 
-组件中使用语义化的 Tailwind 类名：
-
-```tsx
-<button className="bg-primary text-primary-foreground">Action</button>
-```
-
-### 4) 重新生成变量文件
-
-`styles/themes/variables.css` 为自动生成文件。修改
-`styles/themes/themes.ts` 或 `styles/themes/colors/*.ts` 后，运行
-`styles/themes/build.ts` 以更新 `variables.css`。
+1. 先在 Claude 设计系统里改（保持两边一致）。
+2. 颜色：改 `styles/themes/theme.ts`，运行 `npx tsx libs/ui-core/src/styles/themes/build.ts` 重新生成 `variables.css`；新增颜色还要在 `globals.css` 的 `@theme inline` 里加 `--color-<name>`。
+3. 圆角、间距、字体、字号：改 `globals.css` 的 `@theme`。投影、磨砂：改 `glass.css`。
 
 ## 导出内容
 
-来自 `index.ts` 的导出：
-
-- 主题类型与常量：`ThemeMode`、`ThemeColor`、`ThemeColors`
-- 主题注册表：`themes`
+- 类型与常量：`ThemeMode`、`ThemeConfig`、`ThemeColors`、`ColorVariable`
+- 配色：`theme`（`theme.light` / `theme.dark`，供邮件模板等非 CSS 场景使用）
 - 工具函数：`cn()`
 - Hooks：`useMediaQuery`、`useBreakpoint`

@@ -53,7 +53,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       ref={ref}
       className={cn(
-        'border-input dark:bg-input/30 dark:active:bg-input/50 bg-background flex h-10 flex-row items-center justify-between gap-2 rounded-sm border px-3 py-2 shadow-sm shadow-black/5',
+        'border-input bg-muted active:bg-accent flex h-10 flex-row items-center justify-between gap-2 rounded-full border px-4 py-2',
         props.disabled && 'opacity-50',
         size === 'sm' && 'h-8 py-2 sm:py-1.5',
         className
@@ -87,7 +87,7 @@ function SelectContent({
             <Animated.View className="z-50" entering={FadeIn} exiting={FadeOut}>
               <SelectPrimitive.Content
                 className={cn(
-                  'bg-popover border-border relative min-w-32 rounded-sm border p-1 shadow-md shadow-black/5',
+                  'bg-popover border-glass-border relative min-w-32 rounded-md border p-1.5 shadow-lg shadow-black/10',
                   className
                 )}
                 position={position}

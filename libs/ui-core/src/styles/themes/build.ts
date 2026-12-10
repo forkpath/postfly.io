@@ -3,76 +3,43 @@ import * as path from 'path'
 import { fileURLToPath } from 'url'
 import type { ColorVariable, ThemeColorsVariables } from '../../types'
 
-import { themes } from './themes'
+import { theme } from './theme'
 
 const OUTPUT_PATH = 'variables.css'
 
 const oklchToString = (l: number, c: number, h: number, a?: number) =>
-  `oklch(${l} ${c} ${h}${a ? ` / ${a * 100}%` : ''})`
+  `oklch(${l} ${c} ${h}${a === undefined ? '' : ` / ${Number((a * 100).toFixed(2))}%`})`
 
 const indent = (level: number) => '  '.repeat(level)
 
-const generateCSSVariables = (theme: ThemeColorsVariables, indentLevel = 0) =>
-  Object.entries(theme)
+const generateCSSVariables = (variables: ThemeColorsVariables, indentLevel = 0) =>
+  Object.entries(variables)
     .map(
       ([key, [l, c, h, a]]: [string, ColorVariable]) => `${indent(indentLevel)}--${key}: ${oklchToString(l, c, h, a)};`
     )
     .join('\n')
 
-const generateThemeCSS = () => {
-  const themeEntries = Object.entries(themes)
-  const defaultTheme = themeEntries[0]?.[1]
-
-  if (!defaultTheme) {
-    throw new Error('No themes found')
-  }
-
-  const generatedFileHeader = [
+const generateThemeCSS = () =>
+  [
     '/*',
     ' * This file is auto-generated. Do NOT edit it directly.',
     ' *',
-    ' * Edit the theme source files instead:',
-    ' * - ./themes.ts',
-    ' * - ./colors/*.ts',
+    ' * Edit ./theme.ts instead, then run:',
+    ' * npx tsx libs/ui-core/src/styles/themes/build.ts',
     ' */',
-    ''
-  ].join('\n')
-
-  const defaultThemeCss = [
+    '',
+    '@layer theme {',
+    `${indent(1)}:root {`,
     `${indent(2)}@variant light {`,
-    generateCSSVariables(defaultTheme.light, 3),
+    generateCSSVariables(theme.light, 3),
     `${indent(2)}}`,
     '',
     `${indent(2)}@variant dark {`,
-    generateCSSVariables(defaultTheme.dark, 3),
-    `${indent(2)}}`
-  ].join('\n')
-
-  const themeCss = themeEntries
-    .map(([themeName, { light, dark }]) =>
-      [
-        `${indent(2)}[data-theme="${themeName}"] {`,
-        generateCSSVariables(light, 3),
-        '',
-        `${indent(3)}@variant dark {`,
-        generateCSSVariables(dark, 4),
-        `${indent(3)}}`,
-        `${indent(2)}}`
-      ].join('\n')
-    )
-    .join('\n\n')
-
-  return [
-    generatedFileHeader,
-    '@layer theme {',
-    `${indent(1)}:root {`,
-    defaultThemeCss,
-    '',
-    themeCss,
+    generateCSSVariables(theme.dark, 3),
+    `${indent(2)}}`,
     `${indent(1)}}`,
     '}'
   ].join('\n')
-}
 
 const outputPath = path.join(path.dirname(fileURLToPath(import.meta.url)), `./${OUTPUT_PATH}`)
 

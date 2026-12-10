@@ -1,7 +1,6 @@
-import { ThemeColor, ThemeMode } from '@libs/ui-core'
+import { ThemeMode } from '@libs/ui-core'
 
 type ThemeModeValue = (typeof ThemeMode)[keyof typeof ThemeMode]
-type ThemeColorValue = (typeof ThemeColor)[keyof typeof ThemeColor]
 
 function parseBool(value: string | undefined, defaultValue: boolean): boolean {
   if (value === undefined) return defaultValue
@@ -22,11 +21,6 @@ export const mobileEnv = {
       process.env.EXPO_PUBLIC_THEME_MODE as ThemeModeValue | undefined,
       Object.values(ThemeMode) as ThemeModeValue[],
       ThemeMode.SYSTEM as ThemeModeValue
-    ),
-    color: parseEnum<ThemeColorValue>(
-      process.env.EXPO_PUBLIC_THEME_COLOR as ThemeColorValue | undefined,
-      Object.values(ThemeColor) as ThemeColorValue[],
-      ThemeColor.ORANGE as ThemeColorValue
     )
   },
 
