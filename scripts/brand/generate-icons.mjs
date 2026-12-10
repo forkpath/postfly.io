@@ -4,7 +4,7 @@
  *
  * 用法：pnpm brand:icons
  * 依赖仓库已安装的 Playwright Chromium 光栅化 SVG（或用 CHROMIUM_PATH 指定）；ICO / ICNS 由 PNG 直接封装，不需要额外工具。
- * 图形几何与颜色只在这里和 docs/brand/svg 维护，改动后重新运行即可。
+ * 图形几何与颜色只在这里维护；docs/brand/svg 的母版也由本脚本生成，改动后重新运行即可。
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -14,45 +14,82 @@ import { chromium } from '@playwright/test'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
-// 「卷页隧道」：64 网格，竖笔是平放的书页，弧线是翻起并卷回的书页，内侧是从书底看进去的隧道
-const GEO = {
-  front: 'M18 58V10H34A14 14 0 0 1 48 24',
-  back: 'M48 23.5A14 14 0 0 1 34 38H30',
-  surface: 'M22 14H34A10 10 0 0 1 34 34H22Z M24.96 31.04V19.28H31.68A5.88 5.88 0 0 1 31.68 31.04Z',
-  far: 'M24.96 31.04V19.28H31.68A5.88 5.88 0 0 1 31.68 31.04Z',
-  // 图形外框：x 14–52，y 6–58
-  box: { x: 14, y: 6, w: 38, h: 52 }
-}
+// 「管道环」：8x × 12x 网格，只用直线和整圆。
+// 竖笔（12x）是书页的边，顶边 4x 保留纸张直角；四个圆半径 4x/3x/2x/1x，全部内切于竖笔上的同一点 T(0, 4x)，
+// 圆与圆之间的空隙在 T 点为零、在右侧最宽，像从书底望进卷起的书页，也像从管浪里看出去。
+const RINGS = [
+  [4, 4, 4],
+  [3, 4, 3],
+  [2, 4, 2],
+  [1, 4, 1]
+]
+const SIMPLE_RINGS = [RINGS[0], RINGS[2]]
+const SILHOUETTE = 'M0 12V0H4A4 4 0 0 1 4 8H2V12Z'
+const LINE_WIDTH = 0.42
+// 图形外框（网格单位），place() 用它把图形居中
+const BOX = { x: 0, y: 0, w: 8, h: 12 }
 
 const PALETTE = {
-  light: { front: '#56673A', back: '#A9B884', tunnel: '#A9B884' },
-  dark: { front: '#B4C38C', back: '#56673A', tunnel: '#56673A' },
-  mono: { front: '#000000', back: '#000000', tunnel: '#000000' }
+  // 依次为：外轮廓（书页外侧）、3x 圆、2x 圆（最深处）、1x 圆（隧道尽头的光）、线框色
+  light: { layers: ['#56673A', '#7C8E58', '#2B3420', '#E4EAD2'], line: '#1A1C18', word: '#1A1C18' },
+  dark: { layers: ['#B4C38C', '#7C8E58', '#2B3420', '#F3F2EC'], line: '#F3F2EC', word: '#F3F2EC' },
+  mono: { layers: ['#000000'], line: '#000000', word: '#000000' }
 }
 
 const TILE = { from: '#FAF9F4', to: '#DCE4C6' }
 
-let gid = 0
-const mark = (tone, { tunnel = true } = {}) => {
-  const c = PALETTE[tone]
-  const id = `t${gid++}`
-  const inner = tunnel
-    ? `<defs><radialGradient id="${id}" cx="32.3" cy="22.1" r="7" gradientUnits="userSpaceOnUse"><stop offset="0.35" stop-color="${c.tunnel}" stop-opacity="0.25"/><stop offset="1" stop-color="${c.tunnel}" stop-opacity="0.9"/></radialGradient></defs>` +
-      `<path d="${GEO.surface}" fill="url(#${id})" fill-rule="evenodd"/>` +
-      `<path d="${GEO.far}" fill="none" stroke="${c.tunnel}" stroke-width="1.4"/>`
-    : ''
+const circle = ([cx, cy, r], attrs) => `<circle cx="${cx}" cy="${cy}" r="${r}" ${attrs}/>`
+
+/** 填充版：外轮廓 + 三个内切圆，由明暗表现隧道深度 */
+const fillMark = tone => {
+  const [outer, ...inner] = PALETTE[tone].layers
   return (
-    inner +
-    `<path d="${GEO.front}" fill="none" stroke="${c.front}" stroke-width="8"/>` +
-    `<path d="${GEO.back}" fill="none" stroke="${c.back}" stroke-width="8"/>`
+    `<path d="${SILHOUETTE}" fill="${outer}"/>` +
+    RINGS.slice(1)
+      .map((ring, i) => circle(ring, `fill="${inner[i]}"`))
+      .join('')
   )
 }
 
-/** 把 64 网格的图形放进 size×size 画布，图形高度占 ratio，居中 */
+/** 单色剪影：外轮廓挖去 3x 圆，留出 1x 圆，单色也能读出隧道 */
+const monoMark = color =>
+  `<path d="${SILHOUETTE} M0 4A3 3 0 1 0 6 4A3 3 0 1 0 0 4Z" fill="${color}" fill-rule="evenodd"/>` +
+  circle(RINGS[3], `fill="${color}"`)
+
+/** 线框版：竖笔 + 顶边 + 内切圆；simple 只保留 4x 与 2x 两个圆，用于 32px 以下 */
+const lineMark = (color, { simple = false, width = LINE_WIDTH } = {}) =>
+  `<path d="M0 12V0H4" fill="none" stroke="${color}" stroke-width="${width}"/>` +
+  (simple ? SIMPLE_RINGS : RINGS)
+    .map(ring => circle(ring, `fill="none" stroke="${color}" stroke-width="${width}"`))
+    .join('')
+
+const mark = tone => (tone === 'mono' ? monoMark('#000000') : fillMark(tone))
+
+// 字标 postfly：同一网格上逐字绘制的单线字，x 高 5、升部 7.5、降部 2.6、笔画 0.8
+// p 的碗不封口；t 与 f 共用横笔；t 与 l 同样的底钩；y 右笔下降后向左回钩
+const WORD = [
+  'M0.4 2.6 V-2.5',
+  'M0.4 -2.5 A2.1 2.1 0 1 1 1.295 -0.78',
+  'M6.3 -2.5 A2.1 2.1 0 1 1 10.5 -2.5 A2.1 2.1 0 1 1 6.3 -2.5',
+  'M15.069 -4.043 A1.55 1.05 0 1 0 13.7 -2.5 A1.55 1.05 0 1 1 12.331 -0.957',
+  'M17.9 -6.5 V-1.65 A1.25 1.25 0 0 0 19.15 -0.4 H19.6',
+  'M21 0 V-5.65 A1.45 1.45 0 0 1 22.45 -7.1 H22.8',
+  'M16.55 -4.6 H22.45',
+  'M24.5 -7.5 V-1.65 A1.25 1.25 0 0 0 25.75 -0.4 H26.2',
+  'M27.6 -5 V-2.5 A2.1 2.1 0 0 0 31.8 -2.5',
+  'M31.8 -5 V0.6 A1.6 1.6 0 0 1 30.2 2.2 H29.7'
+]
+const WORD_BOX = { x: 0, y: -7.5, w: 32.2, h: 10.1 }
+const wordmark = color => WORD.map(d => `<path d="${d}" fill="none" stroke="${color}" stroke-width="0.8"/>`).join('')
+// 组合：字标升部顶线对齐标志顶边，基线对齐碗部下沿（8x），间距 2x
+const LOCKUP_WORD = 'translate(10 8) scale(1.0667)'
+const LOCKUP_BOX = { w: 44.35, h: 12 }
+
+/** 把网格图形放进 size×size 画布，图形高度占 ratio，居中 */
 const place = (size, ratio, body) => {
-  const k = (size * ratio) / GEO.box.h
-  const tx = size / 2 - (GEO.box.x + GEO.box.w / 2) * k
-  const ty = size / 2 - (GEO.box.y + GEO.box.h / 2) * k
+  const k = (size * ratio) / BOX.h
+  const tx = size / 2 - (BOX.x + BOX.w / 2) * k
+  const ty = size / 2 - (BOX.y + BOX.h / 2) * k
   return `<g transform="translate(${tx} ${ty}) scale(${k})">${body}</g>`
 }
 
@@ -85,7 +122,7 @@ const roundedTile = size => {
 }
 
 /** 透明底，只有图形 */
-const bare = (size, ratio, tone = 'light', opts) => svg(size, place(size, ratio, mark(tone, opts)))
+const bare = (size, ratio, tone = 'light') => svg(size, place(size, ratio, mark(tone)))
 
 // 本机 Chromium 版本与仓库 Playwright 不一致时，用 CHROMIUM_PATH 指定可执行文件
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
@@ -141,11 +178,36 @@ const icns = pngs => {
 
 const many = async (fn, sizes) => Promise.all(sizes.map(async size => ({ size, data: await render(fn(size), size) })))
 
+console.log('Masters')
+const master = (path, viewBox, body, label = 'Postfly') =>
+  write(
+    `docs/brand/svg/${path}`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="${label}">${body}</svg>\n`
+  )
+const LINE_VIEW = `${-LINE_WIDTH / 2} ${-LINE_WIDTH / 2} ${8 + LINE_WIDTH} ${12 + LINE_WIDTH / 2}`
+master('mark-light.svg', '0 0 8 12', fillMark('light'))
+master('mark-dark.svg', '0 0 8 12', fillMark('dark'))
+master('mark-mono.svg', '0 0 8 12', monoMark('currentColor'))
+master('mark-line-light.svg', LINE_VIEW, lineMark(PALETTE.light.line))
+master('mark-line-dark.svg', LINE_VIEW, lineMark(PALETTE.dark.line))
+master('mark-line-simple.svg', '-0.3 -0.3 8.6 12.3', lineMark('currentColor', { simple: true, width: 0.6 }))
+master('mark-current-color.svg', LINE_VIEW, lineMark('currentColor'))
+const WORD_VIEW = `${WORD_BOX.x} ${WORD_BOX.y} ${WORD_BOX.w} ${WORD_BOX.h}`
+master('wordmark-light.svg', WORD_VIEW, wordmark(PALETTE.light.word), 'postfly')
+master('wordmark-dark.svg', WORD_VIEW, wordmark(PALETTE.dark.word), 'postfly')
+master('wordmark-current-color.svg', WORD_VIEW, wordmark('currentColor'), 'postfly')
+const LOCK_VIEW = `0 0 ${LOCKUP_BOX.w} ${LOCKUP_BOX.h}`
+for (const tone of ['light', 'dark'])
+  master(
+    `lockup-horizontal-${tone}.svg`,
+    LOCK_VIEW,
+    fillMark(tone) + `<g transform="${LOCKUP_WORD}">${wordmark(PALETTE[tone].word)}</g>`
+  )
+
 console.log('Web')
 const faviconPngs = []
 for (const size of [16, 32, 48]) {
-  // 小尺寸去掉隧道细节，只保留书页正反两色
-  faviconPngs.push({ size, data: await render(bare(size, 0.9, 'light', { tunnel: false }), size) })
+  faviconPngs.push({ size, data: await render(bare(size, 0.92), size) })
 }
 write('apps/web/public/favicon.ico', ico(faviconPngs))
 write('apps/web/public/favicon-16x16.png', faviconPngs[0].data)
@@ -156,7 +218,11 @@ write('apps/web/public/android-chrome-512x512.png', await render(fullBleed(512),
 write('apps/web/public/maskable-512x512.png', await render(fullBleed(512, 0.42), 512, { opaque: true }))
 write(
   'apps/web/public/favicon.svg',
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="13 5 40 54"><style>.f{stroke:${PALETTE.light.front}}.b{stroke:${PALETTE.light.back}}@media (prefers-color-scheme:dark){.f{stroke:${PALETTE.dark.front}}.b{stroke:${PALETTE.dark.back}}}</style><path class="f" d="${GEO.front}" fill="none" stroke-width="8"/><path class="b" d="${GEO.back}" fill="none" stroke-width="8"/></svg>\n`
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 0 12 12"><style>${PALETTE.light.layers.map((c, i) => `.l${i}{fill:${c}}`).join('')}@media (prefers-color-scheme:dark){${PALETTE.dark.layers.map((c, i) => `.l${i}{fill:${c}}`).join('')}}</style><path class="l0" d="${SILHOUETTE}"/>${RINGS.slice(
+    1
+  )
+    .map((ring, i) => circle(ring, `class="l${i + 1}"`))
+    .join('')}</svg>\n`
 )
 write('apps/desktop/public/favicon.ico', ico(faviconPngs))
 
@@ -169,15 +235,12 @@ console.log('Mobile')
 write('apps/mobile/public/images/icon/ios.png', await render(fullBleed(1024), 1024, { opaque: true }))
 // Android 自适应图标：前景放在中间 66% 安全区内，背景色见 app.config.ts
 write('apps/mobile/public/images/icon/android/adaptive.png', await render(bare(1024, 0.4), 1024))
-write(
-  'apps/mobile/public/images/icon/android/monochrome.png',
-  await render(bare(1024, 0.4, 'mono', { tunnel: false }), 1024)
-)
+write('apps/mobile/public/images/icon/android/monochrome.png', await render(bare(1024, 0.4, 'mono'), 1024))
 write('apps/mobile/public/images/splash/splash.png', await render(bare(512, 0.7), 512))
 write('apps/mobile/public/images/splash/splash-dark.png', await render(bare(512, 0.7, 'dark'), 512))
 
 console.log('Extension')
-// WXT auto-icons 从这张图生成 16/32/48/96/128；工具栏尺寸很小，用无隧道的简化版
-write('apps/extension/src/assets/icon.png', await render(bare(1024, 0.86, 'light', { tunnel: false }), 1024))
+// WXT auto-icons 从这张图生成 16/32/48/96/128
+write('apps/extension/src/assets/icon.png', await render(bare(1024, 0.9), 1024))
 
 await browser.close()
