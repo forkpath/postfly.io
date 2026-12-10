@@ -5,7 +5,7 @@ export const LogoSVG = (props: React.SVGProps<SVGSVGElement>) => {
   return (
     <svg width="16" height="24" viewBox="0 0 8 12" xmlns="http://www.w3.org/2000/svg" {...props}>
       <path
-        d="M0 12V0H4A4 4 0 0 1 4 8H2V12Z M0 4A3 3 0 1 0 6 4A3 3 0 1 0 0 4Z"
+        d="M0 1A1 1 0 0 1 1 0H4A4 4 0 0 1 4 8H3A1 1 0 0 0 2 9V11A1 1 0 0 1 0 11Z M0 4A3 3 0 1 0 6 4A3 3 0 1 0 0 4Z"
         fill="currentColor"
         fillRule="evenodd"
       />

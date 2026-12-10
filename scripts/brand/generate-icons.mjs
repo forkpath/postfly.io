@@ -24,7 +24,8 @@ const RINGS = [
   [1, 4, 1]
 ]
 const SIMPLE_RINGS = [RINGS[0], RINGS[2]]
-const SILHOUETTE = 'M0 12V0H4A4 4 0 0 1 4 8H2V12Z'
+// 圆角规则：所有圆角都等于最小的 1x 圆——左上角、竖笔与碗底的内角、竖笔底端（宽 2x，两个 r1x 合成半圆）
+const SILHOUETTE = 'M0 1A1 1 0 0 1 1 0H4A4 4 0 0 1 4 8H3A1 1 0 0 0 2 9V11A1 1 0 0 1 0 11Z'
 const LINE_WIDTH = 0.42
 // 图形外框（网格单位），place() 用它把图形居中
 const BOX = { x: 0, y: 0, w: 8, h: 12 }
@@ -33,10 +34,13 @@ const PALETTE = {
   // 依次为：外轮廓（书页外侧）、3x 圆、2x 圆（最深处）、1x 圆（隧道尽头的光）、线框色
   light: { layers: ['#56673A', '#7C8E58', '#2B3420', '#E4EAD2'], line: '#1A1C18', word: '#1A1C18' },
   dark: { layers: ['#B4C38C', '#7C8E58', '#2B3420', '#F3F2EC'], line: '#F3F2EC', word: '#F3F2EC' },
-  mono: { layers: ['#000000'], line: '#000000', word: '#000000' }
+  mono: { layers: ['#000000'], line: '#000000', word: '#000000' },
+  // App 图标（深苔底板）：外层浅、越往里越暗，尽头一点白光
+  icon: { layers: ['#C4D19C', '#8FA06A', '#3A4728', '#F6F7EC'], line: '#F6F7EC', word: '#F6F7EC' }
 }
 
-const TILE = { from: '#FAF9F4', to: '#DCE4C6' }
+// App 图标底板渐变（深苔底）；Android 自适应图标的背景色取其中间值，见 app.config.ts
+const TILE = { from: '#46552F', to: '#1C2313' }
 
 const circle = ([cx, cy, r], attrs) => `<circle cx="${cx}" cy="${cy}" r="${r}" ${attrs}/>`
 
@@ -58,7 +62,7 @@ const monoMark = color =>
 
 /** 线框版：竖笔 + 顶边 + 内切圆；simple 只保留 4x 与 2x 两个圆，用于 32px 以下 */
 const lineMark = (color, { simple = false, width = LINE_WIDTH } = {}) =>
-  `<path d="M0 12V0H4" fill="none" stroke="${color}" stroke-width="${width}"/>` +
+  `<path d="M0 12V1A1 1 0 0 1 1 0H4" fill="none" stroke="${color}" stroke-width="${width}"/>` +
   (simple ? SIMPLE_RINGS : RINGS)
     .map(ring => circle(ring, `fill="none" stroke="${color}" stroke-width="${width}"`))
     .join('')
@@ -104,7 +108,7 @@ const fullBleed = (size, ratio = 0.56) =>
   svg(
     size,
     `<defs>${gradient('bg')}</defs><rect width="${size}" height="${size}" fill="url(#bg)"/>` +
-      place(size, ratio, mark('light'))
+      place(size, ratio, mark('icon'))
   )
 
 /** macOS / Windows 图标：824/1024 圆角矩形 + 投影，四周透明 */
@@ -116,8 +120,8 @@ const roundedTile = size => {
     size,
     `<defs>${gradient('bg')}<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="${10 * s}" stdDeviation="${12 * s}" flood-color="#28261E" flood-opacity="0.28"/></filter></defs>` +
       `<rect x="${inset}" y="${inset}" width="${w}" height="${w}" rx="${185 * s}" fill="url(#bg)" filter="url(#sh)"/>` +
-      `<rect x="${inset + s}" y="${inset + s}" width="${w - 2 * s}" height="${w - 2 * s}" rx="${184 * s}" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="${2 * s}"/>` +
-      place(size, (824 / 1024) * 0.56, mark('light'))
+      `<rect x="${inset + s}" y="${inset + s}" width="${w - 2 * s}" height="${w - 2 * s}" rx="${184 * s}" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="${2 * s}"/>` +
+      place(size, (824 / 1024) * 0.56, mark('icon'))
   )
 }
 
@@ -234,7 +238,7 @@ write('apps/desktop/build-resources/icon.icns', icns(await many(roundedTile, [16
 console.log('Mobile')
 write('apps/mobile/public/images/icon/ios.png', await render(fullBleed(1024), 1024, { opaque: true }))
 // Android 自适应图标：前景放在中间 66% 安全区内，背景色见 app.config.ts
-write('apps/mobile/public/images/icon/android/adaptive.png', await render(bare(1024, 0.4), 1024))
+write('apps/mobile/public/images/icon/android/adaptive.png', await render(bare(1024, 0.4, 'icon'), 1024))
 write('apps/mobile/public/images/icon/android/monochrome.png', await render(bare(1024, 0.4, 'mono'), 1024))
 write('apps/mobile/public/images/splash/splash.png', await render(bare(512, 0.7), 512))
 write('apps/mobile/public/images/splash/splash-dark.png', await render(bare(512, 0.7, 'dark'), 512))
