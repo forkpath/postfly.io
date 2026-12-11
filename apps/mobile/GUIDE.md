@@ -291,43 +291,84 @@ pnpm dev:mobile:android  # = nx run mobile:run-android
 
 ### 4.4 真机开发
 
+本节按 **Xcode 26.5** 核对（Expo SDK 58 要求 Xcode 26.4 及以上）。
+
+#### 版本兼容（Expo SDK 58 / React Native 0.88）
+
+| 项目            | 要求                                                    | 说明                                                                              |
+| --------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Xcode           | 26.4 及以上，本项目按 26.5 验证                         | `pnpm run doctor --mobile=ios` 会检查；E2E 精确固定为 `mobile-tools.json` 的 26.5 |
+| iOS 部署目标    | 16.4                                                    | Expo 默认值，prebuild 生成的工程与 Podfile 均为 16.4，无需手动设置                |
+| iPhone 系统版本 | 16.4 ~ 26.x                                             | Xcode 26.5 官方设备支持到 iOS 26.5；**iOS 27 真机需要 Xcode 27**，doctor 会提示   |
+| 依赖管理        | CocoaPods（默认，使用预编译 React Native 与 Expo 模块） | 无需 SPM；首次 `pod install` 下载预编译包                                         |
+| Android         | compileSdk 37 / targetSdk 36 / Android 7+；JDK 17+      | 真机无需付费账号                                                                  |
+
 #### iOS 真机
 
-1. USB 连接 iPhone 到 Mac
-2. iPhone → 设置 → 隐私与安全 → 开发者模式 → 打开
-3. 信任此电脑
+一次性准备：
+
+1. USB 连接 iPhone，iPhone → 设置 → 隐私与安全性 → 开发者模式 → 打开并重启，然后信任此电脑。
+2. Xcode → Settings → Accounts 登录 Apple ID，记下 Team ID（Membership 页面，10 位字符）。
+3. 在仓库根 `.env` 配置签名（`pnpm dev:mobile:ios` 会读取根 `.env`）：
 
 ```bash
-# 生成原生项目并在真机运行
-cd apps/mobile
-npx expo run:ios --device
-# 选择你的设备（需要 Xcode 签名配置）
+# 付费 Apple Developer 账号：只需 Team ID
+POSTFLY_IOS_TEAM_ID=ABCDE12345
+
+# 免费 Apple ID（Personal Team）：Personal Team 不支持“通过 Apple 登录”能力，
+# 且 Bundle ID 全局唯一，需要换成自己的
+POSTFLY_IOS_TEAM_ID=ABCDE12345
+POSTFLY_IOS_PERSONAL_TEAM=true
+POSTFLY_IOS_BUNDLE_ID=com.yourname.postfly
 ```
 
-或使用 **Development Build**（推荐，功能更完整）：
+`POSTFLY_IOS_TEAM_ID` 未设置时回退到 `APPLE_TEAM_ID`。Personal Team 模式会去掉 `com.apple.developer.applesignin` 权限，此时 Apple 登录按钮无法使用，其余登录方式不受影响。
+
+运行：
 
 ```bash
-# 云端构建 development client
-eas build --profile development --platform ios
-# 构建完成后通过二维码安装到真机
-# 然后连接到本地 dev server
-pnpm dev:mobile
+pnpm run doctor --mobile=ios   # 检查 Xcode、CocoaPods，以及已连接 iPhone 的系统版本
+pnpm dev:mobile:ios            # = expo run:ios --device，选择你的 iPhone
+pnpm build:mobile:ios          # Release 配置装到真机（内嵌 JS，不连 Metro）
 ```
+
+`ios/` 由 prebuild 生成且不入库。修改签名变量、`app.config.ts` 或原生依赖后，需要重新生成：
+
+```bash
+cd apps/mobile && npx expo prebuild --platform ios --clean
+```
+
+首次在 iPhone 上打开需到 设置 → 通用 → VPN 与设备管理 中信任开发者证书（免费 Apple ID 每 7 天需重新安装）。
 
 #### Android 真机
 
-1. USB 连接 Android 手机
-2. 手机 → 开发者选项 → 开启 USB 调试
-3. 允许 USB 调试授权
+1. 手机 → 开发者选项 → 开启 USB 调试，USB 连接后允许调试授权。
+2. 检查环境与设备：
 
 ```bash
-# 检查设备是否连接
+pnpm run doctor --mobile=android
 adb devices
-
-# 直接在真机运行
-cd apps/mobile
-npx expo run:android --device
+pnpm dev:mobile:android        # = expo run:android --device
+pnpm build:mobile:android      # Release 变体装到真机
 ```
+
+Debug 构建允许 HTTP 明文访问开发机；Release 构建不允许，需使用 HTTPS 地址。
+
+#### 真机访问本地后端
+
+- 手机与 Mac 连接同一局域网。开发构建中 App 自动使用 Metro 所在主机 IP 的 `8000` 端口（Engine），无需修改 `EXPO_PUBLIC_API_BASE_URL`。
+- macOS 防火墙需允许 Node 接收传入连接；iOS 首次启动会请求“本地网络”权限，必须允许。
+- Release 构建不连接 Metro，使用 `EXPO_PUBLIC_API_BASE_URL`，应填写手机可访问的地址。
+
+#### 常见真机问题
+
+| 现象                                                               | 处理                                                                     |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `Signing for "Postfly" requires a development team`                | 配置 `POSTFLY_IOS_TEAM_ID` 后执行 `expo prebuild --platform ios --clean` |
+| `Personal development teams ... do not support Sign in with Apple` | 设置 `POSTFLY_IOS_PERSONAL_TEAM=true` 并重新 prebuild                    |
+| `Failed to register bundle identifier`                             | Bundle ID 已被其他 Team 占用，设置 `POSTFLY_IOS_BUNDLE_ID`               |
+| Xcode 提示设备系统版本不受支持                                     | iPhone 系统比 Xcode 新（如 iOS 27 配 Xcode 26.5），升级 Xcode 或换设备   |
+| 构建缓存异常                                                       | 删除 `apps/mobile/ios` 与 `~/Library/Developer/Xcode/DerivedData` 后重试 |
 
 ---
 
