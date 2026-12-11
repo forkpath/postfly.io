@@ -1,6 +1,6 @@
-import { access, readFile } from 'node:fs/promises'
+import { access, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 
 import { root } from './config.mjs'
@@ -17,6 +17,16 @@ export function javaMajor(output) {
   const version = output.match(/(?:openjdk|java)\s+(?:version\s+)?"?(\d+)(?:\.(\d+))?/)
   if (!version) throw new Error('Cannot determine Java version; check java --version and PATH')
   return Number(version[1] === '1' ? version[2] : version[1])
+}
+
+// Xcode installs apps only on devices whose iOS major is not newer than its SDK.
+export function unsupportedDevices(devices, sdkVersion) {
+  const sdkMajor = Number.parseInt(sdkVersion, 10)
+  return (devices ?? []).filter(device => {
+    if (device.hardwareProperties?.platform !== 'iOS') return false
+    const major = Number.parseInt(device.deviceProperties?.osVersionNumber ?? '', 10)
+    return Number.isFinite(major) && major > sdkMajor
+  })
 }
 
 export async function checkMobileTools({
@@ -113,6 +123,7 @@ export async function checkMobileTools({
       else console.log('SKIP iOS: requires macOS')
       return
     }
+    let iosSdk
     await check('iOS Xcode', async () => {
       const selected = await execute('xcodebuild', ['-version'])
       const version = selected.match(/^Xcode (\d+)\.(\d+)(?:\.\d+)?(?:\r?\n|$)/)
@@ -122,8 +133,30 @@ export async function checkMobileTools({
       if (e2e && !selected.startsWith(`Xcode ${tools.xcodeVersion}\n`))
         throw new Error(`E2E expects Xcode ${tools.xcodeVersion}; selected ${selected.split('\n')[0]}`)
       await execute('xcodebuild', ['-checkFirstLaunchStatus'])
-      await execute('xcrun', ['--sdk', 'iphoneos', '--show-sdk-version'])
+      iosSdk = (await execute('xcrun', ['--sdk', 'iphoneos', '--show-sdk-version'])).trim()
     })
+    if (!e2e && iosSdk)
+      await check('iOS connected devices', async () => {
+        const output = await mkdtemp(resolve(tmpdir(), 'postfly-devicectl-'))
+        let devices
+        try {
+          const file = resolve(output, 'devices.json')
+          await execute('xcrun', ['devicectl', 'list', 'devices', '--json-output', file])
+          devices = JSON.parse(await readFile(file, 'utf8')).result?.devices
+        } catch {
+          // No devicectl or no paired device: nothing to compare.
+          return
+        } finally {
+          await rm(output, { recursive: true, force: true })
+        }
+        const newer = unsupportedDevices(devices, iosSdk)
+        if (newer.length)
+          throw new Error(
+            `${newer
+              .map(device => `${device.deviceProperties.name} (iOS ${device.deviceProperties.osVersionNumber})`)
+              .join(', ')} is newer than the selected Xcode iOS SDK ${iosSdk}; install a matching Xcode`
+          )
+      })
     await check('iOS CocoaPods', () => execute('pod', ['--version']))
     if (e2e)
       await check('E2E iOS simulator', async () => {
