@@ -65,6 +65,12 @@ export const ModelName = {
   Customer: 'Customer',
   Subscription: 'Subscription',
   Order: 'Order',
+  Project: 'Project',
+  Tag: 'Tag',
+  Asset: 'Asset',
+  AssetVersion: 'AssetVersion',
+  AssetTag: 'AssetTag',
+  Job: 'Job',
   InboxMessage: 'InboxMessage'
 } as const
 
@@ -290,6 +296,104 @@ export const OrderScalarFieldEnum = {
 export type OrderScalarFieldEnum = (typeof OrderScalarFieldEnum)[keyof typeof OrderScalarFieldEnum]
 
 
+export const ProjectScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  name: 'name',
+  color: 'color',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
+
+
+export const TagScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  name: 'name',
+  color: 'color',
+  createdAt: 'createdAt'
+} as const
+
+export type TagScalarFieldEnum = (typeof TagScalarFieldEnum)[keyof typeof TagScalarFieldEnum]
+
+
+export const AssetScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  type: 'type',
+  title: 'title',
+  projectId: 'projectId',
+  source: 'source',
+  sourceUrl: 'sourceUrl',
+  status: 'status',
+  mime: 'mime',
+  sizeBytes: 'sizeBytes',
+  durationMs: 'durationMs',
+  width: 'width',
+  height: 'height',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AssetScalarFieldEnum = (typeof AssetScalarFieldEnum)[keyof typeof AssetScalarFieldEnum]
+
+
+export const AssetVersionScalarFieldEnum = {
+  id: 'id',
+  assetId: 'assetId',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  kind: 'kind',
+  storageKey: 'storageKey',
+  mime: 'mime',
+  sizeBytes: 'sizeBytes',
+  params: 'params',
+  createdByJobId: 'createdByJobId',
+  createdAt: 'createdAt'
+} as const
+
+export type AssetVersionScalarFieldEnum = (typeof AssetVersionScalarFieldEnum)[keyof typeof AssetVersionScalarFieldEnum]
+
+
+export const AssetTagScalarFieldEnum = {
+  assetId: 'assetId',
+  tagId: 'tagId',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  createdAt: 'createdAt'
+} as const
+
+export type AssetTagScalarFieldEnum = (typeof AssetTagScalarFieldEnum)[keyof typeof AssetTagScalarFieldEnum]
+
+
+export const JobScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  type: 'type',
+  status: 'status',
+  progress: 'progress',
+  assetId: 'assetId',
+  input: 'input',
+  output: 'output',
+  error: 'error',
+  attempts: 'attempts',
+  parentRunId: 'parentRunId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt'
+} as const
+
+export type JobScalarFieldEnum = (typeof JobScalarFieldEnum)[keyof typeof JobScalarFieldEnum]
+
+
 export const InboxMessageScalarFieldEnum = {
   id: 'id',
   consumer: 'consumer',
@@ -316,6 +420,14 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -330,4 +442,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

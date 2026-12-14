@@ -20,6 +20,10 @@ model User {
   members          Member[]
   invitations      Invitation[]
   billingCustomers Customer[]     @relation("UserBillingCustomers")
+  projects         Project[]      @relation("UserProjects")
+  tags             Tag[]          @relation("UserTags")
+  assets           Asset[]        @relation("UserAssets")
+  jobs             Job[]          @relation("UserJobs")
 
   @@unique([email])
   @@map("user")
@@ -125,6 +129,10 @@ model Organization {
   members     Member[]
   invitations Invitation[]
   billingCustomers Customer[] @relation("OrganizationBillingCustomers")
+  projects    Project[]    @relation("OrganizationProjects")
+  tags        Tag[]        @relation("OrganizationTags")
+  assets      Asset[]      @relation("OrganizationAssets")
+  jobs        Job[]        @relation("OrganizationJobs")
 
   organizationroles OrganizationRole[]
 

@@ -2,7 +2,7 @@
 
 ## 用途
 
-Prisma 多 schema PostgreSQL 模型、迁移、生成客户端和 Nest PrismaService；包括认证/组织、计费和 Worker Inbox。
+Prisma 多 schema PostgreSQL 模型、迁移、生成客户端和 Nest PrismaService；包括认证/组织、计费、Worker Inbox，以及 `content` schema 下的资产、资产版本、项目、标签、任务。
 
 ## Tags、使用者与场景
 
@@ -51,6 +51,9 @@ pnpm db:init
 业务模型变化使用 `pg-dao:migrate --name=<名称>` 创建标准迁移。`validate` 校验模型，`studio` 查看数据。`push` 仅用于原型开发，不能补建 Prisma 无法表达的 CHECK，因此不能替代初始化迁移。
 
 Customer 使用 `userId` 或 `organizationId` 作为所有者。唯一约束与外键位于模型中，二者恰好一个有值的 CHECK 位于初始化 SQL。被 Customer 引用的用户/组织受到 Restrict 外键保护。
+
+`content` schema 的每张表都带 `organization_id` 与 `user_id`。组织删除时内容行级联删除；创建者被 Restrict 外键保护，
+删除账号前需先处理其内容（M4.2 的账号删除用例负责连同对象存储文件一起清除）。`job.progress` 范围等 CHECK 约束写在迁移 SQL 里。
 
 使用本脚手架建立业务后，应在版本控制中保留该业务自己的迁移历史。
 

@@ -41,3 +41,53 @@ export const WebhookEventStatus = {
 } as const
 
 export type WebhookEventStatus = (typeof WebhookEventStatus)[keyof typeof WebhookEventStatus]
+
+
+export const AssetType = {
+  image: 'image',
+  video: 'video',
+  audio: 'audio',
+  doc: 'doc'
+} as const
+
+export type AssetType = (typeof AssetType)[keyof typeof AssetType]
+
+
+export const AssetSource = {
+  upload: 'upload',
+  extension: 'extension',
+  share: 'share',
+  capture: 'capture',
+  feed: 'feed'
+} as const
+
+export type AssetSource = (typeof AssetSource)[keyof typeof AssetSource]
+
+
+export const AssetStatus = {
+  processing: 'processing',
+  ready: 'ready',
+  failed: 'failed'
+} as const
+
+export type AssetStatus = (typeof AssetStatus)[keyof typeof AssetStatus]
+
+
+export const AssetVersionKind = {
+  original: 'original',
+  rendition: 'rendition',
+  derived: 'derived'
+} as const
+
+export type AssetVersionKind = (typeof AssetVersionKind)[keyof typeof AssetVersionKind]
+
+
+export const JobStatus = {
+  queued: 'queued',
+  running: 'running',
+  succeeded: 'succeeded',
+  failed: 'failed',
+  canceled: 'canceled'
+} as const
+
+export type JobStatus = (typeof JobStatus)[keyof typeof JobStatus]

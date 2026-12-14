@@ -37,8 +37,20 @@ const candidatePath = join(temporaryDirectory, 'auth.prisma')
 // Project-owned relations and indexes are intentionally absent from Better
 // Auth's generated schema. Keep this list narrow and review every addition.
 const localSchemaExtensions = {
-  'model:User': new Set(['billingCustomers Customer[] @relation("UserBillingCustomers")']),
-  'model:Organization': new Set(['billingCustomers Customer[] @relation("OrganizationBillingCustomers")']),
+  'model:User': new Set([
+    'billingCustomers Customer[] @relation("UserBillingCustomers")',
+    'projects Project[] @relation("UserProjects")',
+    'tags Tag[] @relation("UserTags")',
+    'assets Asset[] @relation("UserAssets")',
+    'jobs Job[] @relation("UserJobs")'
+  ]),
+  'model:Organization': new Set([
+    'billingCustomers Customer[] @relation("OrganizationBillingCustomers")',
+    'projects Project[] @relation("OrganizationProjects")',
+    'tags Tag[] @relation("OrganizationTags")',
+    'assets Asset[] @relation("OrganizationAssets")',
+    'jobs Job[] @relation("OrganizationJobs")'
+  ]),
   'model:Member': new Set(['@@unique([organizationId, userId], map: "member_organization_user_unique")']),
   'model:OrganizationRole': new Set([
     '@@unique([organizationId, role], map: "organization_role_organization_role_unique")'
