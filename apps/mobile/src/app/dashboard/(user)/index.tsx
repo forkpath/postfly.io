@@ -1,23 +1,25 @@
 import { View } from 'react-native'
 
-import { BuiltWith } from '@libs/ui-native'
+import { useTranslation } from '@libs/i18n'
+import { Icons } from '@libs/ui-native'
 
-import { ScrollView } from '~/modules/common/styled'
 import { UserOrganizationInvitationsBanner } from '~/modules/organization/invitations/user/user-organization-invitations'
-import { OrganizationPicker } from '~/modules/organization/organization-picker'
+import { ProductEmpty } from '~/modules/product/empty'
 
 export default function Home() {
+  const { t } = useTranslation('product')
+
   return (
-    <ScrollView
-      className="bg-background"
-      contentContainerClassName="items-center bg-background grow gap-6 px-6 py-2"
-      showsVerticalScrollIndicator={false}
-    >
-      <UserOrganizationInvitationsBanner />
-      <OrganizationPicker />
-      <View className="pt-4 pb-10">
-        <BuiltWith />
+    <View className="bg-background flex-1">
+      <View className="px-6 pt-2">
+        <UserOrganizationInvitationsBanner />
       </View>
-    </ScrollView>
+      <ProductEmpty
+        testID="home-empty"
+        icon={Icons.House}
+        title={t('empty.home.title')}
+        description={t('empty.home.description')}
+      />
+    </View>
   )
 }

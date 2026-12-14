@@ -1,8 +1,10 @@
+import { router } from 'expo-router'
 import { Platform, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Button, Icons, Text } from '@libs/ui-native'
 
+import { pathsConfig } from '~/config/paths'
 import { AccountSwitcher } from '~/modules/organization/account-switcher'
 
 interface BaseHeaderProps {
@@ -56,9 +58,19 @@ export const UserHeader = () => {
       }}
     >
       <AccountSwitcher />
-      <Button size="icon" variant="ghost">
-        <Icons.Bell size={20} className="text-muted-foreground" />
-      </Button>
+      <View className="flex-row items-center gap-1">
+        <Button size="icon" variant="ghost">
+          <Icons.Bell size={20} className="text-muted-foreground" />
+        </Button>
+        <Button
+          testID="header-settings"
+          size="icon"
+          variant="ghost"
+          onPress={() => router.push(pathsConfig.dashboard.user.settings.index)}
+        >
+          <Icons.Settings size={20} className="text-muted-foreground" />
+        </Button>
+      </View>
     </View>
   )
 }
