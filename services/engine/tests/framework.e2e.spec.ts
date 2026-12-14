@@ -3,9 +3,11 @@ import type { NestExpressApplication } from '@nestjs/platform-express'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { prisma } from '@libs/pg-dao'
+import { defaultFeatureFlags } from '@libs/platform-contract'
 import { createIdentity, createOrganization, responseCookie } from '@libs/testing-server'
 
 import { createEngineApplication } from '~/application'
+import { FEATURE_FLAG_CACHE_MS } from '~/application/queries/platform/get-feature-flags.query'
 
 describe('Engine production HTTP assembly', () => {
   let app: NestExpressApplication
@@ -46,6 +48,32 @@ describe('Engine production HTTP assembly', () => {
     expect(await response.json()).toEqual({ code: 0, msg: 'ok', data: { message: 'Hello API' } })
     expect((await fetch(`${baseURL}/health`)).status).toBe(404)
   })
+
+  it('hands feature flags to signed-out clients, defaults first and stored overrides after the cache window', async () => {
+    const key = 'extension.video-capture'
+    await prisma.featureFlag.deleteMany()
+    const read = async () => {
+      const response = await fetch(`${baseURL}/api/v1/flags`)
+      expect(response.status).toBe(200)
+      return (await response.json()) as { code: number; data: { flags: Record<string, boolean> } }
+    }
+
+    expect(await read()).toMatchObject({ code: 0, data: { flags: { [key]: false } } })
+
+    await prisma.featureFlag.createMany({
+      data: [
+        { key, enabled: true, updatedAt: new Date() },
+        { key: 'retired.flag', enabled: true, updatedAt: new Date() }
+      ]
+    })
+    try {
+      await expect
+        .poll(async () => (await read()).data.flags, { timeout: FEATURE_FLAG_CACHE_MS + 5_000, interval: 1_000 })
+        .toEqual({ ...defaultFeatureFlags(), [key]: true })
+    } finally {
+      await prisma.featureFlag.deleteMany()
+    }
+  }, 30_000)
 
   it('rejects missing sessions and insufficient roles, recognizes a real admin session', async () => {
     const path = `${baseURL}/api/v1/admin/users`
