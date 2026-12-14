@@ -74,7 +74,7 @@ export const uploadedPartSchema = z.object({
 })
 export type UploadedPart = z.infer<typeof uploadedPartSchema>
 
-export const createUploadReqSchema = z.object({
+export const createUploadReqSchema = z.strictObject({
   filename: z.string().min(1).max(UPLOAD_FILENAME_MAX_LENGTH),
   mime: z.string().min(1).max(255),
   sizeBytes: z.number().int().positive().max(UPLOAD_MAX_FILE_SIZE),
@@ -96,7 +96,7 @@ export const uploadSessionSchema = z.object({
 export type UploadSession = z.infer<typeof uploadSessionSchema>
 
 /** Request body for both signing more parts and resuming after an interruption. */
-export const signUploadPartsReqSchema = z.object({
+export const signUploadPartsReqSchema = z.strictObject({
   partNumbers: z.array(partNumberSchema).min(1).max(UPLOAD_MAX_SIGNED_PARTS)
 })
 export type SignUploadPartsReq = z.infer<typeof signUploadPartsReqSchema>
@@ -112,9 +112,9 @@ export const uploadStatusResSchema = uploadSessionSchema.extend({
 })
 export type UploadStatusRes = z.infer<typeof uploadStatusResSchema>
 
-export const completeUploadReqSchema = z.object({
+export const completeUploadReqSchema = z.strictObject({
   parts: z
-    .array(z.object({ partNumber: partNumberSchema, etag: z.string().min(1) }))
+    .array(z.strictObject({ partNumber: partNumberSchema, etag: z.string().min(1) }))
     .min(1)
     .max(UPLOAD_MAX_PART_COUNT)
     .refine(parts => new Set(parts.map(part => part.partNumber)).size === parts.length, 'Part numbers must be unique')

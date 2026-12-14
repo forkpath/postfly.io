@@ -9,6 +9,7 @@ import {
   createTagReqSchema,
   createUploadReqSchema,
   cursorPageResSchema,
+  entityParamsSchema,
   isJobTerminal,
   JOB_QUEUES,
   JOB_TYPES,
@@ -30,10 +31,13 @@ import {
 } from '../index'
 
 const now = '2026-12-15T00:00:00.000Z'
+const ASSET_ID = '0b9c6d2e-4a51-4c1e-9f0a-1c2d3e4f5a6b'
+const VERSION_ID = '1b9c6d2e-4a51-4c1e-9f0a-1c2d3e4f5a6b'
+const JOB_ID = '2b9c6d2e-4a51-4c1e-9f0a-1c2d3e4f5a6b'
 
 describe('@m0 asset schemas', () => {
   const asset = {
-    id: 'asset_1',
+    id: ASSET_ID,
     type: 'image',
     title: 'Cover',
     projectId: null,
@@ -53,7 +57,11 @@ describe('@m0 asset schemas', () => {
 
   it('accepts an asset and rejects ownership smuggled in by a client', () => {
     expect(assetSchema.parse(asset)).toEqual(asset)
-    expect(assetSchema.parse({ ...asset, organizationId: 'org_other' })).not.toHaveProperty('organizationId')
+    expect(assetSchema.safeParse({ ...asset, id: 'not-a-uuid' }).success).toBe(false)
+    expect(updateAssetReqSchema.safeParse({ title: 'x', organizationId: 'org_other' }).success).toBe(false)
+    expect(
+      createUploadReqSchema.safeParse({ filename: 'a.png', mime: 'image/png', sizeBytes: 1, userId: 'someone' }).success
+    ).toBe(false)
   })
 
   it('rejects unknown types and statuses', () => {
@@ -81,6 +89,12 @@ describe('@m0 asset schemas', () => {
     expect(listAssetsReqSchema.parse({ limit: '20', type: 'video' })).toEqual({ limit: 20, type: 'video' })
     expect(listAssetsReqSchema.safeParse({ limit: 101 }).success).toBe(false)
     expect(listAssetsReqSchema.safeParse({ limit: 0 }).success).toBe(false)
+    expect(listAssetsReqSchema.safeParse({ organizationId: 'forged' }).success).toBe(false)
+    expect(entityParamsSchema.safeParse({ organizationId: 'org_1', id: 'nope' }).success).toBe(false)
+    expect(entityParamsSchema.parse({ organizationId: 'org_1', id: ASSET_ID })).toEqual({
+      organizationId: 'org_1',
+      id: ASSET_ID
+    })
   })
 
   it('requires at least one field when updating', () => {
@@ -225,9 +239,9 @@ describe('@m0 events', () => {
   it('validates event payloads', () => {
     expect(
       assetCreatedPayloadSchema.safeParse({
-        assetId: 'a',
-        versionId: 'v',
-        jobId: 'j',
+        assetId: ASSET_ID,
+        versionId: VERSION_ID,
+        jobId: JOB_ID,
         type: 'image',
         source: 'upload',
         projectId: null
@@ -235,17 +249,17 @@ describe('@m0 events', () => {
     ).toBe(true)
     expect(
       jobUpdatedPayloadSchema.safeParse({
-        jobId: 'j',
+        jobId: JOB_ID,
         type: 'media.extract-metadata',
         status: 'running',
         progress: 40,
-        assetId: 'a',
+        assetId: ASSET_ID,
         error: null
       }).success
     ).toBe(true)
     expect(
       jobUpdatedPayloadSchema.safeParse({
-        jobId: 'j',
+        jobId: JOB_ID,
         type: 'media.extract-metadata',
         status: 'running',
         progress: 101,

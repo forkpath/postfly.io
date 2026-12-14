@@ -14,14 +14,14 @@ export const projectSchema = z.object({
 })
 export type Project = z.infer<typeof projectSchema>
 
-export const createProjectReqSchema = z.object({
+export const createProjectReqSchema = z.strictObject({
   name: z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH),
   color: colorSchema.nullable().optional()
 })
 export type CreateProjectReq = z.infer<typeof createProjectReqSchema>
 
 export const updateProjectReqSchema = z
-  .object({
+  .strictObject({
     name: z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH),
     color: colorSchema.nullable(),
     sortOrder: z.number().int()

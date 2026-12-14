@@ -1,15 +1,25 @@
 import { z } from 'zod'
 
-/** Prisma cuid ids and Better Auth ids are opaque strings; keep the check to shape, not format. */
-export const idSchema = z.string().min(1).max(64)
+/** Ids of content rows (assets, versions, projects, tags, jobs, uploads) are UUIDs minted by the server. */
+export const idSchema = z.uuid()
 
-export const isoDateSchema = z.string().datetime({ offset: true })
+/** Better Auth user and organization ids are opaque strings; check shape, not format. */
+export const actorIdSchema = z.string().min(1).max(128)
+
+export const isoDateSchema = z.iso.datetime()
+
+/** The organization in the path only selects a scope; membership is verified on every request. */
+export const organizationParamsSchema = z.strictObject({ organizationId: actorIdSchema })
+export type OrganizationParams = z.infer<typeof organizationParamsSchema>
+
+export const entityParamsSchema = organizationParamsSchema.extend({ id: idSchema })
+export type EntityParams = z.infer<typeof entityParamsSchema>
 
 /** Hex colours picked from the design-system palette; stored as #RRGGBB. */
 export const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 
-export const cursorPageReqSchema = z.object({
-  cursor: z.string().min(1).optional(),
+export const cursorPageReqSchema = z.strictObject({
+  cursor: z.string().min(1).max(512).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50)
 })
 

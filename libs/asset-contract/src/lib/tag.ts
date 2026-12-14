@@ -12,14 +12,14 @@ export const tagSchema = z.object({
 })
 export type Tag = z.infer<typeof tagSchema>
 
-export const createTagReqSchema = z.object({
+export const createTagReqSchema = z.strictObject({
   name: z.string().trim().min(1).max(TAG_NAME_MAX_LENGTH),
   color: colorSchema.nullable().optional()
 })
 export type CreateTagReq = z.infer<typeof createTagReqSchema>
 
 export const updateTagReqSchema = z
-  .object({
+  .strictObject({
     name: z.string().trim().min(1).max(TAG_NAME_MAX_LENGTH),
     color: colorSchema.nullable()
   })

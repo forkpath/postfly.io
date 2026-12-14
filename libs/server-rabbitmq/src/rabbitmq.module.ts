@@ -73,6 +73,12 @@ export class RabbitmqModule {
                       name: conf.exchangeName,
                       type: conf.exchangeType,
                       options: { durable: true }
+                    },
+                    // 发布方（engine）也声明事件交换机，避免 worker 尚未启动时发布到不存在的交换机。
+                    {
+                      name: PLATFORM_EVENT_EXCHANGE,
+                      type: 'direct',
+                      options: { durable: true }
                     }
                   ]
                 }

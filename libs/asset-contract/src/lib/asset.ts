@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { cursorPageReqSchema, cursorPageResSchema, idSchema, isoDateSchema } from './shared'
+import { actorIdSchema, cursorPageReqSchema, cursorPageResSchema, idSchema, isoDateSchema } from './shared'
 
 export const ASSET_TYPES = ['image', 'video', 'audio', 'doc'] as const
 export const assetTypeSchema = z.enum(ASSET_TYPES)
@@ -49,7 +49,7 @@ export const assetSchema = z.object({
   width: z.number().int().positive().nullable(),
   height: z.number().int().positive().nullable(),
   tagIds: z.array(idSchema),
-  createdBy: idSchema,
+  createdBy: actorIdSchema,
   createdAt: isoDateSchema,
   updatedAt: isoDateSchema
 })
@@ -71,7 +71,7 @@ export const listAssetsResSchema = cursorPageResSchema(assetSchema)
 export type ListAssetsRes = z.infer<typeof listAssetsResSchema>
 
 export const updateAssetReqSchema = z
-  .object({
+  .strictObject({
     title: z.string().trim().min(1).max(ASSET_TITLE_MAX_LENGTH),
     projectId: idSchema.nullable(),
     tagIds: z.array(idSchema).max(50)
