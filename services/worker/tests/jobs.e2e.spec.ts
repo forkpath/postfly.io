@@ -171,7 +171,7 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     await expect.poll(async () => (await job(target.jobId)).status).toBe('succeeded')
     expect(await job(target.jobId)).toMatchObject({ progress: 100, attempts: 1, error: null })
     expect(await asset(target.assetId)).toMatchObject({ status: 'ready', width: 64, height: 48, durationMs: null })
-    expect((await inbox(target.jobId))?.status).toBe('processed')
+    await expect.poll(async () => (await inbox(target.jobId))?.status).toBe('processed')
 
     await expect.poll(() => statusesOf(target.jobId)).toEqual(['running', 'running', 'succeeded'])
     expect(
@@ -243,9 +243,9 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     for (const target of [disguised, broken]) {
       await expect.poll(async () => (await job(target.jobId)).status).toBe('failed')
       expect(await job(target.jobId)).toMatchObject({ attempts: 1, error: { code: 'unreadable_media' } })
-      expect((await asset(target.assetId)).status).toBe('failed')
-      // A finished failure is acknowledged: no retry is queued and nothing is dead-lettered.
-      expect((await inbox(target.jobId))?.status).toBe('processed')
+      await expect.poll(async () => (await asset(target.assetId)).status).toBe('failed')
+      // A finished failure is acknowledged (the consumer records it just after the job row is final): no retry is queued and nothing is dead-lettered.
+      await expect.poll(async () => (await inbox(target.jobId))?.status).toBe('processed')
       await expect.poll(() => statusesOf(target.jobId)).toEqual(['running', 'failed'])
     }
     expect((await amqp.channel.checkQueue('jobs.media.dlq')).messageCount).toBe(0)
