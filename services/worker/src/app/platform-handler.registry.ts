@@ -2,7 +2,14 @@ import { Injectable, Logger } from '@nestjs/common'
 
 import { EventEnvelopeV1, PLATFORM_SMOKE_EVENT, PlatformSmokePayload } from '@libs/platform-contract'
 
-type PlatformHandler = (envelope: EventEnvelopeV1<unknown>) => Promise<void>
+export interface DeliveryContext {
+  /** 1 for the first delivery. */
+  attempt: number
+  /** After this many failed attempts the message is dead-lettered. */
+  maxAttempts: number
+}
+
+type PlatformHandler = (envelope: EventEnvelopeV1<unknown>, context: DeliveryContext) => Promise<void>
 
 @Injectable()
 export class PlatformHandlerRegistry {
@@ -18,7 +25,7 @@ export class PlatformHandlerRegistry {
   register<TPayload>(
     type: string,
     version: number,
-    handler: (envelope: EventEnvelopeV1<TPayload>) => Promise<void>
+    handler: (envelope: EventEnvelopeV1<TPayload>, context: DeliveryContext) => Promise<void>
   ): void {
     const versions = this.handlers.get(type) ?? new Map<number, PlatformHandler>()
     versions.set(version, handler as PlatformHandler)

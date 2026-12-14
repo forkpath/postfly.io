@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { auth } from '@libs/auth-server'
 import { prisma } from '@libs/pg-dao'
-import { PLATFORM_SMOKE_EVENT } from '@libs/platform-contract'
+import { PLATFORM_SMOKE_EVENT, PULSE_ORGANIZATION_EVENTS_CHANNEL } from '@libs/platform-contract'
 import { RedisService } from '@libs/server-redis'
 import { createIdentity, createOrganization, responseCookie } from '@libs/testing-server'
 
@@ -102,6 +102,43 @@ describe('Pulse real ws and Redis fanout', () => {
     await sender.message()
     receiver.send({ type: 'unsubscribe', organizationId })
     expect(await receiver.message()).toEqual({ type: 'unsubscribed', organizationId })
+  })
+
+  it('pushes a job.updated published by a worker only to sockets subscribed to that organization', async () => {
+    const outsider = await createIdentity()
+    const outsiderOrganizationId = (await createOrganization(outsider.id)).id
+    const signIn = await auth.handler(
+      new Request(`${process.env.BETTER_AUTH_URL}/api/auth/sign-in/email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: outsider.email, password: outsider.password })
+      })
+    )
+    const other = client(1, responseCookie(signIn))
+    await other.message()
+    other.send({ type: 'subscribe', organizationId: outsiderOrganizationId })
+    await other.message()
+    const receiver = await member(1)
+
+    const envelope = (target: string, status: string) => ({
+      id: randomUUID(),
+      type: 'job.updated',
+      version: 1,
+      occurredAt: new Date().toISOString(),
+      correlationId: randomUUID(),
+      actor: { userId, organizationId: target },
+      payload: { jobId: randomUUID(), type: 'media.extract-metadata', status, progress: 0, assetId: null, error: null }
+    })
+    // Published on instance 0, delivered by instance 1: this is the path a worker's update takes.
+    const redis = apps[0].get(RedisService)
+    const mine = envelope(organizationId, 'running')
+    const theirs = envelope(outsiderOrganizationId, 'succeeded')
+    await redis.client.publish(PULSE_ORGANIZATION_EVENTS_CHANNEL, JSON.stringify(mine))
+    await redis.client.publish(PULSE_ORGANIZATION_EVENTS_CHANNEL, JSON.stringify(theirs))
+
+    expect(await receiver.message()).toEqual(mine)
+    // The other organization's socket sees its own event first, so it never received ours.
+    expect(await other.message()).toEqual(theirs)
   })
 
   it('closes active and new connections during drain and can resume', async () => {

@@ -1,0 +1,322 @@
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { INestApplication } from '@nestjs/common'
+import type { AssetCreatedPayload, AssetType } from '@libs/asset-contract'
+import type { EventEnvelopeV1 } from '@libs/platform-contract'
+
+import { NestFactory } from '@nestjs/core'
+
+import { CreateBucketCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { AmqpConnection } from '@golevelup/nestjs-rabbitmq'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import {
+  ASSET_CREATED_EVENT,
+  assetStorageKey,
+  JOB_QUEUES,
+  JOB_UPDATED_EVENT,
+  jobQueueName,
+  jobUpdatedPayloadSchema
+} from '@libs/asset-contract'
+import { prisma } from '@libs/pg-dao'
+import { isEventEnvelopeV1, PLATFORM_EVENT_EXCHANGE, PULSE_ORGANIZATION_EVENTS_CHANNEL } from '@libs/platform-contract'
+import { RedisService } from '@libs/server-redis'
+import { createIdentity, createOrganization } from '@libs/testing-server'
+
+import { AppModule } from '~/app/app.module'
+import { JobScheduler } from '~/jobs/job-scheduler'
+
+describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storage and ffprobe', () => {
+  let app: INestApplication
+  let amqp: AmqpConnection
+  let storage: S3Client
+  let userId: string
+  let organizationId: string
+  let otherOrganizationId: string
+  const bucket = process.env['STORAGE_BUCKET'] as string
+  const fixtures = mkdtempSync(join(tmpdir(), 'postfly-worker-media-'))
+  const updates: Array<{ organizationId?: string; jobId: string; status: string; progress: number }> = []
+
+  function fixture(name: string, args: string[]): Buffer {
+    const path = join(fixtures, name)
+    execFileSync('ffmpeg', ['-v', 'error', '-y', ...args, path])
+    return readFileSync(path)
+  }
+
+  /** The rows and the object a finished upload leaves behind, exactly as engine writes them. */
+  async function uploaded(input: { type: AssetType; mime: string; filename: string; bytes?: Buffer; owner?: string }) {
+    const assetId = randomUUID()
+    const versionId = randomUUID()
+    const jobId = randomUUID()
+    const owner = input.owner ?? organizationId
+    const storageKey = assetStorageKey({ organizationId: owner, assetId, versionId, filename: input.filename })
+    if (input.bytes) {
+      await storage.send(
+        new PutObjectCommand({ Bucket: bucket, Key: storageKey, Body: input.bytes, ContentType: input.mime })
+      )
+    }
+    const sizeBytes = input.bytes?.length ?? 1
+    await prisma.asset.create({
+      data: {
+        id: assetId,
+        organizationId: owner,
+        userId,
+        type: input.type,
+        title: input.filename,
+        source: 'upload',
+        status: 'processing',
+        mime: input.mime,
+        sizeBytes,
+        versions: {
+          create: {
+            id: versionId,
+            organizationId: owner,
+            userId,
+            kind: 'original',
+            storageKey,
+            mime: input.mime,
+            sizeBytes
+          }
+        },
+        jobs: { create: { id: jobId, organizationId: owner, userId, type: 'media.extract-metadata', status: 'queued' } }
+      }
+    })
+    return { assetId, versionId, jobId, type: input.type }
+  }
+
+  function created(
+    target: { assetId: string; versionId: string; jobId: string; type: AssetType },
+    actorOrganizationId = organizationId
+  ): EventEnvelopeV1<AssetCreatedPayload> {
+    return {
+      id: target.jobId,
+      type: ASSET_CREATED_EVENT,
+      version: 1,
+      occurredAt: new Date().toISOString(),
+      correlationId: randomUUID(),
+      actor: { userId, organizationId: actorOrganizationId },
+      payload: { ...target, source: 'upload', projectId: null }
+    }
+  }
+  const publish = (envelope: EventEnvelopeV1<AssetCreatedPayload>) =>
+    amqp.publish(PLATFORM_EVENT_EXCHANGE, ASSET_CREATED_EVENT, envelope, { persistent: true, messageId: envelope.id })
+  const job = (id: string) => prisma.job.findUniqueOrThrow({ where: { id } })
+  const asset = (id: string) => prisma.asset.findUniqueOrThrow({ where: { id } })
+  const inbox = (id: string) =>
+    prisma.inboxMessage.findUnique({
+      where: { consumer_messageId: { consumer: 'worker.jobs.media.v1', messageId: id } }
+    })
+  const statusesOf = (jobId: string) => updates.filter(update => update.jobId === jobId).map(update => update.status)
+
+  beforeAll(async () => {
+    storage = new S3Client({
+      region: process.env['STORAGE_REGION'],
+      endpoint: process.env['STORAGE_END_POINT'],
+      forcePathStyle: true,
+      credentials: {
+        accessKeyId: process.env['STORAGE_ACCESS_KEY_ID'] as string,
+        secretAccessKey: process.env['STORAGE_ACCESS_KEY_SECRET'] as string
+      }
+    })
+    await storage.send(new CreateBucketCommand({ Bucket: bucket })).catch(error => {
+      if (error?.name !== 'BucketAlreadyOwnedByYou') throw error
+    })
+
+    app = await NestFactory.create(AppModule, { logger: false, abortOnError: false })
+    await app.listen(0, '127.0.0.1')
+    amqp = app.get(AmqpConnection)
+
+    const user = await createIdentity()
+    userId = user.id
+    organizationId = (await createOrganization(user.id)).id
+    otherOrganizationId = (await createOrganization(user.id)).id
+
+    // Listen where pulse listens: this is what a connected client would be sent.
+    const subscriber = app.get(RedisService).subClient
+    await subscriber.subscribe(PULSE_ORGANIZATION_EVENTS_CHANNEL)
+    subscriber.on('message', (_channel: string, raw: string) => {
+      const envelope: unknown = JSON.parse(raw)
+      if (!isEventEnvelopeV1(envelope) || envelope.type !== JOB_UPDATED_EVENT) return
+      const payload = jobUpdatedPayloadSchema.parse(envelope.payload)
+      updates.push({ organizationId: envelope.actor.organizationId, ...payload })
+    })
+  })
+
+  afterAll(async () => {
+    await app?.close()
+    await prisma.$disconnect()
+    storage?.destroy()
+    rmSync(fixtures, { recursive: true, force: true })
+  })
+
+  it('declares one queue and one dead-letter queue per queue group', async () => {
+    for (const queue of JOB_QUEUES.map(jobQueueName)) {
+      expect((await amqp.channel.checkQueue(queue)).consumerCount, queue).toBe(1)
+      expect((await amqp.channel.checkQueue(`${queue}.dlq`)).messageCount, queue).toBe(0)
+    }
+  })
+
+  it('extracts image dimensions, marks the asset ready and announces every job state', async () => {
+    const target = await uploaded({
+      type: 'image',
+      mime: 'image/png',
+      filename: 'cover.png',
+      bytes: fixture('cover.png', ['-f', 'lavfi', '-i', 'testsrc=size=64x48', '-frames:v', '1'])
+    })
+    await publish(created(target))
+
+    await expect.poll(async () => (await job(target.jobId)).status).toBe('succeeded')
+    expect(await job(target.jobId)).toMatchObject({ progress: 100, attempts: 1, error: null })
+    expect(await asset(target.assetId)).toMatchObject({ status: 'ready', width: 64, height: 48, durationMs: null })
+    expect((await inbox(target.jobId))?.status).toBe('processed')
+
+    await expect.poll(() => statusesOf(target.jobId)).toEqual(['running', 'running', 'succeeded'])
+    expect(
+      updates.filter(update => update.jobId === target.jobId).every(update => update.organizationId === organizationId)
+    ).toBe(true)
+
+    // The same message again changes nothing: it was already processed.
+    await publish(created(target))
+    await publish(created(await uploaded({ type: 'doc', mime: 'text/markdown', filename: 'barrier.md' })))
+    await expect.poll(async () => (await amqp.channel.checkQueue('jobs.media')).messageCount).toBe(0)
+    expect((await job(target.jobId)).attempts).toBe(1)
+  })
+
+  it('reads duration from video and audio, and accepts text without probing', async () => {
+    const video = await uploaded({
+      type: 'video',
+      mime: 'video/mp4',
+      filename: 'teaser.mp4',
+      bytes: fixture('teaser.mp4', [
+        '-f',
+        'lavfi',
+        '-i',
+        'testsrc=size=320x180:rate=10',
+        '-f',
+        'lavfi',
+        '-i',
+        'sine=frequency=440',
+        '-t',
+        '1',
+        '-pix_fmt',
+        'yuv420p'
+      ])
+    })
+    const audio = await uploaded({
+      type: 'audio',
+      mime: 'audio/wav',
+      filename: 'voice.wav',
+      bytes: fixture('voice.wav', ['-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '2'])
+    })
+    const note = await uploaded({ type: 'doc', mime: 'text/markdown', filename: 'note.md', bytes: Buffer.from('# hi') })
+    await Promise.all([video, audio, note].map(target => publish(created(target))))
+
+    for (const target of [video, audio, note]) {
+      await expect.poll(async () => (await job(target.jobId)).status).toBe('succeeded')
+    }
+    expect(await asset(video.assetId)).toMatchObject({ status: 'ready', width: 320, height: 180, durationMs: 1000 })
+    expect(await asset(audio.assetId)).toMatchObject({ status: 'ready', width: null, height: null, durationMs: 2000 })
+    expect(await asset(note.assetId)).toMatchObject({ status: 'ready', width: null, height: null, durationMs: null })
+  })
+
+  it('fails at once on a file that is not media, without following the URLs inside it', async () => {
+    const playlist =
+      '#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:1\n#EXTINF:1.0,\nhttp://127.0.0.1:9/secret.ts\n#EXT-X-ENDLIST\n'
+    const disguised = await uploaded({
+      type: 'video',
+      mime: 'video/mp4',
+      filename: 'clip.m3u8',
+      bytes: Buffer.from(playlist)
+    })
+    writeFileSync(join(fixtures, 'broken.png'), 'definitely not a png')
+    const broken = await uploaded({
+      type: 'image',
+      mime: 'image/png',
+      filename: 'broken.png',
+      bytes: readFileSync(join(fixtures, 'broken.png'))
+    })
+    await Promise.all([disguised, broken].map(target => publish(created(target))))
+
+    for (const target of [disguised, broken]) {
+      await expect.poll(async () => (await job(target.jobId)).status).toBe('failed')
+      expect(await job(target.jobId)).toMatchObject({ attempts: 1, error: { code: 'unreadable_media' } })
+      expect((await asset(target.assetId)).status).toBe('failed')
+      // A finished failure is acknowledged: no retry is queued and nothing is dead-lettered.
+      expect((await inbox(target.jobId))?.status).toBe('processed')
+      await expect.poll(() => statusesOf(target.jobId)).toEqual(['running', 'failed'])
+    }
+    expect((await amqp.channel.checkQueue('jobs.media.dlq')).messageCount).toBe(0)
+    expect((await amqp.channel.checkQueue('jobs.retry.5000')).messageCount).toBe(0)
+  })
+
+  it('returns a job to the queue and schedules a delayed retry when storage cannot be read', async () => {
+    // The object is missing, which may be a storage hiccup: worth another attempt.
+    const missing = await uploaded({ type: 'image', mime: 'image/png', filename: 'late.png' })
+    await publish(created(missing))
+
+    await expect.poll(async () => (await inbox(missing.jobId))?.status).toBe('retrying')
+    expect(await job(missing.jobId)).toMatchObject({ status: 'queued', attempts: 1, error: { code: 'ffprobe_failed' } })
+    expect((await asset(missing.assetId)).status).toBe('processing')
+    // Backoff has jitter around five seconds, so the copy waits in the 5 s or the 10 s delay queue.
+    await expect
+      .poll(async () => {
+        const counts = await Promise.all(
+          [5000, 10000].map(async delay => (await amqp.channel.checkQueue(`jobs.retry.${delay}`)).messageCount)
+        )
+        return counts.reduce((sum: number, count: number) => sum + count, 0)
+      })
+      .toBe(1)
+    await expect.poll(() => statusesOf(missing.jobId)).toEqual(['running', 'queued'])
+    // The signed URL must never be stored on the job.
+    expect(JSON.stringify((await job(missing.jobId)).error)).not.toContain('X-Amz')
+
+    // The object arrives; the delayed copy comes back to jobs.media by itself and the job completes.
+    const bytes = fixture('late.png', ['-f', 'lavfi', '-i', 'testsrc=size=32x16', '-frames:v', '1'])
+    const version = await prisma.assetVersion.findUniqueOrThrow({ where: { id: missing.versionId } })
+    await storage.send(new PutObjectCommand({ Bucket: bucket, Key: version.storageKey, Body: bytes }))
+    await expect
+      .poll(async () => (await job(missing.jobId)).status, { timeout: 20_000, interval: 250 })
+      .toBe('succeeded')
+    expect(await job(missing.jobId)).toMatchObject({ attempts: 2, error: null })
+    expect(await asset(missing.assetId)).toMatchObject({ status: 'ready', width: 32, height: 16 })
+  }, 30_000)
+
+  it('refuses a message whose organization does not own the job', async () => {
+    const target = await uploaded({
+      type: 'image',
+      mime: 'image/png',
+      filename: 'private.png',
+      bytes: readFileSync(join(fixtures, 'cover.png'))
+    })
+    await publish(created(target, otherOrganizationId))
+
+    await expect.poll(async () => (await inbox(target.jobId))?.status).toBe('processed')
+    expect(await job(target.jobId)).toMatchObject({ status: 'queued', attempts: 0 })
+    expect((await asset(target.assetId)).status).toBe('processing')
+    expect(statusesOf(target.jobId)).toEqual([])
+  })
+
+  it('re-delivers a queued job whose message was never published', async () => {
+    const lost = await uploaded({
+      type: 'image',
+      mime: 'image/png',
+      filename: 'lost.png',
+      bytes: readFileSync(join(fixtures, 'cover.png'))
+    })
+    const fresh = await uploaded({ type: 'doc', mime: 'text/plain', filename: 'fresh.txt' })
+    await prisma.$executeRaw`UPDATE "content"."job" SET "updated_at" = NOW() - INTERVAL '10 minutes' WHERE "id" = ${lost.jobId}`
+
+    const scheduler = app.get(JobScheduler)
+    const now = new Date()
+    // Only the stale job is picked up; a job queued a moment ago is left to its own message.
+    expect(await scheduler.sweep(now)).toBe(1)
+    expect(await scheduler.sweep(now)).toBe(0)
+
+    await expect.poll(async () => (await job(lost.jobId)).status).toBe('succeeded')
+    expect(await asset(lost.assetId)).toMatchObject({ status: 'ready', width: 64, height: 48 })
+    expect(await job(fresh.jobId)).toMatchObject({ status: 'queued', attempts: 0 })
+  })
+})

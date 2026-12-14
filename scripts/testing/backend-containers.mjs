@@ -31,9 +31,9 @@ class LoopbackContainer extends GenericContainer {
 export function backendServices(project, suite) {
   if (suite === 'integration') return project === 'worker' ? ['postgres'] : ['postgres', 'redis']
   if (project === 'pulse') return ['postgres', 'redis']
-  if (project === 'worker') return ['postgres', 'mongo', 'rabbitmq']
+  // Engine stores uploads and worker reads them back; MinIO stands in for AWS S3 for both.
+  if (project === 'worker') return ['postgres', 'redis', 'mongo', 'rabbitmq', 'minio']
   const services = ['postgres', 'redis', 'mongo', 'rabbitmq']
-  // Only engine talks to object storage; MinIO stands in for AWS S3 there.
   return project === 'engine' ? [...services, 'minio'] : services
 }
 

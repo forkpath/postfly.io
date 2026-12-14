@@ -9,10 +9,48 @@ import {
   PLATFORM_EVENT_EXCHANGE,
   PLATFORM_SMOKE_EVENT
 } from '@libs/platform-contract'
-import { platformRetryQueue } from '@libs/server-rabbitmq'
+import { jobRetryRoute, platformRetryQueue } from '@libs/server-rabbitmq'
 
 import { InboxService } from './inbox.service'
 import { PlatformHandlerRegistry } from './platform-handler.registry'
+
+/** Where one queue's messages are tracked, retried and dead-lettered. */
+export interface DeliveryRoute {
+  /** Inbox namespace; the same message id may be processed once per consumer. */
+  consumer: string
+  /** Routing key of this queue's dead-letter queue on the dead-letter exchange. */
+  deadLetterKey: string
+  /** Hands a copy to a delay queue and reports the delay actually applied. */
+  retry(channel: RetryChannel, body: Buffer, options: Record<string, unknown>, delayMs: number): Promise<number>
+}
+
+interface RetryChannel {
+  sendToQueue(queue: string, body: Buffer, options: never): Promise<unknown>
+  publish(exchange: string, routingKey: string, body: Buffer, options: never): Promise<unknown>
+}
+
+export const SMOKE_ROUTE: DeliveryRoute = {
+  consumer: 'worker.platform.v1',
+  deadLetterKey: PLATFORM_SMOKE_EVENT,
+  async retry(channel, body, options, delayMs) {
+    const queue = platformRetryQueue(delayMs)
+    await channel.sendToQueue(queue.name, body, options as never)
+    return queue.delayMs
+  }
+}
+
+/** Job queues share delay queues; the routing key carries the queue the retry returns to. */
+export function jobRoute(queue: string): DeliveryRoute {
+  return {
+    consumer: `worker.${queue}.v1`,
+    deadLetterKey: queue,
+    async retry(channel, body, options, delayMs) {
+      const route = jobRetryRoute(queue, delayMs)
+      await channel.publish(route.exchange, route.routingKey, body, options as never)
+      return route.delayMs
+    }
+  }
+}
 
 interface RawMessage {
   properties?: {
@@ -22,8 +60,7 @@ interface RawMessage {
   }
 }
 
-const CONSUMER = 'worker.platform.v1'
-const MAX_ATTEMPTS = 5
+export const MAX_ATTEMPTS = 5
 
 export function retryDelayMs(attempt: number, random = Math.random): number {
   const base = Math.min(300_000, 5_000 * 2 ** Math.max(0, attempt - 1))
@@ -50,31 +87,37 @@ export class PlatformEventConsumer {
       deadLetterRoutingKey: PLATFORM_SMOKE_EVENT
     }
   })
-  async consume(value: unknown, raw: RawMessage): Promise<Nack | void> {
+  consume(value: unknown, raw: RawMessage): Promise<Nack | void> {
+    return this.deliver(value, raw, SMOKE_ROUTE)
+  }
+
+  /** At-least-once delivery with an inbox: run once per message id, retry with backoff, then dead-letter. */
+  async deliver(value: unknown, raw: RawMessage, route: DeliveryRoute): Promise<Nack | void> {
+    const consumer = route.consumer
     if (!isEventEnvelopeV1(value)) {
-      await this.deadLetter(value, 'unsupported-or-invalid-envelope', raw)
+      await this.deadLetter(value, 'unsupported-or-invalid-envelope', raw, route)
       return
     }
 
     const envelope = value as EventEnvelopeV1<unknown>
     const handler = this.registry.resolve(envelope.type, envelope.version)
     if (!handler) {
-      await this.deadLetter(envelope, 'handler-version-not-supported', raw)
+      await this.deadLetter(envelope, 'handler-version-not-supported', raw, route)
       return
     }
 
     const claimed = await this.inbox.claim({
-      consumer: CONSUMER,
+      consumer,
       messageId: envelope.id,
       eventType: envelope.type,
       version: envelope.version
     })
     if (!claimed) {
-      const delay = await this.inbox.retryAfter(CONSUMER, envelope.id)
+      const delay = await this.inbox.retryAfter(consumer, envelope.id)
       if (delay !== undefined) {
         // A restarted consumer can see a lease left by a crashed process.
         // Confirm a delayed copy before acknowledging this delivery.
-        await this.retry(envelope, this.attempt(raw), raw, delay)
+        await this.retry(envelope, this.attempt(raw), raw, route, delay)
       } else {
         this.logger.debug(`Processed duplicate ignored: ${envelope.id}`)
       }
@@ -83,18 +126,18 @@ export class PlatformEventConsumer {
 
     const attempt = this.attempt(raw)
     try {
-      await handler(envelope)
-      await this.inbox.complete(CONSUMER, envelope.id, claimed)
+      await handler(envelope, { attempt, maxAttempts: MAX_ATTEMPTS })
+      await this.inbox.complete(consumer, envelope.id, claimed)
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       if (attempt >= MAX_ATTEMPTS) {
-        if (!(await this.inbox.fail(CONSUMER, envelope.id, reason, false, claimed))) return
-        await this.deadLetter(envelope, reason, raw)
+        if (!(await this.inbox.fail(consumer, envelope.id, reason, false, claimed))) return
+        await this.deadLetter(envelope, reason, raw, route)
         return
       }
 
-      if (!(await this.inbox.fail(CONSUMER, envelope.id, reason, true, claimed))) return
-      await this.retry(envelope, attempt + 1, raw)
+      if (!(await this.inbox.fail(consumer, envelope.id, reason, true, claimed))) return
+      await this.retry(envelope, attempt + 1, raw, route)
     }
   }
 
@@ -107,21 +150,27 @@ export class PlatformEventConsumer {
     envelope: EventEnvelopeV1<unknown>,
     attempt: number,
     raw: RawMessage,
+    route: DeliveryRoute,
     delay = retryDelayMs(attempt - 1)
   ) {
-    const queue = platformRetryQueue(delay)
-    await this.amqp.managedChannel.sendToQueue(queue.name, Buffer.from(JSON.stringify(envelope)), {
+    const options = (delayMs: number) => ({
       persistent: true,
       contentType: 'application/json',
       messageId: envelope.id,
       correlationId: raw.properties?.correlationId ?? envelope.correlationId,
-      headers: { 'x-attempt': attempt, 'x-retry-delay-ms': queue.delayMs }
-    } as never)
-    this.logger.warn(`Message ${envelope.id} scheduled for attempt ${attempt} in ${queue.delayMs}ms`)
+      headers: { 'x-attempt': attempt, 'x-retry-delay-ms': delayMs }
+    })
+    const applied = await route.retry(
+      this.amqp.managedChannel as never,
+      Buffer.from(JSON.stringify(envelope)),
+      options(platformRetryQueue(delay).delayMs),
+      delay
+    )
+    this.logger.warn(`Message ${envelope.id} scheduled for attempt ${attempt} in ${applied}ms`)
   }
 
-  private async deadLetter(value: unknown, reason: string, raw: RawMessage) {
-    await this.amqp.publish(PLATFORM_EVENT_DLX, PLATFORM_SMOKE_EVENT, value, {
+  private async deadLetter(value: unknown, reason: string, raw: RawMessage, route: DeliveryRoute) {
+    await this.amqp.publish(PLATFORM_EVENT_DLX, route.deadLetterKey, value, {
       persistent: true,
       messageId: raw.properties?.messageId,
       correlationId: raw.properties?.correlationId,
