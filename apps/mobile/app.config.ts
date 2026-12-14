@@ -1,7 +1,21 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 
+import { createRunOncePlugin } from 'expo/config-plugins'
+
 // A separate installed app keeps device tests away from real accounts and OTA.
 const isE2E = process.env.POSTFLY_MOBILE_E2E === 'true'
+
+// Device signing for `expo run:ios --device`, using the same Apple team as the
+// desktop notarization. A free Apple ID (Personal Team) cannot sign the Sign in
+// with Apple capability, so that mode drops it and usually needs its own bundle
+// identifier, as identifiers are unique per team.
+const iosTeamId = process.env.APPLE_TEAM_ID || undefined
+const isPersonalTeam = process.env.POSTFLY_IOS_PERSONAL_TEAM === 'true'
+const iosBundleId = isE2E ? 'io.postfly.mobile.e2e' : process.env.POSTFLY_IOS_BUNDLE_ID || 'io.postfly.mobile'
+
+// Prebuild applies expo-apple-authentication's plugin automatically once the
+// package is installed. Recording it as already applied skips its entitlement.
+const withoutAppleSignIn = createRunOncePlugin(config => config, 'expo-apple-authentication')
 
 // 品牌色：晨光 background #EEEDE8，夜空 background #0A0B0A（docs/brand/README.md）
 const SPLASH = {
@@ -30,9 +44,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     url: process.env.EXPO_PUBLIC_EAS_UPDATES_URL ?? 'https://u.expo.dev/placeholder'
   },
   ios: {
-    bundleIdentifier: isE2E ? 'io.postfly.mobile.e2e' : 'io.postfly.mobile',
+    bundleIdentifier: iosBundleId,
+    ...(iosTeamId && { appleTeamId: iosTeamId }),
     supportsTablet: true,
-    usesAppleSignIn: true,
+    usesAppleSignIn: !isPersonalTeam,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       ...(isE2E && { NSAppTransportSecurity: { NSAllowsLocalNetworking: true } })
@@ -66,7 +81,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-image-picker',
     'expo-web-browser',
-    'expo-apple-authentication',
+    isPersonalTeam ? withoutAppleSignIn : 'expo-apple-authentication',
     '@react-native-google-signin/google-signin',
     'expo-localization',
     [
