@@ -27,6 +27,7 @@ import { GoLink } from '../../common/components/go-link'
 import { pathsConfig } from '../../config/paths'
 import { authClient } from '../../lib/auth/client'
 import { useTheme } from '../../lib/privider/theme'
+import { useFeatureFlags } from './flags'
 import { activeProductSection, PRODUCT_NAV } from './nav'
 import { UploadsProvider, useUploads } from './uploads'
 import { resolveWorkspace } from './workspace'
@@ -68,6 +69,8 @@ export interface ProductShellProps {
 export function ProductShell({ user, accountLinks = true, children }: ProductShellProps) {
   const { t } = useTranslation(['product'])
   const name = user.name?.trim()
+  // 启动时拉取功能开关，页面里的 useFeatureFlag 直接读缓存。
+  useFeatureFlags()
   const workspace = useQuery({
     queryKey: ['product', 'workspace', user.id],
     queryFn: () =>

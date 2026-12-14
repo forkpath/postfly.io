@@ -1,4 +1,5 @@
 export { ProductEmptyPage } from './empty-page'
+export { useFeatureFlag, useFeatureFlags } from './flags'
 export { LibraryPage } from './library/library-page'
 export { activeProductSection, PRODUCT_NAV } from './nav'
 export type { ProductNavItem, ProductSection } from './nav'
