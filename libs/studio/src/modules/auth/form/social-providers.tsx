@@ -63,7 +63,7 @@ const SocialProvider = ({
   )
 }
 
-export const SocialProviders = memo<SocialProvidersProps>(({ providers, redirectTo = pathsConfig.user.profile }) => {
+export const SocialProviders = memo<SocialProvidersProps>(({ providers, redirectTo = pathsConfig.app.home }) => {
   const { provider: actualProvider, setProvider, isSubmitting, setIsSubmitting } = useAuthFormStore()
 
   const signIn = useMutation({

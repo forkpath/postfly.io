@@ -32,7 +32,7 @@ interface PasswordLoginFormProps {
 }
 
 export const PasswordLoginForm = memo<PasswordLoginFormProps>(
-  ({ redirectTo = pathsConfig.user.profile, email, onTwoFactorRedirect }) => {
+  ({ redirectTo = pathsConfig.app.home, email, onTwoFactorRedirect }) => {
     const { t } = useTranslation(['common', 'auth'])
     const { provider, setProvider, isSubmitting, setIsSubmitting } = useAuthFormStore()
 

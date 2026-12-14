@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "home": "首页",
+    "library": "资产库",
+    "studio": "创作",
+    "radar": "动态",
+    "publish": "发布",
+    "label": "主导航"
+  },
+  "topbar": {
+    "search": "搜索或跳转…",
+    "activity": "任务",
+    "activityRunning_one": "{{count}} 个进行中",
+    "activityRunning_other": "{{count}} 个进行中",
+    "notifications": "通知",
+    "new": "新建",
+    "theme": "切换主题",
+    "account": "账号",
+    "settings": "设置",
+    "admin": "管理后台",
+    "signOut": "退出登录"
+  },
+  "workspace": {
+    "defaultName": "{{name}}的工作区",
+    "fallbackName": "我的工作区",
+    "preparing": "正在准备你的工作区…",
+    "error": "无法打开你的工作区。",
+    "retry": "重试"
+  },
+  "empty": {
+    "home": {
+      "title": "从这里开始一天",
+      "description": "最近收集的内容、进行中的任务和待发布的计划会显示在首页。"
+    },
+    "studio": {
+      "title": "在创作中编辑",
+      "description": "编辑文档、图片、音频和视频，需要时用 AI 协助。创作将在后续版本开放。"
+    },
+    "radar": {
+      "title": "动态里还没有内容",
+      "description": "追踪账号和来源，对方发布时第一时间提醒你。动态将在后续版本开放。"
+    },
+    "publish": {
+      "title": "还没有发布计划",
+      "description": "安排发布、连接渠道，并自动把作品分发出去。发布将在后续版本开放。"
+    },
+    "comingSoon": "即将开放"
+  },
+  "library": {
+    "title": "资产库",
+    "count_one": "{{count}} 个资产",
+    "count_other": "{{count}} 个资产",
+    "filter": {
+      "all": "全部",
+      "video": "视频",
+      "image": "图片",
+      "audio": "音频",
+      "doc": "文档"
+    },
+    "upload": "上传",
+    "uploading": "正在上传 {{name}}",
+    "uploadProgress": "{{percent}}%",
+    "uploadFailed": "{{name}} 上传失败",
+    "uploadRetry": "继续上传",
+    "uploadDismiss": "关闭",
+    "uploadUnsupported": "不支持 {{name}} 的文件类型",
+    "uploadTooLarge": "{{name}} 超过 5 GB 的上限",
+    "dropHint": "把文件拖到这里，添加到资产库",
+    "empty": {
+      "title": "资产库还是空的",
+      "description": "上传图片、视频、音频或文本，开始使用。",
+      "filtered": "没有符合筛选条件的资产。"
+    },
+    "error": "无法加载资产库。",
+    "retry": "重试",
+    "loadMore": "加载更多",
+    "status": {
+      "processing": "处理中",
+      "failed": "处理失败"
+    },
+    "type": {
+      "image": "图片",
+      "video": "视频",
+      "audio": "音频",
+      "doc": "文档"
+    }
+  }
+}

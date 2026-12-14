@@ -4,6 +4,12 @@
 
 在 api-core 上提供 React Query context、query/mutation 工厂与 auth/billing/organization/admin/storage 域请求封装；负责缓存 key 与客户端数据流。
 
+## 内容域与上传
+
+`src/domains/content.ts` 封装资产、项目、标签、任务接口（`contentKeys` / `contentQueries` / `contentMutations` / `contentRequests`），请求与响应都按 `@libs/asset-contract` 校验，cache key 带组织 id。
+
+`uploadAsset(api, { organizationId, source, request })` 完成整条分片直传：申请、按批取预签名地址、并发 PUT 到对象存储、完成。失败时抛出带 `uploadId` 的 `UploadPartError`，再次调用并传 `resumeUploadId` 即只补缺的分片。`source` 只需要 `size` 和 `slice`，浏览器的 `File` 与 React Native 的 `Blob` 都能用；`transport` 可替换默认的 `fetch`。
+
 ## Tags、使用者与场景
 
 `type:data-access` · `runtime:universal` · `domain:composition`。

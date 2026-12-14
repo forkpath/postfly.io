@@ -25,7 +25,7 @@ import {
 import { pathsConfig } from '../../../../config/paths'
 import { auth } from '../../lib/api'
 
-const BackupCodeForm = memo<FormProps>(({ redirectTo = pathsConfig.user.profile }) => {
+const BackupCodeForm = memo<FormProps>(({ redirectTo = pathsConfig.app.home }) => {
   const navigate = useNavigate()
   const { t } = useTranslation(['common', 'auth'])
   const form = useForm({

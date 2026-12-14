@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "home": "Home",
+    "library": "Library",
+    "studio": "Studio",
+    "radar": "Radar",
+    "publish": "Publish",
+    "label": "Main navigation"
+  },
+  "topbar": {
+    "search": "Search or jump to…",
+    "activity": "Activity",
+    "activityRunning_one": "{{count}} running",
+    "activityRunning_other": "{{count}} running",
+    "notifications": "Notifications",
+    "new": "New",
+    "theme": "Switch theme",
+    "account": "Account",
+    "settings": "Settings",
+    "admin": "Admin",
+    "signOut": "Sign out"
+  },
+  "workspace": {
+    "defaultName": "{{name}}'s workspace",
+    "fallbackName": "My workspace",
+    "preparing": "Setting up your workspace…",
+    "error": "We couldn't open your workspace.",
+    "retry": "Try again"
+  },
+  "empty": {
+    "home": {
+      "title": "Your day starts here",
+      "description": "Recent saves, running jobs and what's scheduled to post will show up on Home."
+    },
+    "studio": {
+      "title": "Create in Studio",
+      "description": "Edit documents, images, audio and video, with AI when you want it. Studio opens in a later release."
+    },
+    "radar": {
+      "title": "Nothing on Radar yet",
+      "description": "Track accounts and sources, and get a live alert when they post. Radar opens in a later release."
+    },
+    "publish": {
+      "title": "Nothing scheduled",
+      "description": "Plan posts, connect channels and automate where your work goes. Publish opens in a later release."
+    },
+    "comingSoon": "Coming soon"
+  },
+  "library": {
+    "title": "Library",
+    "count_one": "{{count}} asset",
+    "count_other": "{{count}} assets",
+    "filter": {
+      "all": "All",
+      "video": "Video",
+      "image": "Images",
+      "audio": "Audio",
+      "doc": "Docs"
+    },
+    "upload": "Upload",
+    "uploading": "Uploading {{name}}",
+    "uploadProgress": "{{percent}}%",
+    "uploadFailed": "Couldn't upload {{name}}",
+    "uploadRetry": "Resume",
+    "uploadDismiss": "Dismiss",
+    "uploadUnsupported": "{{name}} isn't a supported file type",
+    "uploadTooLarge": "{{name}} is larger than the 5 GB limit",
+    "dropHint": "Drop files to add them to your library",
+    "empty": {
+      "title": "Your library is empty",
+      "description": "Upload images, video, audio or text to get started.",
+      "filtered": "No assets match this filter."
+    },
+    "error": "We couldn't load your library.",
+    "retry": "Try again",
+    "loadMore": "Load more",
+    "status": {
+      "processing": "Processing",
+      "failed": "Processing failed"
+    },
+    "type": {
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio",
+      "doc": "Doc"
+    }
+  }
+}
