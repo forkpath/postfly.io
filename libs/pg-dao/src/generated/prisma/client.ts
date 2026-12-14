@@ -144,3 +144,8 @@ export type Job = Prisma.JobModel
  * 
  */
 export type InboxMessage = Prisma.InboxMessageModel
+/**
+ * Model FeatureFlag
+ * 服务端下发的功能开关覆盖值。只存与注册表默认值不同的开关；注册表在 @libs/platform-contract。
+ */
+export type FeatureFlag = Prisma.FeatureFlagModel

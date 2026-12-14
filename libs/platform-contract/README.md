@@ -41,3 +41,18 @@ pnpm nx run platform-contract:test --run
 现有用例示例：[src/lib/platform-contract.spec.ts](src/lib/platform-contract.spec.ts)。
 
 新增用例放项目 `src` 内，按配置 include 使用 `*.spec.ts`/`*.spec.tsx`；先看 [测试指南](../../docs/development/testing.md) 的环境、mock 与非零用例要求。
+
+## 功能开关
+
+`FEATURE_FLAGS` 是全部功能开关的注册表，每个开关在这里声明默认值。新增开关只改这一处，各端即可用 `FeatureFlagKey` 做类型检查。
+
+- 服务端只保存覆盖值：`public.feature_flag` 表里有某个 key 的行时，以该行的 `enabled` 为准；没有行时用默认值。注册表里没有的 key 不会下发。
+- engine 通过 `GET /api/v1/flags` 下发合并后的开关表，匿名可读，结果缓存 15 秒，所以改库后最迟 15 秒生效。
+- 客户端用 `@libs/api-client` 的 `flagQueries.all` 拉取，`libs/studio` 提供 `useFeatureFlag(key)`；拉取失败或还没返回时按默认值运行。
+- 打开一个开关：`insert into feature_flag (key, enabled, updated_at) values ('extension.video-capture', true, now()) on conflict (key) do update set enabled = excluded.enabled, updated_at = now();`
+
+当前开关：
+
+| key                       | 默认 | 说明                                      |
+| ------------------------- | ---- | ----------------------------------------- |
+| `extension.video-capture` | 关   | 浏览器插件在特定站点转储视频（M1.3 交付） |

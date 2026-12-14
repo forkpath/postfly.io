@@ -17,3 +17,14 @@ model InboxMessage {
   @@map("worker_inbox")
   @@schema("public")
 }
+
+/// 服务端下发的功能开关覆盖值。只存与注册表默认值不同的开关；注册表在 @libs/platform-contract。
+model FeatureFlag {
+  key       String   @id
+  enabled   Boolean
+  note      String?
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("feature_flag")
+  @@schema("public")
+}
