@@ -17,7 +17,19 @@ export interface Workspace {
   created: boolean
 }
 
-export function workspaceSlug(random: () => string = () => crypto.randomUUID()): string {
+/** React Native 的 Hermes 没有 crypto.randomUUID；slug 只需不易撞，不需要密码学强度。 */
+function randomId(): string {
+  const uuid = globalThis.crypto?.randomUUID?.()
+  if (uuid) return uuid
+  let value = ''
+  while (value.length < 12)
+    value += Math.floor(Math.random() * 0x100000000)
+      .toString(16)
+      .padStart(8, '0')
+  return value
+}
+
+export function workspaceSlug(random: () => string = randomId): string {
   return `ws-${random().replace(/-/g, '').slice(0, 12)}`
 }
 

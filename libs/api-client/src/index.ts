@@ -43,6 +43,10 @@ export {
   contentQueries,
   contentRequests,
   fetchUploadPart,
+  rejectUpload,
+  resolveWorkspace,
+  useUploadQueue,
+  workspaceSlug,
   flagKeys,
   flagQueries,
   uploadAsset,
@@ -60,9 +64,16 @@ export type {
   AssetListFilter,
   JobListFilter,
   UploadAssetOptions,
+  UploadCandidate,
+  UploadItem,
+  UploadQueue,
+  UploadRejection,
+  UploadState,
   UploadPartTransport,
   UploadProgress,
-  UploadSource
+  UploadSource,
+  Workspace,
+  WorkspaceClient
 } from './domains'
 
 // Utils (Hono compatibility)

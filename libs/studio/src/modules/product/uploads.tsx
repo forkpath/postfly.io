@@ -1,31 +1,14 @@
 import type { ReactNode } from 'react'
+import type { UploadCandidate, UploadQueue } from '@libs/api-client'
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { createContext, useCallback, useContext, useMemo } from 'react'
 
-import { contentKeys, uploadAsset, UploadPartError, useApiClient } from '@libs/api-client'
-import { assetTypeFromMime, UPLOAD_MAX_FILE_SIZE } from '@libs/asset-contract'
+import { useApiClient, useUploadQueue } from '@libs/api-client'
 
-export type UploadState = 'uploading' | 'done' | 'failed' | 'rejected'
-export type UploadRejection = 'unsupported' | 'tooLarge'
+export type { UploadItem } from '@libs/api-client'
 
-export interface UploadItem {
-  key: string
-  name: string
-  state: UploadState
-  /** 0–100 */
-  percent: number
-  rejection?: UploadRejection
-  /** 失败后可以续传时保留，重试只补缺的分片。 */
-  resumeUploadId?: string
-}
-
-interface UploadsValue {
-  items: UploadItem[]
-  active: number
+interface UploadsValue extends Omit<UploadQueue, 'start'> {
   start(files: Iterable<File>): void
-  retry(key: string): void
-  dismiss(key: string): void
 }
 
 const UploadsContext = createContext<UploadsValue | null>(null)
@@ -39,86 +22,21 @@ export function uploadMime(file: Pick<File, 'name' | 'type'>): string {
   return ''
 }
 
-export function rejectUpload(file: Pick<File, 'name' | 'type' | 'size'>): UploadRejection | null {
-  if (assetTypeFromMime(uploadMime(file)) === null) return 'unsupported'
-  if (file.size > UPLOAD_MAX_FILE_SIZE || file.size <= 0) return 'tooLarge'
-  return null
+function toCandidate(file: File): UploadCandidate {
+  return { name: file.name, mime: uploadMime(file), size: file.size, open: () => file }
 }
 
 export function UploadsProvider({ organizationId, children }: { organizationId: string; children: ReactNode }) {
   const api = useApiClient()
-  const queryClient = useQueryClient()
-  const [items, setItems] = useState<UploadItem[]>([])
-  const files = useRef(new Map<string, File>())
-  const sequence = useRef(0)
-
-  const patch = useCallback((key: string, value: Partial<UploadItem>) => {
-    setItems(current => current.map(item => (item.key === key ? { ...item, ...value } : item)))
-  }, [])
-
-  const run = useCallback(
-    async (key: string, file: File, resumeUploadId?: string) => {
-      patch(key, { state: 'uploading' })
-      try {
-        await uploadAsset(api, {
-          organizationId,
-          source: file,
-          resumeUploadId,
-          request: { filename: file.name, mime: uploadMime(file) },
-          onProgress: progress =>
-            patch(key, {
-              resumeUploadId: progress.uploadId,
-              percent: Math.floor((progress.uploadedBytes / progress.totalBytes) * 100)
-            })
-        })
-        files.current.delete(key)
-        patch(key, { state: 'done', percent: 100 })
-        await queryClient.invalidateQueries({ queryKey: contentKeys.assets(organizationId) })
-      } catch (error) {
-        patch(key, {
-          state: 'failed',
-          ...(error instanceof UploadPartError ? { resumeUploadId: error.uploadId } : {})
-        })
-      }
-    },
-    [api, organizationId, patch, queryClient]
-  )
+  const queue = useUploadQueue(api, organizationId)
+  const { start: startCandidates } = queue
 
   const start = useCallback(
-    (selected: Iterable<File>) => {
-      for (const file of selected) {
-        const key = `upload-${++sequence.current}`
-        const rejection = rejectUpload(file)
-        if (rejection) {
-          setItems(current => [...current, { key, name: file.name, state: 'rejected', percent: 0, rejection }])
-          continue
-        }
-        files.current.set(key, file)
-        setItems(current => [...current, { key, name: file.name, state: 'uploading', percent: 0 }])
-        void run(key, file)
-      }
-    },
-    [run]
+    (files: Iterable<File>) => startCandidates(Array.from(files, toCandidate)),
+    [startCandidates]
   )
+  const value = useMemo<UploadsValue>(() => ({ ...queue, start }), [queue, start])
 
-  const retry = useCallback(
-    (key: string) => {
-      const file = files.current.get(key)
-      const item = items.find(candidate => candidate.key === key)
-      if (file && item) void run(key, file, item.resumeUploadId)
-    },
-    [items, run]
-  )
-
-  const dismiss = useCallback((key: string) => {
-    files.current.delete(key)
-    setItems(current => current.filter(item => item.key !== key))
-  }, [])
-
-  const value = useMemo<UploadsValue>(
-    () => ({ items, active: items.filter(item => item.state === 'uploading').length, start, retry, dismiss }),
-    [dismiss, items, retry, start]
-  )
   return <UploadsContext.Provider value={value}>{children}</UploadsContext.Provider>
 }
 

@@ -10,6 +10,8 @@
 
 `uploadAsset(api, { organizationId, source, request })` 完成整条分片直传：申请、按批取预签名地址、并发 PUT 到对象存储、完成。失败时抛出带 `uploadId` 的 `UploadPartError`，再次调用并传 `resumeUploadId` 即只补缺的分片。`source` 只需要 `size` 和 `slice`，浏览器的 `File` 与 React Native 的 `Blob` 都能用；`transport` 可替换默认的 `fetch`。
 
+各端共用的两块客户端逻辑也在这里：`resolveWorkspace` 在进入产品界面时确定当前工作区（没有组织就建个人工作区），`useUploadQueue(api, organizationId)` 管理上传队列（进度、失败续传、移除），Web 传 `File`，移动端传按 uri 取 Blob 的 `UploadCandidate`。
+
 ## Tags、使用者与场景
 
 `type:data-access` · `runtime:universal` · `domain:composition`。

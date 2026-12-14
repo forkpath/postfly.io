@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 
+import { resolveWorkspace } from '@libs/api-client'
 import { hasAdminPermission } from '@libs/auth-contract'
 import { useTranslation } from '@libs/i18n'
 import { cn } from '@libs/ui-core'
@@ -30,7 +31,6 @@ import { useTheme } from '../../lib/privider/theme'
 import { useFeatureFlags } from './flags'
 import { activeProductSection, PRODUCT_NAV } from './nav'
 import { UploadsProvider, useUploads } from './uploads'
-import { resolveWorkspace } from './workspace'
 
 const WorkspaceContext = createContext<string | null>(null)
 

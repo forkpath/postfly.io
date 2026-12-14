@@ -4,11 +4,11 @@ import { useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 
 import { contentKeys, contentRequests, useApiClient } from '@libs/api-client'
+import { assetMeta, formatDuration } from '@libs/asset-contract'
 import { useTranslation } from '@libs/i18n'
 import { cn } from '@libs/ui-core'
 import { Badge, Button, Icons, Skeleton } from '@libs/ui-web'
 
-import { assetMeta, formatDuration } from '../format'
 import { ProductPage, useWorkspaceId } from '../product-shell'
 
 const FILTERS = ['all', 'video', 'image', 'audio', 'doc'] as const

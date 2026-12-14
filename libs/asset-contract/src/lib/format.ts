@@ -1,4 +1,4 @@
-import type { Asset } from '@libs/asset-contract'
+import type { Asset } from './asset'
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
 

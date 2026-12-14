@@ -1,8 +1,9 @@
-import type { WorkspaceClient } from './workspace'
+import type { WorkspaceClient } from '../workspace'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { resolveWorkspace, workspaceSlug } from './workspace'
+import { rejectUpload } from '../upload-queue'
+import { resolveWorkspace, workspaceSlug } from '../workspace'
 
 function client(organizations: string[], active: string | null) {
   return {
@@ -42,5 +43,15 @@ describe('resolveWorkspace', () => {
 
   it('generates url-safe slugs', () => {
     expect(workspaceSlug(() => '0f8fad5b-d9cb-469f-a165-70867728950e')).toBe('ws-0f8fad5bd9cb')
+  })
+})
+
+describe('rejectUpload', () => {
+  it('rejects unsupported types and empty or oversized files before any request is made', () => {
+    expect(rejectUpload({ mime: 'image/png', size: 10 })).toBeNull()
+    expect(rejectUpload({ mime: 'application/zip', size: 10 })).toBe('unsupported')
+    expect(rejectUpload({ mime: '', size: 10 })).toBe('unsupported')
+    expect(rejectUpload({ mime: 'video/mp4', size: 0 })).toBe('tooLarge')
+    expect(rejectUpload({ mime: 'video/mp4', size: 6 * 1024 ** 3 })).toBe('tooLarge')
   })
 })
