@@ -1682,6 +1682,7 @@ export type I18nTranslations = {
             "studio": string;
             "radar": string;
             "publish": string;
+            "capture": string;
             "label": string;
         };
         "topbar": {
@@ -1761,6 +1762,17 @@ export type I18nTranslations = {
                 "audio": string;
                 "doc": string;
             };
+        };
+        "capture": {
+            "title": string;
+            "description": string;
+            "pick": string;
+            "picking": string;
+            "permissionDenied": string;
+            "openSettings": string;
+            "pickFailed": string;
+            "uploaded": string;
+            "later": string;
         };
     };
     "validation": {

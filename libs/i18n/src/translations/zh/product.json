@@ -5,6 +5,7 @@
     "studio": "创作",
     "radar": "动态",
     "publish": "发布",
+    "capture": "采集",
     "label": "主导航"
   },
   "topbar": {
@@ -84,5 +85,16 @@
       "audio": "音频",
       "doc": "文档"
     }
+  },
+  "capture": {
+    "title": "采集",
+    "description": "把手机里的照片和视频添加到资产库。",
+    "pick": "从相册选择",
+    "picking": "正在打开相册…",
+    "permissionDenied": "Postfly 需要访问相册才能上传。你可以在系统设置中允许。",
+    "openSettings": "打开设置",
+    "pickFailed": "无法读取这个项目，请重新选择。",
+    "uploaded": "已添加到资产库",
+    "later": "在这里拍照和录制将在后续版本开放。"
   }
 }

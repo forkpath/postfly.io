@@ -5,6 +5,7 @@
     "studio": "Studio",
     "radar": "Radar",
     "publish": "Publish",
+    "capture": "Capture",
     "label": "Main navigation"
   },
   "topbar": {
@@ -84,5 +85,16 @@
       "audio": "Audio",
       "doc": "Doc"
     }
+  },
+  "capture": {
+    "title": "Capture",
+    "description": "Add photos and videos from your phone to your library.",
+    "pick": "Choose from Photos",
+    "picking": "Opening Photos…",
+    "permissionDenied": "Postfly needs access to your photos to upload them. You can allow it in Settings.",
+    "openSettings": "Open Settings",
+    "pickFailed": "We couldn't read that item. Try choosing it again.",
+    "uploaded": "Added to your library",
+    "later": "Taking photos and recording here arrives in a later release."
   }
 }
