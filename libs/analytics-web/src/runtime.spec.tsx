@@ -8,7 +8,14 @@ import {
   registerExtensionAnalyticsAdapter
 } from '@libs/analytics'
 
-const sdk = vi.hoisted(() => ({ init: vi.fn(), capture: vi.fn(), identify: vi.fn(), reset: vi.fn(), __loaded: false }))
+const sdk = vi.hoisted(() => ({
+  init: vi.fn(),
+  register: vi.fn(),
+  capture: vi.fn(),
+  identify: vi.fn(),
+  reset: vi.fn(),
+  __loaded: false
+}))
 vi.mock('posthog-js', () => ({ default: sdk }))
 vi.mock('@posthog/react', () => ({ PostHogProvider: ({ children }: { children: unknown }) => children }))
 afterEach(() => {
@@ -43,6 +50,7 @@ it('tracks configured Web events and exposes only public environment keys', asyn
   const { webEnv } = await import('./env')
   const web = await import('./index')
   expect(Object.keys(webEnv).every(key => key.startsWith('VITE_'))).toBe(true)
+  expect(sdk.register).toHaveBeenCalledExactlyOnceWith({ platform: 'web' })
   web.track('web-event', { value: 4 })
   web.identify('user-1')
   web.reset()

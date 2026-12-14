@@ -2,6 +2,7 @@ import type { AnalyticsDesktopAdapter } from '@libs/analytics'
 
 import posthog from 'posthog-js'
 
+import { analyticsSuperProperties } from '@libs/analytics'
 import { desktopEnv } from '@libs/analytics-web/env'
 
 const key = desktopEnv.VITE_POSTHOG_KEY
@@ -15,6 +16,7 @@ if (key && !posthog.__loaded) {
     disable_external_dependency_loading: true,
     disable_session_recording: true
   })
+  posthog.register(analyticsSuperProperties('desktop'))
 }
 
 export const posthogDesktopAnalyticsAdapter: AnalyticsDesktopAdapter = {

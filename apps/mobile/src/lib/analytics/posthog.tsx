@@ -7,7 +7,7 @@ import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency'
 import PostHog, { PostHogProvider } from 'posthog-react-native'
 import { AppState } from 'react-native'
 
-import { AnalyticsProvider, registerMobileAnalyticsAdapter } from '@libs/analytics'
+import { AnalyticsProvider, analyticsSuperProperties, registerMobileAnalyticsAdapter } from '@libs/analytics'
 import { mobileEnv } from '@libs/analytics-native/env'
 
 let client: PostHog | null = null
@@ -16,10 +16,13 @@ function getClient(): PostHog | null {
   const key = mobileEnv.EXPO_PUBLIC_POSTHOG_KEY
   if (!key) return null
 
-  client ??= new PostHog(key, {
-    host: mobileEnv.EXPO_PUBLIC_POSTHOG_HOST,
-    defaultOptIn: false
-  })
+  if (!client) {
+    client = new PostHog(key, {
+      host: mobileEnv.EXPO_PUBLIC_POSTHOG_HOST,
+      defaultOptIn: false
+    })
+    void client.register(analyticsSuperProperties('mobile'))
+  }
 
   return client
 }
