@@ -39,6 +39,9 @@ pnpm exec dotenv -e .env.local-test -- pnpm nx run engine:serve
 - RevenueCat：移动公开 SDK key 与服务端 REST key、Webhook Authorization secret 各不相同。
 - PostHog/GA/Sentry：项目后台提供 key、host、measurement ID、DSN；GA secret 仅 Node，DSN 不是上传/管理 token。
 - 邮件/短信/存储/搜索：厂商后台或最小权限账号提供；域名/签名/模板/bucket/index 事先配置。
+- 对象存储：本地由 Compose 里的 MinIO 提供，`STORAGE_END_POINT` 指向它；部署环境用 AWS S3，填 bucket、region 和访问密钥，`STORAGE_END_POINT` 留空。客户端把分片直接 PUT 到预签名地址，所以 bucket 的 CORS 要允许 Web 源的 `PUT` 并暴露 `ETag`；预签名地址的主机与 `STORAGE_END_POINT` 不同时填 `STORAGE_PUBLIC_END_POINT`。
+- 搜索：本地 Compose 提供单节点 Elasticsearch（`ELASTICSEARCH_HOST`、`ELASTICSEARCH_PORT`，无鉴权）；部署环境填托管集群地址与 `ELASTICSEARCH_API_KEY`。MinIO 与 Elasticsearch 只出现在开发 Compose，不进入部署用的 Compose。
+- 功能开关：不走环境变量。默认值在 `@libs/platform-contract` 的 `FEATURE_FLAGS`，覆盖值在数据库 `feature_flag` 表，客户端启动时从 `GET /api/v1/flags` 拉取，见该库 README。
 - 功能选项：例如 ORGANIZATION_BILLING_ENABLED 仅在业务启用组织计费时开启，与数据库初始化无关。
 
 各 README 列出自身配置和必要的依赖配置链接。新增 env 同步文档与缓存输入；schema 校验仍由代码负责。不要假定 .env.example 已列出每个可选功能变量。

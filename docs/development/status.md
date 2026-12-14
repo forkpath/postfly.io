@@ -16,8 +16,23 @@
 | 自托管 Runner | Mobile 与 Desktop 客户端测试可通过仓库变量切到自有 Mac/Windows，默认仍用托管 runner。见 [自托管 Runner](self-hosted-runners.md)                                             |
 | 依赖安全      | 官方 registry 审计；本地补丁必须有期限和回归测试；`pnpm ci:patches` 报告补丁的上游新版本。见 [依赖治理](dependency-governance.md)                                           |
 
+## 产品能力（M0 地基）
+
+逐条验收结果见 [M0 验收清单](../plan/acceptance/M0.md)。
+
+| 能力           | 状态与入口                                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 资产上传       | 分片直传对象存储、断点续传；接口在 `/api/v1/organizations/:organizationId/{uploads,assets,jobs,projects,tags}`，客户端封装为 `@libs/api-client` 的 `uploadAsset` 与 `useUploadQueue` |
+| 后台任务       | worker 七类队列与 scheduler；上传完成后抽取媒体元数据，`job.updated` 经 pulse 推送                                                                                                   |
+| 产品壳         | Web / Desktop 共用 `libs/studio/src/modules/product`（侧栏、空状态、Library）；移动端五个标签页在 `apps/mobile/src/modules/product`；插件弹窗显示登录态与「最近收集」                |
+| 功能开关       | 注册表在 `@libs/platform-contract`，覆盖值在 `feature_flag` 表，`GET /api/v1/flags` 下发                                                                                             |
+| 请求追踪       | Kong 为每个请求生成 `X-Request-Id`，engine 写入日志与事件 `correlationId`，客户端报错带 `requestId`                                                                                  |
+| 本地对象与搜索 | 开发 Compose 内置 MinIO 与 Elasticsearch，`pnpm bootstrap` 一并启动                                                                                                                  |
+
 ## 已知限制
 
+- **产品能力待验收**：Desktop 打包产物的上传、iPhone 与 Android 真机的相册上传尚未验证；Library 暂无缩略图，
+  处理中的资产靠轮询刷新；Sentry 与 PostHog 需填入各端密钥后在 staging 验证。
 - **部署**：staging 的 Kong 网关、公网 HTTPS 和 production 部署尚未完成验收。步骤见
   [GitHub 部署配置](github-deployment-setup.md)。
 - **安全补丁期限**：`.github/security-mitigations.json` 中的补丁豁免到期后，审计会按未修复处理并阻断 CI。
