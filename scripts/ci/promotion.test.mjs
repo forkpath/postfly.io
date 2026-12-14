@@ -129,9 +129,14 @@ test('development, Testcontainers and deployment use the same immutable infrastr
     assert.equal(development.services[service].image, image)
   }
   // MinIO replaces AWS S3 locally and in tests; it is pinned too, but must never be deployed.
-  assert.deepEqual(Object.keys(developmentOnlyImages), ['minio'])
+  assert.deepEqual(Object.keys(developmentOnlyImages), ['minio', 'elasticsearch'])
   assert.match(developmentOnlyImages.minio, /^cgr\.dev\/chainguard\/minio:latest@sha256:[a-f0-9]{64}$/)
   assert.equal(parse(readFileSync('docker/docker-compose.infra.yml', 'utf8')).services.minio, undefined)
+  // Elasticsearch is local-only until search ships; pin it the same way.
+  assert.match(
+    developmentOnlyImages.elasticsearch,
+    /^docker\.elastic\.co\/elasticsearch\/elasticsearch:[\d.]+@sha256:[a-f0-9]{64}$/
+  )
   for (const workflow of ['ci', 'deploy']) {
     const config = parse(readFileSync(`.github/workflows/${workflow}.yml`, 'utf8'))
     const databases = Object.values(config.jobs).flatMap(job => Object.values(job.services ?? {}))

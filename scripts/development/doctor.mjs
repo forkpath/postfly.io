@@ -98,7 +98,7 @@ export async function doctor({ running = false, mobile, e2e = false } = {}) {
         .split('\n')
         .filter(Boolean)
         .map(line => JSON.parse(line))
-      for (const name of ['postgres', 'redis', 'mongo', 'rabbitmq', 'minio', 'kong']) {
+      for (const name of ['postgres', 'redis', 'mongo', 'rabbitmq', 'minio', 'elasticsearch', 'kong']) {
         if (!services.some(service => service.Service === name && service.Health === 'healthy')) {
           throw new Error(`${name} is not healthy; run pnpm docker:dev`)
         }

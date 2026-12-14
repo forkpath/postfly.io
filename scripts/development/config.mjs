@@ -17,7 +17,8 @@ export const ports = {
   RABBITMQ_PORT: 5672,
   RABBITMQ_MANAGEMENT_PORT: 15672,
   MINIO_PORT: 9000,
-  MINIO_CONSOLE_PORT: 9001
+  MINIO_CONSOLE_PORT: 9001,
+  ELASTICSEARCH_PORT: 9200
 }
 
 // Expand only references declared in this file. Ambient shell secrets must never

@@ -13,9 +13,13 @@ export const infrastructureImages = Object.fromEntries(
   Object.entries(infrastructure.services).map(([service, config]) => [service, config.image])
 )
 // Object storage is AWS S3 when deployed; MinIO stands in for it in development and tests only,
-// so its image is pinned in the development Compose file and never shipped.
+// so its image is pinned in the development Compose file and never shipped. Elasticsearch is
+// local-only until search ships (M1.1), when it moves to the infrastructure Compose file.
 const development = parse(readFileSync(new URL('../../docker/docker-compose.dev.yml', import.meta.url), 'utf8'))
-export const developmentOnlyImages = { minio: development.services.minio.image }
+export const developmentOnlyImages = {
+  minio: development.services.minio.image,
+  elasticsearch: development.services.elasticsearch.image
+}
 export const TEST_STORAGE_BUCKET = 'postfly-test'
 
 // GenericContainer exposes lifecycle hooks and protected Docker create options.
