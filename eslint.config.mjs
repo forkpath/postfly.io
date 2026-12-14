@@ -258,11 +258,16 @@ export default [
               onlyDependOnLibsWithTags: ['domain:billing', 'domain:auth', 'domain:shared', 'domain:platform']
             },
             {
+              sourceTag: 'domain:content',
+              onlyDependOnLibsWithTags: ['domain:content', 'domain:auth', 'domain:shared', 'domain:platform']
+            },
+            {
               sourceTag: 'domain:composition',
               onlyDependOnLibsWithTags: [
                 'domain:composition',
                 'domain:auth',
                 'domain:billing',
+                'domain:content',
                 'domain:organization',
                 'domain:shared',
                 'domain:platform'

@@ -133,7 +133,8 @@ function verifyProjectGraph(graph) {
     domain: {
       auth: ['auth', 'platform', 'shared'],
       billing: ['auth', 'billing', 'platform', 'shared'],
-      composition: ['auth', 'billing', 'composition', 'organization', 'platform', 'shared'],
+      composition: ['auth', 'billing', 'composition', 'content', 'organization', 'platform', 'shared'],
+      content: ['auth', 'content', 'platform', 'shared'],
       organization: ['auth', 'organization', 'platform', 'shared'],
       platform: ['platform', 'shared'],
       shared: ['platform', 'shared']
