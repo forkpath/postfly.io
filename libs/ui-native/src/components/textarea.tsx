@@ -15,7 +15,7 @@ function Textarea({
   return (
     <TextInput
       className={cn(
-        'text-foreground border-input dark:bg-input/30 flex min-h-16 w-full flex-row rounded-md border bg-transparent px-3 py-2 font-sans text-base shadow-sm shadow-black/5',
+        'text-foreground border-input bg-muted flex min-h-16 w-full flex-row rounded-sm border px-4 py-3 font-sans text-base',
         props.editable === false && 'opacity-50',
         className
       )}

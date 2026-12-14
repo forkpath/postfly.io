@@ -313,16 +313,16 @@ pnpm dev:mobile:android  # = nx run mobile:run-android
 
 ```bash
 # 付费 Apple Developer 账号：只需 Team ID
-POSTFLY_IOS_TEAM_ID=ABCDE12345
+APPLE_TEAM_ID=ABCDE12345
 
 # 免费 Apple ID（Personal Team）：Personal Team 不支持“通过 Apple 登录”能力，
 # 且 Bundle ID 全局唯一，需要换成自己的
-POSTFLY_IOS_TEAM_ID=ABCDE12345
+APPLE_TEAM_ID=ABCDE12345
 POSTFLY_IOS_PERSONAL_TEAM=true
 POSTFLY_IOS_BUNDLE_ID=com.yourname.postfly
 ```
 
-`POSTFLY_IOS_TEAM_ID` 未设置时回退到 `APPLE_TEAM_ID`。Personal Team 模式会去掉 `com.apple.developer.applesignin` 权限，此时 Apple 登录按钮无法使用，其余登录方式不受影响。
+`APPLE_TEAM_ID` 同时用于桌面端 macOS 公证，两者使用同一个 Apple 开发团队。Personal Team 模式会去掉 `com.apple.developer.applesignin` 权限，此时 Apple 登录按钮无法使用，其余登录方式不受影响。
 
 运行：
 
@@ -364,7 +364,7 @@ Debug 构建允许 HTTP 明文访问开发机；Release 构建不允许，需使
 
 | 现象                                                               | 处理                                                                     |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `Signing for "Postfly" requires a development team`                | 配置 `POSTFLY_IOS_TEAM_ID` 后执行 `expo prebuild --platform ios --clean` |
+| `Signing for "Postfly" requires a development team`                | 配置 `APPLE_TEAM_ID` 后执行 `expo prebuild --platform ios --clean`       |
 | `Personal development teams ... do not support Sign in with Apple` | 设置 `POSTFLY_IOS_PERSONAL_TEAM=true` 并重新 prebuild                    |
 | `Failed to register bundle identifier`                             | Bundle ID 已被其他 Team 占用，设置 `POSTFLY_IOS_BUNDLE_ID`               |
 | Xcode 提示设备系统版本不受支持                                     | iPhone 系统比 Xcode 新（如 iOS 27 配 Xcode 26.5），升级 Xcode 或换设备   |

@@ -1,8 +1,2 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&display=swap');
 @import '../../../../../libs/ui-core/src/styles/globals.css';
 @import '../../../../../libs/ui-web/src/styles/globals.css';
-
-@theme {
-  --font-sans: 'Geist', sans-serif;
-  --font-mono: 'Geist Mono', monospace;
-}

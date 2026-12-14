@@ -11,10 +11,7 @@ function Command({ className, ...props }: React.ComponentProps<typeof CommandPri
   return (
     <CommandPrimitive
       data-slot="command"
-      className={cn(
-        'bg-popover text-popover-foreground flex size-full flex-col overflow-hidden rounded-xl!',
-        className
-      )}
+      className={cn('text-popover-foreground flex size-full flex-col overflow-hidden rounded-xl!', className)}
       {...props}
     />
   )

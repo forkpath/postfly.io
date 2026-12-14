@@ -8,7 +8,6 @@ export const appConfig = {
   url: env.VITE_URL,
   locale: env.VITE_DEFAULT_LOCALE,
   theme: {
-    mode: env.VITE_THEME_MODE,
-    color: env.VITE_THEME_COLOR
+    mode: env.VITE_THEME_MODE
   }
 } as const

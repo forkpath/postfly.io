@@ -1,4 +1,4 @@
-import type { ThemeColor, ThemeMode } from '@libs/ui-core'
+import type { ThemeMode } from '@libs/ui-core'
 
 import { APP_NAME } from '@libs/common'
 
@@ -7,8 +7,7 @@ const defaults = {
   url: 'http://localhost:3000',
   locale: 'en',
   theme: {
-    mode: 'system' as ThemeMode,
-    color: 'orange' as ThemeColor
+    mode: 'system' as ThemeMode
   }
 } as const
 
@@ -33,7 +32,6 @@ export const appConfig = {
   },
   locale: getViteEnv('VITE_DEFAULT_LOCALE', defaults.locale),
   theme: {
-    mode: getViteEnv('VITE_THEME_MODE', defaults.theme.mode) as ThemeMode,
-    color: getViteEnv('VITE_THEME_COLOR', defaults.theme.color) as ThemeColor
+    mode: getViteEnv('VITE_THEME_MODE', defaults.theme.mode) as ThemeMode
   }
 } as const

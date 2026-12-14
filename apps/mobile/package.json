@@ -11,8 +11,8 @@
     "eas-build-pre-install": "cd ../../ && node tools/scripts/eas-build-pre-install.mjs . apps/mobile"
   },
   "dependencies": {
-    "@expo-google-fonts/geist": "0.4.1",
     "@expo-google-fonts/geist-mono": "0.4.1",
+    "@expo-google-fonts/inter": "0.4.2",
     "@expo/dom-webview": "catalog:native",
     "@expo/metro": "catalog:native",
     "@expo/metro-runtime": "catalog:native",

@@ -5,10 +5,11 @@ import { createRunOncePlugin } from 'expo/config-plugins'
 // A separate installed app keeps device tests away from real accounts and OTA.
 const isE2E = process.env.POSTFLY_MOBILE_E2E === 'true'
 
-// Device signing for `expo run:ios --device`. A free Apple ID (Personal Team)
-// cannot sign the Sign in with Apple capability, so that mode drops it and
-// usually needs its own bundle identifier, as identifiers are unique per team.
-const iosTeamId = process.env.POSTFLY_IOS_TEAM_ID || process.env.APPLE_TEAM_ID || undefined
+// Device signing for `expo run:ios --device`, using the same Apple team as the
+// desktop notarization. A free Apple ID (Personal Team) cannot sign the Sign in
+// with Apple capability, so that mode drops it and usually needs its own bundle
+// identifier, as identifiers are unique per team.
+const iosTeamId = process.env.APPLE_TEAM_ID || undefined
 const isPersonalTeam = process.env.POSTFLY_IOS_PERSONAL_TEAM === 'true'
 const iosBundleId = isE2E ? 'io.postfly.mobile.e2e' : process.env.POSTFLY_IOS_BUNDLE_ID || 'io.postfly.mobile'
 
@@ -16,12 +17,14 @@ const iosBundleId = isE2E ? 'io.postfly.mobile.e2e' : process.env.POSTFLY_IOS_BU
 // package is installed. Recording it as already applied skips its entitlement.
 const withoutAppleSignIn = createRunOncePlugin(config => config, 'expo-apple-authentication')
 
+// 品牌色：晨光 background #EEEDE8，夜空 background #0A0B0A（docs/brand/README.md）
 const SPLASH = {
   imageWidth: 150,
   image: './public/images/splash/splash.png',
+  backgroundColor: '#EEEDE8',
   dark: {
-    image: './public/images/splash/splash.png',
-    backgroundColor: '#0D121C'
+    image: './public/images/splash/splash-dark.png',
+    backgroundColor: '#0A0B0A'
   }
 } as const
 
@@ -55,7 +58,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     adaptiveIcon: {
       monochromeImage: './public/images/icon/android/monochrome.png',
       foregroundImage: './public/images/icon/android/adaptive.png',
-      backgroundColor: '#0D121C'
+      backgroundColor: '#313C21'
     }
   },
   extra: {
