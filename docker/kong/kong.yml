@@ -31,6 +31,9 @@ services:
             - Authorization
             - Accept
             - Cookie
+            - X-Request-Id
+          exposed_headers:
+            - X-Request-Id
           credentials: true
           max_age: 3600
 
@@ -73,6 +76,15 @@ services:
           - https
 
 plugins:
+  # ─── Request id ──────────────────────────────────────────────
+  # 每个请求带一个 X-Request-Id：客户端没给就由网关生成，转给上游并回给客户端。
+  # engine 把它写进访问日志和事件的 correlationId，worker、pulse 沿用。
+  - name: correlation-id
+    config:
+      header_name: X-Request-Id
+      generator: uuid
+      echo_downstream: true
+
   # ─── Rate limiting ───────────────────────────────────────────
   - name: rate-limiting
     config:

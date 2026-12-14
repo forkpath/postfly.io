@@ -49,6 +49,20 @@ describe('Engine production HTTP assembly', () => {
     expect((await fetch(`${baseURL}/health`)).status).toBe(404)
   })
 
+  it('keeps a well-formed upstream request id, replaces anything else and always echoes it', async () => {
+    const path = `${baseURL}/api/v1/health`
+    const upstream = '6f1c2c0e-7a57-4d0b-9c58-2f4f2a0d9a11'
+    const kept = await fetch(path, { headers: { 'x-request-id': upstream } })
+    expect(kept.headers.get('x-request-id')).toBe(upstream)
+
+    const generated = (await fetch(path)).headers.get('x-request-id')
+    expect(generated).toMatch(/^[0-9a-f-]{36}$/)
+
+    const replaced = (await fetch(path, { headers: { 'x-request-id': 'not a valid id' } })).headers.get('x-request-id')
+    expect(replaced).toMatch(/^[0-9a-f-]{36}$/)
+    expect(replaced).not.toBe(generated)
+  })
+
   it('hands feature flags to signed-out clients, defaults first and stored overrides after the cache window', async () => {
     const key = 'extension.video-capture'
     await prisma.featureFlag.deleteMany()

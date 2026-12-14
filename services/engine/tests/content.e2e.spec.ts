@@ -231,7 +231,15 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
       { partNumber: 1, etag: etag1 },
       { partNumber: 2, etag: etag2 }
     ]
-    const done = await data(await request(uploadRoute + '/complete', 'POST', { parts }), completeUploadResSchema)
+    // The gateway's request id rides along so the job can be traced back to this call.
+    const requestId = `e2e-${randomUUID()}`
+    const completion = await fetch(baseURL + uploadRoute + '/complete', {
+      method: 'POST',
+      headers: { cookie: owner.cookie, 'Content-Type': 'application/json', 'x-request-id': requestId },
+      body: JSON.stringify({ parts })
+    })
+    expect(completion.headers.get('x-request-id')).toBe(requestId)
+    const done = await data(completion, completeUploadResSchema)
     expect(done.asset).toMatchObject({
       id: session.assetId,
       type: 'video',
@@ -273,6 +281,7 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
       id: done.jobId,
       type: ASSET_CREATED_EVENT,
       version: 1,
+      correlationId: requestId,
       actor: { userId: owner.id, organizationId: orgId },
       payload: {
         assetId: done.asset.id,

@@ -6,6 +6,7 @@ import { PrettyOptions } from 'pino-pretty'
 
 import { LoggerConfig, LogLevel } from './logger.config'
 import { LoggerService } from './logger.service'
+import { assignRequestId } from './request-id'
 
 interface LogTarget {
   target: string
@@ -47,6 +48,7 @@ export class LoggerModule {
                   targets
                 },
                 level: config?.level as LogLevel,
+                genReqId: assignRequestId,
                 customProps: req => ({
                   requestId: req.id,
                   context: scope
