@@ -12,7 +12,8 @@ const auth = vi.hoisted(() => ({ getSession: vi.fn(), list: vi.fn(), getActiveMe
 // redirects and TanStack navigation lifecycle run unchanged.
 vi.mock('@libs/studio', () => ({
   authClient: { getSession: auth.getSession, organization: auth },
-  pathsConfig: { auth: { login: '/auth/login' }, user: { profile: '/user/profile' } }
+  pathsConfig: { app: { home: '/home' }, auth: { login: '/auth/login' }, user: { profile: '/user/profile' } },
+  activeProductSection: (pathname: string) => (pathname === '/home' ? 'home' : null)
 }))
 vi.mock('@libs/i18n', () => ({ useTranslation: vi.fn() }))
 vi.mock('@libs/ui-web', () => ({ Icons: {} }))
@@ -38,6 +39,7 @@ function testRouter(path: string) {
     beforeLoad: context => adminGuard(context as unknown as NonNullable<Parameters<typeof adminGuard>[0]>)
   })
   const profile = createRoute({ getParentRoute: () => app, path: 'user/profile' })
+  const home = createRoute({ getParentRoute: () => app, path: 'home' })
   const authentication = createRoute({
     getParentRoute: () => root,
     path: 'auth',
@@ -45,7 +47,7 @@ function testRouter(path: string) {
   })
   const login = createRoute({ getParentRoute: () => authentication, path: 'login' })
   return createRouter({
-    routeTree: root.addChildren([app.addChildren([admin, profile]), authentication.addChildren([login])]),
+    routeTree: root.addChildren([app.addChildren([admin, profile, home]), authentication.addChildren([login])]),
     history: createMemoryHistory({ initialEntries: [path] }),
     defaultPendingMinMs: 0
   })
@@ -102,7 +104,7 @@ describe('production route access rules', () => {
   it('redirects an already signed-in user away from the login route', async () => {
     const router = testRouter('/auth/login')
     await router.load()
-    expect(router.state.location.pathname).toBe('/user/profile')
+    expect(router.state.location.pathname).toBe('/home')
   })
 
   it('keeps protected navigation in an error state when the session request fails', async () => {

@@ -14,8 +14,8 @@ export const Route = createFileRoute('/auth')({
       user: { id: string } | null
     } | null
     if (session?.user) {
-      // 已登录用户重定向到 dashboard
-      throw redirect({ to: pathsConfig.user.profile })
+      // 已登录用户直接进入产品首页
+      throw redirect({ to: pathsConfig.app.home })
     }
 
     // 未登录用户访问 /auth 时重定向到 /auth/login

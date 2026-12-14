@@ -2,12 +2,13 @@ import type { Member, User } from '@libs/auth-contract'
 import type { AppShellMenuItem } from '@libs/studio'
 
 import { useEffect, useMemo, useRef } from 'react'
-import { createFileRoute, Outlet, redirect, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Outlet, redirect, useLocation, useNavigate } from '@tanstack/react-router'
 
 import { ApiClientProvider } from '@libs/api-client'
 import { hasAdminPermission, hasOrgAdminPermission, MemberRole } from '@libs/auth-contract'
 import { useTranslation } from '@libs/i18n'
 import {
+  activeProductSection,
   AppShell,
   authClient,
   flattenNavConfig,
@@ -15,7 +16,8 @@ import {
   getCrmNavConfig,
   getDefaultSubRoute,
   ImpersonatingBanner,
-  pathsConfig
+  pathsConfig,
+  ProductShell
 } from '@libs/studio'
 import { Icons } from '@libs/ui-web'
 
@@ -68,6 +70,7 @@ export const Route = createFileRoute('/_app')({
 
 function AppLayout() {
   const navigate = useNavigate()
+  const isProductRoute = useLocation({ select: location => activeProductSection(location.pathname) !== null })
   const { t } = useTranslation(['common', 'dashboard'])
   // beforeLoad 返回的静态数据，确保首次渲染时可用
   const { user, activeMember: contextActiveMember } = Route.useRouteContext()
@@ -134,6 +137,18 @@ function AppLayout() {
       })
     }
   }, [navigate, session])
+
+  // 产品页面（Home / Library / Studio / Radar / Publish）用玻璃侧栏外壳；
+  // 账号设置与管理后台沿用原来的两级导航外壳。
+  if (isProductRoute) {
+    return (
+      <ApiClientProvider options={{ baseURL: '/api/v1' }}>
+        <ProductShell user={currentUser}>
+          <Outlet />
+        </ProductShell>
+      </ApiClientProvider>
+    )
+  }
 
   return (
     <ApiClientProvider options={{ baseURL: '/api/v1' }}>
