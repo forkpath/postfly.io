@@ -96,5 +96,18 @@
     "pickFailed": "We couldn't read that item. Try choosing it again.",
     "uploaded": "Added to your library",
     "later": "Taking photos and recording here arrives in a later release."
+  },
+  "extension": {
+    "signedOut": {
+      "title": "Sign in to start saving",
+      "description": "Save images and articles from any page straight to your Postfly library.",
+      "cta": "Sign in"
+    },
+    "recent": {
+      "title": "Recent saves",
+      "emptyTitle": "Nothing saved yet",
+      "emptyDescription": "Images and articles you save while browsing will show up here."
+    },
+    "openLibrary": "Open Library"
   }
 }

@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-for (const name of ['popup', 'options', 'sidepanel', 'newtab', 'tabs']) {
+for (const name of ['options', 'sidepanel', 'newtab', 'tabs']) {
   test(`${name} starts, talks to its background worker and survives reload`, async ({
     page,
     extensionId
@@ -40,4 +40,51 @@ test('storage persists across extension page reloads', async ({ context, page, e
   expect(await page.evaluate(async () => (await chrome.storage.local.get('frameworkMarker')).frameworkMarker)).toBe(
     'isolated-profile'
   )
+})
+
+test('popup asks signed-out visitors to sign in on the web', async ({ page, extensionId }, testInfo) => {
+  await page.goto(`chrome-extension://${extensionId}/popup.html`)
+  await expect(page.getByTestId('popup-sign-in')).toHaveAttribute('href', /\/auth\/login$/)
+  await expect(page.getByTestId('popup-recent-empty')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByTestId('popup-sign-in')).toBeVisible()
+  await testInfo.attach('popup-signed-out', { body: await page.screenshot(), contentType: 'image/png' })
+})
+
+test('popup follows the web session and shows the empty recent saves list', async ({
+  context,
+  page,
+  extensionId
+}, testInfo) => {
+  const now = new Date().toISOString()
+  // Same boundary as the fixture: only the auth HTTP response is replaced.
+  await context.route('**/api/auth/get-session', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        session: {
+          id: 'session-1',
+          userId: 'user-1',
+          token: 'token',
+          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+          createdAt: now,
+          updatedAt: now
+        },
+        user: {
+          id: 'user-1',
+          name: 'Mina',
+          email: 'mina@example.test',
+          emailVerified: true,
+          createdAt: now,
+          updatedAt: now
+        }
+      })
+    })
+  )
+  await page.goto(`chrome-extension://${extensionId}/popup.html`)
+  await expect(page.getByTestId('popup-recent-empty')).toBeVisible()
+  await expect(page.getByTestId('popup-open-library')).toHaveAttribute('href', /\/library$/)
+  await expect(page.getByTestId('popup-sign-in')).toHaveCount(0)
+  await testInfo.attach('popup-signed-in', { body: await page.screenshot(), contentType: 'image/png' })
 })

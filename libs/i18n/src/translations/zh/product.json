@@ -96,5 +96,18 @@
     "pickFailed": "无法读取这个项目，请重新选择。",
     "uploaded": "已添加到资产库",
     "later": "在这里拍照和录制将在后续版本开放。"
+  },
+  "extension": {
+    "signedOut": {
+      "title": "登录后开始收集",
+      "description": "浏览任意网页时，把图片和文章直接存进你的 Postfly 资产库。",
+      "cta": "登录"
+    },
+    "recent": {
+      "title": "最近收集",
+      "emptyTitle": "还没有收集内容",
+      "emptyDescription": "浏览时收集的图片和文章会显示在这里。"
+    },
+    "openLibrary": "打开资产库"
   }
 }

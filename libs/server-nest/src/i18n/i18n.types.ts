@@ -1774,6 +1774,19 @@ export type I18nTranslations = {
             "uploaded": string;
             "later": string;
         };
+        "extension": {
+            "signedOut": {
+                "title": string;
+                "description": string;
+                "cta": string;
+            };
+            "recent": {
+                "title": string;
+                "emptyTitle": string;
+                "emptyDescription": string;
+            };
+            "openLibrary": string;
+        };
     };
     "validation": {
         "error": {
