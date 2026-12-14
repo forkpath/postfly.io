@@ -57,6 +57,22 @@ export function jobQueueOf(type: JobType): JobQueue {
   return jobQueueSchema.parse(type.split('.')[0])
 }
 
+/** RabbitMQ queue a worker consumes for one queue group, e.g. `jobs.media`. Also the routing key for re-delivery. */
+export function jobQueueName(queue: JobQueue): string {
+  return `jobs.${queue}`
+}
+
+/** Business events that start work in a queue group; each is bound to that group's queue. */
+export const JOB_QUEUE_TRIGGERS: Readonly<Record<JobQueue, readonly string[]>> = {
+  media: ['asset.created'],
+  ai: [],
+  flow: [],
+  ingest: [],
+  publish: [],
+  index: [],
+  notify: []
+}
+
 export function isJobTerminal(status: JobStatus): boolean {
   return JOB_TERMINAL_STATUSES.includes(status)
 }

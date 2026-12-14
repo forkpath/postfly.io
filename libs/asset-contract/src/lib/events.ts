@@ -10,6 +10,8 @@ import { idSchema } from './shared'
  */
 export const ASSET_CREATED_EVENT = 'asset.created' as const
 export const JOB_UPDATED_EVENT = 'job.updated' as const
+/** Re-delivery of a job that is still queued; routed straight to the job's queue. */
+export const JOB_DISPATCH_EVENT = 'job.dispatch' as const
 
 export const assetCreatedPayloadSchema = z.object({
   assetId: idSchema,
@@ -30,6 +32,9 @@ export const jobUpdatedPayloadSchema = z.object({
   error: jobErrorSchema.nullable()
 })
 export type JobUpdatedPayload = z.infer<typeof jobUpdatedPayloadSchema>
+
+export const jobDispatchPayloadSchema = z.object({ jobId: idSchema })
+export type JobDispatchPayload = z.infer<typeof jobDispatchPayloadSchema>
 
 /** Realtime channels pulse fans events out to; a client only ever joins its own. */
 export function userChannel(userId: string): string {

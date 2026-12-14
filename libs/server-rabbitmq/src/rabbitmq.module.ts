@@ -6,7 +6,7 @@ import { MessageHandlerErrorBehavior, RabbitMQConfig, RabbitMQModule } from '@go
 import { PLATFORM_EVENT_DLX, PLATFORM_EVENT_EXCHANGE } from '@libs/platform-contract'
 
 import { MsgPubService } from './msg-pub.service'
-import { PLATFORM_RETRY_QUEUES } from './platform-retry'
+import { JOB_RETRY_EXCHANGE, JOB_RETRY_QUEUES, PLATFORM_RETRY_QUEUES } from './platform-retry'
 import { RabbitmqConfig } from './rabbitmq.config'
 
 function parsePrefetchCount(value: string | undefined): number {
@@ -17,6 +17,8 @@ function parsePrefetchCount(value: string | undefined): number {
 
 export interface RabbitmqModuleOptions {
   workerQueues?: boolean
+  /** Job queues this process consumes; declares their shared delay queues and one dead-letter queue each. */
+  jobQueues?: readonly string[]
 }
 
 @Global()
@@ -47,6 +49,11 @@ export class RabbitmqModule {
                       name: PLATFORM_EVENT_DLX,
                       type: 'direct',
                       options: { durable: true }
+                    },
+                    {
+                      name: JOB_RETRY_EXCHANGE,
+                      type: 'topic',
+                      options: { durable: true }
                     }
                   ],
                   queues: [
@@ -64,7 +71,20 @@ export class RabbitmqModule {
                       exchange: PLATFORM_EVENT_DLX,
                       routingKey: 'platform.smoke',
                       options: { durable: true }
-                    }
+                    },
+                    ...JOB_RETRY_QUEUES.map(({ name, delayMs }) => ({
+                      name,
+                      exchange: JOB_RETRY_EXCHANGE,
+                      routingKey: `${delayMs}.#`,
+                      // No dead-letter routing key: the original `<delayMs>.<queue>` key carries the destination.
+                      options: { durable: true, messageTtl: delayMs, deadLetterExchange: PLATFORM_EVENT_EXCHANGE }
+                    })),
+                    ...(options.jobQueues ?? []).map(queue => ({
+                      name: `${queue}.dlq`,
+                      exchange: PLATFORM_EVENT_DLX,
+                      routingKey: queue,
+                      options: { durable: true }
+                    }))
                   ]
                 }
               : {

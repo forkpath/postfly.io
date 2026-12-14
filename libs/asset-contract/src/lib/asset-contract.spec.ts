@@ -1,4 +1,5 @@
 import {
+  ASSET_CREATED_EVENT,
   assetCreatedPayloadSchema,
   assetSchema,
   assetStorageKey,
@@ -11,8 +12,12 @@ import {
   cursorPageResSchema,
   entityParamsSchema,
   isJobTerminal,
+  JOB_DISPATCH_EVENT,
+  JOB_QUEUE_TRIGGERS,
   JOB_QUEUES,
   JOB_TYPES,
+  jobDispatchPayloadSchema,
+  jobQueueName,
   jobQueueOf,
   jobUpdatedPayloadSchema,
   listAssetsReqSchema,
@@ -272,5 +277,22 @@ describe('@m0 events', () => {
   it('names realtime channels by owner', () => {
     expect(userChannel('u1')).toBe('user:u1')
     expect(organizationChannel('o1')).toBe('org:o1')
+  })
+
+  it('names one queue per group and binds the events that start its work', () => {
+    expect(JOB_QUEUES.map(jobQueueName)).toEqual([
+      'jobs.media',
+      'jobs.ai',
+      'jobs.flow',
+      'jobs.ingest',
+      'jobs.publish',
+      'jobs.index',
+      'jobs.notify'
+    ])
+    expect(Object.keys(JOB_QUEUE_TRIGGERS)).toEqual([...JOB_QUEUES])
+    expect(JOB_QUEUE_TRIGGERS.media).toEqual([ASSET_CREATED_EVENT])
+    expect(jobDispatchPayloadSchema.safeParse({ jobId: JOB_ID }).success).toBe(true)
+    expect(jobDispatchPayloadSchema.safeParse({ jobId: 'job-1' }).success).toBe(false)
+    expect(JOB_DISPATCH_EVENT).toBe('job.dispatch')
   })
 })

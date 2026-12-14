@@ -180,6 +180,8 @@ model Job {
   @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)], map: "job_organization_created_idx")
   @@index([organizationId, status], map: "job_organization_status_idx")
   @@index([assetId], map: "job_asset_idx")
+  // The scheduler looks for jobs that stayed queued too long, across all organizations.
+  @@index([status, updatedAt], map: "job_status_updated_idx")
   @@map("job")
   @@schema("content")
 }
