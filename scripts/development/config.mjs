@@ -15,7 +15,9 @@ export const ports = {
   REDIS_PORT: 6379,
   MONGO_PORT: 27017,
   RABBITMQ_PORT: 5672,
-  RABBITMQ_MANAGEMENT_PORT: 15672
+  RABBITMQ_MANAGEMENT_PORT: 15672,
+  MINIO_PORT: 9000,
+  MINIO_CONSOLE_PORT: 9001
 }
 
 // Expand only references declared in this file. Ambient shell secrets must never
@@ -90,6 +92,11 @@ export async function createConfiguration({ directory = root, isolated = false }
     POSTGRES_PASSWORD: randomBytes(24).toString('hex'),
     MONGO_INITDB_ROOT_PASSWORD: randomBytes(24).toString('hex'),
     RABBITMQ_DEFAULT_PASSWORD: randomBytes(24).toString('hex'),
+    // Local object storage (MinIO); deployed environments point STORAGE_* at AWS S3 instead.
+    STORAGE_ACCESS_KEY_ID: 'postfly-dev',
+    STORAGE_ACCESS_KEY_SECRET: randomBytes(24).toString('hex'),
+    STORAGE_BUCKET: 'postfly-dev',
+    STORAGE_REGION: 'us-east-1',
     SEED_EMAIL: 'developer@example.test',
     SEED_PASSWORD: randomBytes(24).toString('hex')
   }
@@ -107,6 +114,7 @@ export async function createConfiguration({ directory = root, isolated = false }
     values[key] = `http://localhost:${values.GATEWAY_DEV_PORT}`
   }
   values.CORS_ORIGINS = `${values.PUBLIC_ORIGIN},http://localhost:${values.WEB_PORT},http://localhost:4200`
+  values.STORAGE_END_POINT = `http://localhost:${values.MINIO_PORT}`
   values.RABBITMQ_URI = 'amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASSWORD}@localhost:${RABBITMQ_PORT}'
   for (const [key, value] of Object.entries(values)) {
     const expression = new RegExp(`^${key}=.*$`, 'm')

@@ -12,6 +12,11 @@ const infrastructure = parse(readFileSync(new URL('../../docker/docker-compose.i
 export const infrastructureImages = Object.fromEntries(
   Object.entries(infrastructure.services).map(([service, config]) => [service, config.image])
 )
+// Object storage is AWS S3 when deployed; MinIO stands in for it in development and tests only,
+// so its image is pinned in the development Compose file and never shipped.
+const development = parse(readFileSync(new URL('../../docker/docker-compose.dev.yml', import.meta.url), 'utf8'))
+export const developmentOnlyImages = { minio: development.services.minio.image }
+export const TEST_STORAGE_BUCKET = 'postfly-test'
 
 // GenericContainer exposes lifecycle hooks and protected Docker create options.
 // Bind random ports only to loopback; remote Docker hosts are deliberately unsupported.
@@ -27,7 +32,9 @@ export function backendServices(project, suite) {
   if (suite === 'integration') return project === 'worker' ? ['postgres'] : ['postgres', 'redis']
   if (project === 'pulse') return ['postgres', 'redis']
   if (project === 'worker') return ['postgres', 'mongo', 'rabbitmq']
-  return ['postgres', 'redis', 'mongo', 'rabbitmq']
+  const services = ['postgres', 'redis', 'mongo', 'rabbitmq']
+  // Only engine talks to object storage; MinIO stands in for AWS S3 there.
+  return project === 'engine' ? [...services, 'minio'] : services
 }
 
 export class BackendContainers {
@@ -43,7 +50,7 @@ export class BackendContainers {
     this.network = await new Network().start()
     for (const service of services) {
       this.assertRunning()
-      const container = this.builder(infrastructureImages[service], service)
+      const container = this.builder(infrastructureImages[service] ?? developmentOnlyImages[service], service)
       const { password, database } = this
       if (service === 'postgres') {
         container
@@ -88,6 +95,13 @@ export class BackendContainers {
             timeout: 20000,
             retries: 45
           })
+      } else if (service === 'minio') {
+        container
+          .withEnvironment({ MINIO_ROOT_USER: 'postfly_test', MINIO_ROOT_PASSWORD: password })
+          .withCommand(['server', '/data'])
+          .withExposedPorts(9000)
+        await this.launch(service, container.withWaitStrategy(Wait.forHttp('/minio/health/live', 9000)))
+        continue
       } else {
         container
           .withEnvironment({

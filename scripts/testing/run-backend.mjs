@@ -11,7 +11,9 @@ process.env.TESTCONTAINERS_REUSE_ENABLE = 'false'
 process.env.TESTCONTAINERS_RYUK_DISABLED = 'false'
 process.env.RYUK_CONTAINER_IMAGE =
   'testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0'
-const { BackendContainers, backendServices, TEST_RUN_LABEL } = await import('./backend-containers.mjs')
+const { BackendContainers, backendServices, TEST_RUN_LABEL, TEST_STORAGE_BUCKET } = await import(
+  './backend-containers.mjs'
+)
 
 const [project, suite] = process.argv.slice(2)
 const releaseArtifacts = project === 'release' && suite === 'artifact'
@@ -193,6 +195,14 @@ try {
       MONGO_INITDB_DATABASE: database,
       RABBITMQ_URI: `amqp://postfly_test:${password}@127.0.0.1:${await port('rabbitmq', 5672)}/${database}`,
       POSTFLY_TEST_RABBITMQ_MANAGEMENT: `http://127.0.0.1:${await port('rabbitmq', 15672)}`
+    })
+  if (services.includes('minio'))
+    Object.assign(env, {
+      STORAGE_END_POINT: `http://127.0.0.1:${await port('minio', 9000)}`,
+      STORAGE_ACCESS_KEY_ID: 'postfly_test',
+      STORAGE_ACCESS_KEY_SECRET: password,
+      STORAGE_BUCKET: TEST_STORAGE_BUCKET,
+      STORAGE_REGION: 'us-east-1'
     })
   // The runner constructs the URL after verifying Docker's loopback mapping.
   // Never migrate a caller-supplied URL or reuse development volumes.

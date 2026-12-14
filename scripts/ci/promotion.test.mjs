@@ -9,7 +9,7 @@ import { test } from 'node:test'
 import { parse } from 'yaml'
 
 import { deploymentConfig, githubClient, releaseTarget, verifyHead } from '../release/promotion.mjs'
-import { infrastructureImages } from '../testing/backend-containers.mjs'
+import { developmentOnlyImages, infrastructureImages } from '../testing/backend-containers.mjs'
 
 const commit = 'a'.repeat(40)
 const repository = 'fixture/postfly'
@@ -128,6 +128,10 @@ test('development, Testcontainers and deployment use the same immutable infrastr
     assert.match(image, /^docker\.io\/library\/[a-z]+:[\w.-]+@sha256:[a-f0-9]{64}$/)
     assert.equal(development.services[service].image, image)
   }
+  // MinIO replaces AWS S3 locally and in tests; it is pinned too, but must never be deployed.
+  assert.deepEqual(Object.keys(developmentOnlyImages), ['minio'])
+  assert.match(developmentOnlyImages.minio, /^cgr\.dev\/chainguard\/minio:latest@sha256:[a-f0-9]{64}$/)
+  assert.equal(parse(readFileSync('docker/docker-compose.infra.yml', 'utf8')).services.minio, undefined)
   for (const workflow of ['ci', 'deploy']) {
     const config = parse(readFileSync(`.github/workflows/${workflow}.yml`, 'utf8'))
     const databases = Object.values(config.jobs).flatMap(job => Object.values(job.services ?? {}))

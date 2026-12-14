@@ -92,6 +92,32 @@ services:
       timeout: 15s
       retries: 5
 
+  # 对象存储：部署环境用 AWS S3；本地开发和测试用 MinIO 代替（同一套 S3 分片上传接口）。
+  # MinIO 官方已停止发布社区版镜像，这里用 Chainguard 维护的构建。
+  minio:
+    image: cgr.dev/chainguard/minio:latest@sha256:f6ecf956e424c4c2e1fc441a1066a49bf6fc941712572799185bc9670a595990
+    container_name: ${POSTFLY_DEV_NAMESPACE:-postfly}-minio
+    networks: [postfly-net]
+    ports:
+      - '127.0.0.1:${MINIO_PORT:-9000}:9000'
+      - '127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001'
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${STORAGE_ACCESS_KEY_SECRET}
+      POSTFLY_BUCKET: ${STORAGE_BUCKET}
+    volumes:
+      - minio:/data
+    restart: unless-stopped
+    healthcheck:
+      # 健康 = 服务可用且开发用的 bucket 已存在（不存在就顺手建好，省掉一个一次性 init 容器）。
+      test:
+        - CMD-SHELL
+        - mc alias set dev http://127.0.0.1:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null && mc mb --ignore-existing "dev/$$POSTFLY_BUCKET" >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
   kong:
     image: docker.io/library/kong:3.9@sha256:12972ce1ab6396083e56e7d46fce084836c98cc819344bef44a1f583ec3ab191
     networks: [postfly-net]
@@ -134,3 +160,5 @@ volumes:
     name: ${POSTFLY_DEV_NAMESPACE:-postfly}-mongo
   rabbitmq:
     name: ${POSTFLY_DEV_NAMESPACE:-postfly}-rabbitmq
+  minio:
+    name: ${POSTFLY_DEV_NAMESPACE:-postfly}-minio
