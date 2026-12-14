@@ -1,0 +1,99 @@
+import type { AssetSnapshot, AssetVersionSnapshot } from './asset.entity'
+import type { JobSnapshot } from './job.entity'
+import type { ProjectSnapshot, TagSnapshot } from './project.entity'
+import type { UploadSession } from './upload-session'
+import type { AssetCreatedPayload } from '@libs/asset-contract'
+
+export interface Page<TItem> {
+  items: TItem[]
+  nextCursor: string | null
+}
+
+export interface PageRequest {
+  cursor?: string
+  limit: number
+}
+
+export interface AssetFilter {
+  type?: AssetSnapshot['type']
+  projectId?: string
+  tagId?: string
+}
+
+/** Every method takes the organization first and never reads or writes outside it. */
+export interface AssetRepository {
+  createUploaded(asset: AssetSnapshot, original: AssetVersionSnapshot, job: JobSnapshot): Promise<void>
+  find(organizationId: string, id: string): Promise<AssetSnapshot | null>
+  listVersions(organizationId: string, assetId: string): Promise<AssetVersionSnapshot[]>
+  list(organizationId: string, filter: AssetFilter, page: PageRequest): Promise<Page<AssetSnapshot>>
+  update(organizationId: string, asset: AssetSnapshot): Promise<boolean>
+  remove(organizationId: string, id: string): Promise<AssetVersionSnapshot[] | null>
+  /** True when the project and all tags exist in the organization. */
+  ownsReferences(organizationId: string, projectId: string | null, tagIds: string[]): Promise<boolean>
+}
+
+export interface JobFilter {
+  status?: JobSnapshot['status']
+  assetId?: string
+}
+
+export interface JobRepository {
+  find(organizationId: string, id: string): Promise<JobSnapshot | null>
+  list(organizationId: string, filter: JobFilter, page: PageRequest): Promise<Page<JobSnapshot>>
+}
+
+export interface ProjectRepository {
+  create(project: ProjectSnapshot): Promise<boolean>
+  find(organizationId: string, id: string): Promise<ProjectSnapshot | null>
+  list(organizationId: string): Promise<ProjectSnapshot[]>
+  update(organizationId: string, project: ProjectSnapshot): Promise<'updated' | 'missing' | 'duplicate'>
+  remove(organizationId: string, id: string): Promise<boolean>
+}
+
+export interface TagRepository {
+  create(tag: TagSnapshot): Promise<boolean>
+  find(organizationId: string, id: string): Promise<TagSnapshot | null>
+  list(organizationId: string): Promise<TagSnapshot[]>
+  update(organizationId: string, tag: TagSnapshot): Promise<'updated' | 'missing' | 'duplicate'>
+  remove(organizationId: string, id: string): Promise<boolean>
+}
+
+export interface UploadSessionStore {
+  save(session: UploadSession): Promise<void>
+  find(id: string): Promise<UploadSession | null>
+}
+
+export interface StoredPart {
+  partNumber: number
+  etag: string
+  sizeBytes: number
+}
+
+/** S3-style multipart upload; the bucket is never publicly readable. */
+export interface MultipartStorage {
+  begin(key: string, mime: string): Promise<{ storageUploadId: string }>
+  signPart(key: string, storageUploadId: string, partNumber: number, expiresInSeconds: number): Promise<string>
+  listParts(key: string, storageUploadId: string): Promise<StoredPart[]>
+  complete(key: string, storageUploadId: string, parts: Array<{ partNumber: number; etag: string }>): Promise<void>
+  abort(key: string, storageUploadId: string): Promise<void>
+  stat(key: string): Promise<{ sizeBytes: number } | null>
+  remove(keys: string[]): Promise<void>
+}
+
+export interface ContentEventContext {
+  userId: string
+  organizationId: string
+  correlationId: string
+}
+
+export interface ContentEventPublisher {
+  assetCreated(context: ContentEventContext, payload: AssetCreatedPayload): Promise<void>
+}
+
+export const ASSET_REPOSITORY = Symbol('AssetRepository')
+export const JOB_REPOSITORY = Symbol('JobRepository')
+export const PROJECT_REPOSITORY = Symbol('ProjectRepository')
+export const TAG_REPOSITORY = Symbol('TagRepository')
+export const UPLOAD_SESSION_STORE = Symbol('UploadSessionStore')
+export const MULTIPART_STORAGE = Symbol('MultipartStorage')
+export const CONTENT_EVENT_PUBLISHER = Symbol('ContentEventPublisher')
