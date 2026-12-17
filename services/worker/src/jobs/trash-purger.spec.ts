@@ -1,4 +1,5 @@
 import type { ObjectStorage } from './object-storage'
+import type { DocContentDao, DocSnapshotDao } from '@libs/mongo-dao'
 import type { PrismaService } from '@libs/pg-dao'
 
 import { describe, expect, it, vi } from 'vitest'
@@ -9,6 +10,8 @@ import { TrashPurger } from './trash-purger'
 
 // The purger only needs the client's shape; the real module opens a database connection on import.
 vi.mock('@libs/pg-dao', () => ({ PrismaService: class {} }))
+// Same for the document store: its module pulls in the database driver.
+vi.mock('@libs/mongo-dao', () => ({ DocContentDao: class {}, DocSnapshotDao: class {} }))
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const now = new Date('2027-01-31T00:00:00.000Z')
@@ -40,8 +43,15 @@ function harness(rows: Row[], hooks: { beforeDelete?: () => void } = {}) {
     })
   }
   const storage = { remove: vi.fn(async () => undefined) }
-  const purger = new TrashPurger({ asset } as unknown as PrismaService, storage as unknown as ObjectStorage)
-  return { purger, rows, asset, storage }
+  const docContents = { removeMany: vi.fn(async () => 0) }
+  const docSnapshots = { removeForDocs: vi.fn(async () => 0) }
+  const purger = new TrashPurger(
+    { asset } as unknown as PrismaService,
+    storage as unknown as ObjectStorage,
+    docContents as unknown as DocContentDao,
+    docSnapshots as unknown as DocSnapshotDao
+  )
+  return { purger, rows, asset, storage, docContents, docSnapshots }
 }
 
 const trashed = (id: string, daysAgo: number): Row => ({
@@ -63,6 +73,8 @@ describe('@m1.1 P-4.5 TrashPurger', () => {
     expect(h.rows.map(row => row.id)).toEqual(['edge', 'recent', 'live'])
     expect(h.storage.remove).toHaveBeenCalledWith(['org/o/asset/old/v1/file', 'org/o/asset/old/v2/thumb'])
     expect(h.asset.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(h.storage.remove.mock.invocationCallOrder[0])
+    expect(h.docContents.removeMany).toHaveBeenCalledWith(['old'])
+    expect(h.docSnapshots.removeForDocs).toHaveBeenCalledWith(['old'])
 
     // One millisecond later the asset trashed exactly 30 days ago is due as well.
     expect(await h.purger.purge(new Date(now.getTime() + 1))).toBe(1)
