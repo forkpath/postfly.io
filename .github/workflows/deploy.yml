@@ -245,6 +245,21 @@ jobs:
         run: node scripts/release/promotion.mjs head
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # A single refused or dropped connection used to fail the whole release at the upload step.
+      # Probe first and wait out a short network blip; when the port really stays closed, say from
+      # which address the runner tried, so it can be matched against the host's logs.
+      - name: Wait for the SSH port to answer
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if timeout 10 bash -c 'exec 3<>"/dev/tcp/$DEPLOY_HOST/$DEPLOY_PORT"' 2>/dev/null; then exit 0; fi
+            echo "The SSH port did not answer (attempt $attempt of 6)"
+            sleep 20
+          done
+          address="$(curl -fsS --max-time 10 https://checkip.amazonaws.com || echo unknown)"
+          echo "::error::The deployment host accepted no connection on its SSH port from this runner (address: $address)"
+          exit 1
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       - name: Upload versioned deployment control files
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345
         with:

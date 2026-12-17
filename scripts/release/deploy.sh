@@ -20,6 +20,9 @@ compose() {
 # Stop on migration failure before replacing any application container.
 compose pull
 compose up -d --wait postgres redis mongo rabbitmq
+# Search is optional: the applications fall back to the database when Elasticsearch is away,
+# so a search node that fails to start must not block the release.
+compose up -d --wait elasticsearch || printf 'Warning: Elasticsearch did not become healthy; search falls back to title matching.\n' >&2
 compose run --rm migrator
 compose up -d --wait engine pulse worker web kong
 printf 'Services are ready behind Kong.\n'

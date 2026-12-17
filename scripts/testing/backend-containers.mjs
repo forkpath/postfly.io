@@ -13,12 +13,10 @@ export const infrastructureImages = Object.fromEntries(
   Object.entries(infrastructure.services).map(([service, config]) => [service, config.image])
 )
 // Object storage is AWS S3 when deployed; MinIO stands in for it in development and tests only,
-// so its image is pinned in the development Compose file and never shipped. Elasticsearch is
-// local-only until search ships (M1.1), when it moves to the infrastructure Compose file.
+// so its image is pinned in the development Compose file and never shipped.
 const development = parse(readFileSync(new URL('../../docker/docker-compose.dev.yml', import.meta.url), 'utf8'))
 export const developmentOnlyImages = {
-  minio: development.services.minio.image,
-  elasticsearch: development.services.elasticsearch.image
+  minio: development.services.minio.image
 }
 export const TEST_STORAGE_BUCKET = 'postfly-test'
 
@@ -36,9 +34,10 @@ export function backendServices(project, suite) {
   if (suite === 'integration') return project === 'worker' ? ['postgres'] : ['postgres', 'redis']
   if (project === 'pulse') return ['postgres', 'redis']
   // Engine stores uploads and worker reads them back; MinIO stands in for AWS S3 for both.
-  if (project === 'worker') return ['postgres', 'redis', 'mongo', 'rabbitmq', 'minio']
+  // Worker fills the search index and engine queries it, so both get Elasticsearch as well.
+  if (project === 'worker') return ['postgres', 'redis', 'mongo', 'rabbitmq', 'minio', 'elasticsearch']
   const services = ['postgres', 'redis', 'mongo', 'rabbitmq']
-  return project === 'engine' ? [...services, 'minio'] : services
+  return project === 'engine' ? [...services, 'minio', 'elasticsearch'] : services
 }
 
 export class BackendContainers {
@@ -105,6 +104,21 @@ export class BackendContainers {
           .withCommand(['server', '/data'])
           .withExposedPorts(9000)
         await this.launch(service, container.withWaitStrategy(Wait.forHttp('/minio/health/live', 9000)))
+        continue
+      } else if (service === 'elasticsearch') {
+        const { environment } = infrastructure.services.elasticsearch
+        container
+          .withEnvironment({
+            'discovery.type': environment['discovery.type'],
+            'xpack.security.enabled': environment['xpack.security.enabled'],
+            'xpack.ml.enabled': environment['xpack.ml.enabled'],
+            ES_JAVA_OPTS: '-Xms512m -Xmx512m'
+          })
+          .withExposedPorts(9200)
+        await this.launch(
+          service,
+          container.withWaitStrategy(Wait.forHttp('/_cluster/health?wait_for_status=yellow&timeout=60s', 9200))
+        )
         continue
       } else {
         container

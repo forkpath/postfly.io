@@ -11,6 +11,9 @@ x-service-environment: &service-environment
   MONGO_PORT: 27017
   POSTGRES_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?connect_timeout=30&sslmode=disable
   RABBITMQ_URI: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASSWORD}@rabbitmq:5672
+  # 搜索是可选能力，engine 与 worker 都不等它健康；连不上时搜索退回数据库标题匹配。
+  ELASTICSEARCH_HOST: ${ELASTICSEARCH_HOST:-elasticsearch}
+  ELASTICSEARCH_PORT: ${ELASTICSEARCH_PORT:-9200}
 
 services:
   engine:

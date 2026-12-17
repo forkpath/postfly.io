@@ -72,6 +72,28 @@ services:
       retries: 10
       start_period: 30s
 
+  # 全文搜索。只在内部网络可见，不映射宿主机端口，因此关闭自带鉴权；单节点足够第一版使用。
+  # 索引是 Postgres 的副本：容器或数据卷丢失后，worker 会在下一轮全量同步里重建。
+  # 应用把搜索当作可选能力：这个服务没起来时，搜索退回数据库标题匹配，其他功能不受影响。
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.2.8@sha256:f6c331bc14f54c32ce956d0f35cf17a2d302214bdf89b7234e5c9ada09602357
+    networks: [postfly-net]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: 'false'
+      xpack.ml.enabled: 'false'
+      ES_JAVA_OPTS: ${ELASTICSEARCH_JAVA_OPTS:--Xms512m -Xmx512m}
+    mem_limit: ${ELASTICSEARCH_MEMORY_LIMIT:-1g}
+    volumes: [elasticsearch:/usr/share/elasticsearch/data]
+    restart: unless-stopped
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'curl -fsS "http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=3s" >/dev/null']
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
   kong:
     image: docker.io/library/kong:3.9@sha256:12972ce1ab6396083e56e7d46fce084836c98cc819344bef44a1f583ec3ab191
     networks: [postfly-net]
@@ -113,3 +135,4 @@ volumes:
   postgres:
   mongo:
   rabbitmq:
+  elasticsearch:

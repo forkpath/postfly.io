@@ -118,8 +118,8 @@ services:
       timeout: 5s
       retries: 6
 
-  # 全文搜索：M0 只把服务接进本地环境，索引与查询从 M1.1 资产库开始使用。
-  # 单节点、关闭安全认证，只监听本机回环地址；部署环境的搜索服务另行配置。
+  # 全文搜索：资产库的搜索与 ⌘K 使用。单节点、关闭安全认证，只监听本机回环地址；
+  # 镜像版本与部署用的 docker-compose.infra.yml 保持一致。
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:9.2.8@sha256:f6c331bc14f54c32ce956d0f35cf17a2d302214bdf89b7234e5c9ada09602357
     container_name: ${POSTFLY_DEV_NAMESPACE:-postfly}-elasticsearch

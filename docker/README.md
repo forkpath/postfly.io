@@ -3,7 +3,7 @@
 | 文件/目录                  | 用途                                                                             |
 | -------------------------- | -------------------------------------------------------------------------------- |
 | `docker-compose.dev.yml`   | 开发基础设施、Kong、MinIO（本地代替 AWS S3）与 Elasticsearch，应用由本机 Nx 启动 |
-| `docker-compose.infra.yml` | 部署用 PostgreSQL、Redis、MongoDB、RabbitMQ、Kong                                |
+| `docker-compose.infra.yml` | 部署用 PostgreSQL、Redis、MongoDB、RabbitMQ、Elasticsearch、Kong                 |
 | `docker-compose.app.yml`   | 与 infra 合并，运行 Engine、Pulse、Worker、Web 与 Migrator                       |
 | `*.Dockerfile`             | 使用已构建产物创建服务镜像；Migrator 单独安装固定 Prisma CLI                     |
 | `kong/kong.yml`            | `/api`、`/ws`、页面的公共路由与限流                                              |
