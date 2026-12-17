@@ -116,6 +116,8 @@ async function purge(page: Page, query: string, count: number) {
 const card = (page: Page, title: string) =>
   page.getByRole('article').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
 
+const viewportOf = (page: Page) => page.viewportSize() ?? { width: 1280, height: 720 }
+
 async function upload(page: Page, name: string, buffer: Buffer) {
   await page.getByTestId('product-upload-input').setInputFiles({ name, mimeType: 'image/png', buffer })
 }
@@ -154,7 +156,7 @@ test.describe('@m1.1 library', () => {
     await expect(card(page, copy).getByText('Duplicate')).toBeVisible()
 
     // 建一个项目和一个标签。
-    await page.getByRole('button', { name: 'Project' }).click()
+    await page.getByRole('button', { name: 'Project', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Manage projects and tags' }).click()
     const manage = page.getByRole('dialog', { name: 'Projects and tags' })
     await manage.getByRole('textbox', { name: 'New project name' }).fill(project)
@@ -191,7 +193,7 @@ test.describe('@m1.1 library', () => {
 
     // 按项目和标签筛选，存成视图；清除后一键回到这个视图。
     await page.getByRole('searchbox', { name: 'Search by name' }).fill('')
-    await page.getByRole('button', { name: 'Project' }).click()
+    await page.getByRole('button', { name: 'Project', exact: true }).click()
     await page.getByRole('menuitemradio', { name: project }).click()
     await page.getByRole('button', { name: 'Tags' }).click()
     await page.getByRole('menuitemcheckbox', { name: tag }).click()
@@ -223,6 +225,12 @@ test.describe('@m1.1 library', () => {
     await expect
       .poll(() => preview.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
       .toBe(64)
+    // 窗口矮到内容放不下时，面板整体滚动，预览保持原来的大小，不会被压扁到看不见。
+    const viewport = viewportOf(page)
+    const tall = await preview.evaluate(image => image.getBoundingClientRect().height)
+    await page.setViewportSize({ width: viewport.width, height: 360 })
+    await expect.poll(() => preview.evaluate(image => image.getBoundingClientRect().height)).toBe(tall)
+    await page.setViewportSize(viewport)
     await expect(detail.getByText('This file is already in your library.')).toBeVisible()
     const renamed = `${copy}-renamed`
     await detail.getByRole('textbox').first().fill(renamed)
@@ -368,7 +376,7 @@ test.describe('@m1.1 library', () => {
     await signIn(page.request)
     await page.goto('/library')
     await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
-    await page.getByRole('button', { name: 'Project' }).click()
+    await page.getByRole('button', { name: 'Project', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Manage projects and tags' }).click()
     const manage = page.getByRole('dialog', { name: 'Projects and tags' })
     await manage.getByRole('textbox', { name: 'New project name' }).fill(project)
@@ -392,7 +400,7 @@ test.describe('@m1.1 library', () => {
 
     // 20 个都入库并处理完成，而且已经在选定的项目里、带着选定的标签。
     await page.getByRole('searchbox', { name: 'Search by name' }).fill(prefix)
-    await page.getByRole('button', { name: 'Project' }).click()
+    await page.getByRole('button', { name: 'Project', exact: true }).click()
     await page.getByRole('menuitemradio', { name: project }).click()
     await page.getByRole('button', { name: 'Tags' }).click()
     await page.getByRole('menuitemcheckbox', { name: tag }).click()
@@ -627,6 +635,187 @@ test.describe('@m1.1 library', () => {
 
     await page.keyboard.press('Escape')
     await purge(page, title, 1)
+  })
+
+  // M1.1-A5 / P-4.1：「视频 + 最近 7 天 + 某项目 + 某标签」四个条件一起生效；去掉任何一个，被它挡住的那一份就回来；
+  // 存成智能视图后刷新页面还在，点一下回到同样的条件和结果。
+  test('@m1.1 P-4.1 combines type, date, project and tag filters, widens when one is removed, and keeps the saved view after a reload', async ({
+    page
+  }) => {
+    test.slow()
+    const run = Date.now()
+    const prefix = `combo-${run}`
+    const target = `${prefix}-target`
+    const wrongType = `${prefix}-image`
+    const wrongProject = `${prefix}-loose`
+    const wrongTag = `${prefix}-plain`
+    const project = `Combo project ${run}`
+    const tag = `combo-tag-${run}`
+    const view = `Combo view ${run}`
+    // 三段很短的 H.264 视频，画面里的白条宽度各不相同，内容指纹互不相同、每次运行也不同。
+    const clip = (name: string, mark: number): Buffer => {
+      const path = test.info().outputPath(`${name}.mp4`)
+      execFileSync('ffmpeg', [
+        '-v',
+        'error',
+        '-y',
+        '-f',
+        'lavfi',
+        '-i',
+        `testsrc2=size=320x240:rate=10,drawbox=x=0:y=0:w=${(run % 200) + 8 + mark}:h=8:color=white:t=fill`,
+        '-t',
+        '1',
+        '-c:v',
+        'libx264',
+        '-pix_fmt',
+        'yuv420p',
+        path
+      ])
+      return readFileSync(path)
+    }
+    const search = page.getByRole('searchbox', { name: 'Search by name' })
+    const bar = page.getByRole('toolbar', { name: 'Selection actions' })
+    const types = page.getByRole('group', { name: 'Type' })
+    const articles = page.getByRole('article')
+    /** 只选中搜索到的这一份。 */
+    const only = async (title: string) => {
+      await search.fill(title)
+      await expect(articles).toHaveCount(1)
+      await card(page, title).getByRole('checkbox').click()
+      await expect(bar.getByRole('status')).toHaveText('1 selected')
+    }
+
+    await signIn(page.request)
+    await page.goto('/library')
+    await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
+
+    await page.getByTestId('product-upload-input').setInputFiles([
+      { name: `${target}.mp4`, mimeType: 'video/mp4', buffer: clip(target, 0) },
+      { name: `${wrongProject}.mp4`, mimeType: 'video/mp4', buffer: clip(wrongProject, 40) },
+      { name: `${wrongTag}.mp4`, mimeType: 'video/mp4', buffer: clip(wrongTag, 80) },
+      {
+        name: `${wrongType}.png`,
+        mimeType: 'image/png',
+        buffer: solidPng(Math.floor(run / 3) % 256, Math.floor(run / 211) % 256, Math.floor(run / 4099) % 256)
+      }
+    ])
+    // 一次选多个文件会先问放到哪里；这里不选项目，直接上传。
+    await page.getByRole('button', { name: 'Upload 4 files' }).click()
+    for (const title of [target, wrongProject, wrongTag, wrongType]) {
+      await expect(card(page, title)).toHaveAttribute('data-status', 'ready', { timeout: 40_000 })
+    }
+
+    await page.getByRole('button', { name: 'Project', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Manage projects and tags' }).click()
+    const manage = page.getByRole('dialog', { name: 'Projects and tags' })
+    await manage.getByRole('textbox', { name: 'New project name' }).fill(project)
+    await manage.getByRole('textbox', { name: 'New project name' }).press('Enter')
+    await expect(manage.getByText(project, { exact: true })).toBeVisible()
+    await manage.getByRole('textbox', { name: 'New tag name' }).fill(tag)
+    await manage.getByRole('textbox', { name: 'New tag name' }).press('Enter')
+    await expect(manage.getByText(tag, { exact: true })).toBeVisible()
+    await manage.getByRole('button', { name: 'Done' }).click()
+
+    // 四份都放进项目并打上标签，再让两份各缺一样：一份移出项目，一份去掉标签。
+    await search.fill(prefix)
+    await expect(articles).toHaveCount(4)
+    await articles.first().getByRole('checkbox').click()
+    await bar.getByRole('button', { name: 'Select all' }).click()
+    await expect(bar.getByRole('status')).toHaveText('4 selected')
+    await bar.getByRole('button', { name: 'Move', exact: true }).click()
+    await page.getByRole('menuitem', { name: project }).click()
+    await expect(page.getByText('Moved 4 items')).toBeVisible()
+    await bar.getByRole('button', { name: 'Add tag' }).click()
+    await page.getByRole('menuitem', { name: tag }).click()
+    await expect(page.getByText('Tagged 4 items')).toBeVisible()
+    await bar.getByRole('button', { name: 'Clear selection' }).click()
+    await only(wrongProject)
+    await bar.getByRole('button', { name: 'Move', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'No project' }).click()
+    await expect(page.getByText('Moved 1 item')).toBeVisible()
+    await bar.getByRole('button', { name: 'Clear selection' }).click()
+    await only(wrongTag)
+    await bar.getByRole('button', { name: 'Remove tag' }).click()
+    await page.getByRole('menuitem', { name: tag }).click()
+    await expect(page.getByText('Removed the tag from 1 item')).toBeVisible()
+    await bar.getByRole('button', { name: 'Clear selection' }).click()
+    await search.fill('')
+
+    // 四个条件依次加上。「最近 7 天」发给服务端的起点确实是七天前（按整点取，所以留一小时余量）。
+    await types.getByRole('button', { name: 'Video' }).click()
+    await page.getByRole('button', { name: 'Project', exact: true }).click()
+    await page.getByRole('menuitemradio', { name: project }).click()
+    await page.getByRole('button', { name: 'Tags', exact: true }).click()
+    await page.getByRole('menuitemcheckbox', { name: tag }).click()
+    await page.keyboard.press('Escape')
+    const dated = page.waitForRequest(request => new URL(request.url()).searchParams.has('createdFrom'))
+    await page.getByRole('button', { name: 'Date added' }).click()
+    await page.getByRole('menuitemradio', { name: 'Last 7 days' }).click()
+    const from = new URL((await dated).url()).searchParams.get('createdFrom')
+    const age = Date.now() - new Date(String(from)).getTime()
+    const day = 24 * 60 * 60 * 1000
+    expect(age).toBeGreaterThanOrEqual(7 * day - 60_000)
+    expect(age).toBeLessThanOrEqual(7 * day + 60 * 60 * 1000 + 60_000)
+    await expect(articles).toHaveCount(1)
+    await expect(card(page, target)).toBeVisible()
+
+    // 去掉「视频」：同项目同标签的图片回来；再加上又只剩一份。
+    await types.getByRole('button', { name: 'Video' }).click()
+    await expect(articles).toHaveCount(2)
+    await expect(card(page, wrongType)).toBeVisible()
+    await types.getByRole('button', { name: 'Video' }).click()
+    await expect(articles).toHaveCount(1)
+
+    // 去掉项目：不在项目里的那段视频回来。
+    await page.getByRole('button', { name: 'Project', exact: true }).click()
+    await page.getByRole('menuitemradio', { name: 'Any project' }).click()
+    await expect(articles).toHaveCount(2)
+    await expect(card(page, wrongProject)).toBeVisible()
+    await page.getByRole('button', { name: 'Project', exact: true }).click()
+    await page.getByRole('menuitemradio', { name: project }).click()
+    await expect(articles).toHaveCount(1)
+
+    // 去掉标签：没有标签的那段视频回来。
+    await page.getByRole('button', { name: 'Tags', exact: true }).click()
+    await page.getByRole('menuitemcheckbox', { name: tag }).click()
+    await page.keyboard.press('Escape')
+    await expect(articles).toHaveCount(2)
+    await expect(card(page, wrongTag)).toBeVisible()
+    await page.getByRole('button', { name: 'Tags', exact: true }).click()
+    await page.getByRole('menuitemcheckbox', { name: tag }).click()
+    await page.keyboard.press('Escape')
+    await expect(articles).toHaveCount(1)
+    await expect(card(page, target)).toBeVisible()
+
+    // 存成智能视图，刷新页面：视图还在，点开后四个条件和结果都回来。
+    await page.getByRole('button', { name: 'Save view' }).click()
+    await page.getByRole('textbox', { name: 'View name' }).fill(view)
+    await page.getByRole('textbox', { name: 'View name' }).press('Enter')
+    const savedView = page.getByRole('button', { name: view, exact: true })
+    await expect(savedView).toHaveAttribute('aria-pressed', 'true')
+    await page.reload()
+    await expect(savedView).toBeVisible()
+    await savedView.click()
+    await expect(savedView).toHaveAttribute('aria-pressed', 'true')
+    await expect(types.getByRole('button', { name: 'Video' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'Project', exact: true })).toHaveText(project)
+    await expect(page.getByRole('button', { name: 'Tags', exact: true })).toHaveText(tag)
+    await expect(page.getByRole('button', { name: 'Date added' })).toHaveText('Last 7 days')
+    await expect(articles).toHaveCount(1)
+    await expect(card(page, target)).toBeVisible()
+
+    // 收尾：删掉视图和这次运行的四份。
+    await page.getByRole('button', { name: `Delete view ${view}` }).click()
+    await expect(savedView).toHaveCount(0)
+    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await purge(page, prefix, 4)
+    await page.getByRole('button', { name: 'Project', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Manage projects and tags' }).click()
+    await manage.getByRole('button', { name: `Delete ${project}` }).click()
+    await expect(manage.getByText(project, { exact: true })).toHaveCount(0)
+    await manage.getByRole('button', { name: `Delete ${tag}` }).click()
+    await expect(manage.getByText(tag, { exact: true })).toHaveCount(0)
+    await manage.getByRole('button', { name: 'Done' }).click()
   })
 
   // M1.1-D11 / P-7.1：Home 上能看到刚收集的内容和占用的空间，并能从这里打开资产。
