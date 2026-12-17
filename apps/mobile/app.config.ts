@@ -7,6 +7,12 @@ const isE2E = process.env.POSTFLY_MOBILE_E2E === 'true'
 // fork can point at its own project.
 const EAS_PROJECT_ID = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || '9bffb288-9b9d-4e4f-ac56-ce7698974bad'
 
+// Device signing for `expo run:ios --device`, using the same Apple team as the
+// desktop notarization. A free Apple ID (Personal Team) usually needs its own
+// bundle identifier, as identifiers are unique per team.
+const iosTeamId = process.env.APPLE_TEAM_ID || undefined
+const iosBundleId = isE2E ? 'io.postfly.mobile.e2e' : process.env.POSTFLY_IOS_BUNDLE_ID || 'io.postfly.mobile'
+
 // 品牌色：晨光 background #EEEDE8，夜空 background #0A0B0A（docs/brand/README.md）
 const SPLASH = {
   imageWidth: 150,
@@ -35,7 +41,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     url: process.env.EXPO_PUBLIC_EAS_UPDATES_URL || `https://u.expo.dev/${EAS_PROJECT_ID}`
   },
   ios: {
-    bundleIdentifier: isE2E ? 'io.postfly.mobile.e2e' : 'io.postfly.mobile',
+    bundleIdentifier: iosBundleId,
+    ...(iosTeamId && { appleTeamId: iosTeamId }),
     supportsTablet: true,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,

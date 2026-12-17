@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import test from 'node:test'
 
-import { checkMobileTools, javaMajor, readProperty } from '../development/mobile-doctor.mjs'
+import { checkMobileTools, javaMajor, readProperty, unsupportedDevices } from '../development/mobile-doctor.mjs'
 
 test('Java and SDK metadata parsing accepts real output and CRLF', () => {
   assert.equal(javaMajor('openjdk 21.0.12.1 2026-08-18 LTS'), 21)
@@ -176,4 +176,38 @@ test('API 37 and later compile platforms use the minor-release directory', async
   await writeFile(resolve(options.directory, 'sdk/platforms/android-37.0/android.jar'), '')
   await checkMobileTools({ ...options, platform: 'android' })
   assert.deepEqual(options.failures, [])
+})
+
+test('iOS devices newer than the Xcode SDK are reported by major version', () => {
+  const device = (platform, osVersionNumber) => ({
+    hardwareProperties: { platform },
+    deviceProperties: { name: `${platform} ${osVersionNumber}`, osVersionNumber }
+  })
+  const devices = [device('iOS', '26.6'), device('iOS', '27.1'), device('watchOS', '27.0'), device('iOS', undefined)]
+  assert.deepEqual(
+    unsupportedDevices(devices, '26.5').map(item => item.deviceProperties.name),
+    ['iOS 27.1']
+  )
+  assert.deepEqual(unsupportedDevices(undefined, '26.5'), [])
+})
+
+test('iOS device check fails for a paired iPhone newer than the selected SDK', async t => {
+  const options = await fixture(t)
+  const command = async (name, args, settings) => {
+    if (name === 'xcrun' && args.includes('--show-sdk-version')) return '26.5\n'
+    if (name === 'xcrun' && args[0] === 'devicectl') {
+      const devices = [
+        { hardwareProperties: { platform: 'iOS' }, deviceProperties: { name: 'iPhone', osVersionNumber: '27.0' } }
+      ]
+      await writeFile(args.at(-1), JSON.stringify({ result: { devices } }))
+      return ''
+    }
+    return options.command(name, args, settings)
+  }
+  await checkMobileTools({ ...options, command, platform: 'ios' })
+  assert.deepEqual(
+    options.failures.map(item => item.label),
+    ['iOS connected devices']
+  )
+  assert.match(options.failures[0].message, /iPhone \(iOS 27.0\) is newer than the selected Xcode iOS SDK 26.5/)
 })
