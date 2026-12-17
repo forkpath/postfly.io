@@ -1,4 +1,5 @@
 import type { ContentAccess, ContentScope } from './content-access'
+import type { Usage } from '@libs/asset-contract'
 import type { AssetChanges, AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
 import type {
   AssetFilter,
@@ -13,7 +14,7 @@ import type {
   PageRequest
 } from '~/domain/content/content.ports'
 
-import { ASSET_BATCH_MAX } from '@libs/asset-contract'
+import { ASSET_BATCH_MAX, ASSET_TYPES } from '@libs/asset-contract'
 
 import { Asset } from '~/domain/content/asset.entity'
 import { ContentError } from '~/domain/content/content.error'
@@ -64,6 +65,22 @@ export class AssetUseCases {
     private readonly now: () => Date,
     private readonly search: AssetSearch
   ) {}
+
+  /** How much the organization keeps: every asset type is listed, also the ones it has none of. */
+  async usage(scope: ContentScope): Promise<Usage> {
+    await this.access.authorize(scope, 'read')
+    const rows = await this.assets.usage(scope.organizationId)
+    const byType = ASSET_TYPES.map(type => {
+      const row = rows.find(candidate => candidate.type === type)
+      return { type, count: row?.count ?? 0, bytes: row?.bytes ?? 0 }
+    })
+    return {
+      assetCount: byType.reduce((sum, entry) => sum + entry.count, 0),
+      trashedCount: rows.reduce((sum, row) => sum + row.trashed, 0),
+      storageBytes: byType.reduce((sum, entry) => sum + entry.bytes, 0),
+      byType
+    }
+  }
 
   /**
    * A text query matches titles in the database and, when the search index answers, whatever the

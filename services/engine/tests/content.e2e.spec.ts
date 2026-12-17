@@ -30,7 +30,8 @@ import {
   tagSchema,
   UPLOAD_DEFAULT_PART_SIZE,
   uploadSessionSchema,
-  uploadStatusResSchema
+  uploadStatusResSchema,
+  usageSchema
 } from '@libs/asset-contract'
 import { prisma } from '@libs/pg-dao'
 import { PLATFORM_EVENT_EXCHANGE } from '@libs/platform-contract'
@@ -933,5 +934,77 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
       updatedAt: fresh.updatedAt
     })
     await index.close()
+  })
+
+  it('@m1.1 P-7.1 reports what an organization keeps: assets per type, and stored bytes with versions and trash', async () => {
+    // A workspace of its own, so earlier tests do not move the numbers.
+    const usageOrgId = (await createOrganization(owner.id)).id
+    const usage = (cookie?: string, organizationId = usageOrgId) =>
+      request(route('/usage', organizationId), 'GET', undefined, cookie)
+    expect(await data(await usage(), usageSchema)).toEqual({
+      assetCount: 0,
+      trashedCount: 0,
+      storageBytes: 0,
+      byType: ['image', 'video', 'audio', 'doc'].map(type => ({ type, count: 0, bytes: 0 }))
+    })
+
+    const keep = async (
+      organizationId: string,
+      type: 'image' | 'video' | 'audio' | 'doc',
+      sizes: number[],
+      deletedAt: Date | null = null
+    ) => {
+      const id = randomUUID()
+      await prisma.asset.create({
+        data: {
+          id,
+          organizationId,
+          userId: owner.id,
+          type,
+          title: `usage ${type}`,
+          source: 'upload',
+          status: 'ready',
+          mime: 'application/octet-stream',
+          sizeBytes: sizes[0] ?? 0,
+          deletedAt,
+          versions: {
+            create: sizes.map((sizeBytes, index) => ({
+              id: randomUUID(),
+              organizationId,
+              userId: owner.id,
+              kind: index === 0 ? ('original' as const) : ('rendition' as const),
+              storageKey: `usage/${id}/${index}`,
+              mime: 'application/octet-stream',
+              sizeBytes
+            }))
+          }
+        }
+      })
+    }
+    // A video with a preview and a thumbnail, a second video, an image in the trash, a note, and a file larger than 32 bits.
+    await keep(usageOrgId, 'video', [1000, 200, 30])
+    await keep(usageOrgId, 'video', [5_000_000_000])
+    await keep(usageOrgId, 'image', [400, 40], new Date())
+    await keep(usageOrgId, 'doc', [7])
+    // Another organization's files never count here.
+    await keep(otherOrgId, 'audio', [999_999])
+
+    expect(await data(await usage(), usageSchema)).toEqual({
+      assetCount: 3,
+      trashedCount: 1,
+      storageBytes: 5_000_001_677,
+      byType: [
+        { type: 'image', count: 0, bytes: 440 },
+        { type: 'video', count: 2, bytes: 5_000_001_230 },
+        { type: 'audio', count: 0, bytes: 0 },
+        { type: 'doc', count: 1, bytes: 7 }
+      ]
+    })
+    expect((await usage('')).status).toBe(401)
+    expect((await usage(stranger.cookie)).status).toBe(403)
+    expect((await data(await usage(stranger.cookie, otherOrgId), usageSchema)).byType[2]).toMatchObject({
+      type: 'audio',
+      count: 1
+    })
   })
 })

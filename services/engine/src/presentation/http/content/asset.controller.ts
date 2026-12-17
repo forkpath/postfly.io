@@ -6,6 +6,7 @@ import type {
   Job,
   ListAssetsRes,
   ListJobsRes,
+  Usage,
   VersionDownloadRes
 } from '@libs/asset-contract'
 
@@ -25,6 +26,7 @@ import {
 import {
   GetAssetQuery,
   GetJobQuery,
+  GetUsageQuery,
   GetVersionDownloadQuery,
   ListAssetsQuery,
   ListJobsQuery
@@ -156,5 +158,17 @@ export class JobController {
   @HttpCode(200)
   async retry(@Session() session: AuthenticatedSession, @Param() params: EntityParamsDto): Promise<Job> {
     return presentJob(await this.commands.execute(new RetryJobCommand(contentScope(session, params), params.id)))
+  }
+}
+
+@Controller('organizations/:organizationId/usage')
+@UseFilters(ContentFilter)
+export class UsageController {
+  constructor(@Inject(QueryBus) private readonly queries: QueryBus) {}
+
+  /** Asset counts and stored bytes for the organization, per asset type. */
+  @Get()
+  get(@Session() session: AuthenticatedSession, @Param() params: OrganizationParamsDto): Promise<Usage> {
+    return this.queries.execute(new GetUsageQuery(contentScope(session, params)))
   }
 }

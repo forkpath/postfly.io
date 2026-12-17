@@ -1,3 +1,4 @@
+import type { Usage } from '@libs/asset-contract'
 import type { AssetView, VersionDownload } from '~/application/use-cases/content/asset.use-cases'
 import type { ContentScope } from '~/application/use-cases/content/content-access'
 import type { UploadStatusView } from '~/application/use-cases/content/upload.use-cases'
@@ -67,6 +68,11 @@ export class GetJobQuery extends Query<JobSnapshot> {
     super()
   }
 }
+export class GetUsageQuery extends Query<Usage> {
+  constructor(readonly scope: ContentScope) {
+    super()
+  }
+}
 export class ListSavedViewsQuery extends Query<SavedViewSnapshot[]> {
   constructor(readonly scope: ContentScope) {
     super()
@@ -132,6 +138,13 @@ export class ListSavedViewsHandler implements IQueryHandler<ListSavedViewsQuery>
     return this.useCases.list(query.scope)
   }
 }
+@QueryHandler(GetUsageQuery)
+export class GetUsageHandler implements IQueryHandler<GetUsageQuery> {
+  constructor(@Inject(AssetUseCases) private readonly useCases: AssetUseCases) {}
+  execute(query: GetUsageQuery) {
+    return this.useCases.usage(query.scope)
+  }
+}
 @QueryHandler(ListProjectsQuery)
 export class ListProjectsHandler implements IQueryHandler<ListProjectsQuery> {
   constructor(@Inject(ProjectUseCases) private readonly useCases: ProjectUseCases) {}
@@ -154,6 +167,7 @@ export const CONTENT_QUERY_HANDLERS = [
   GetVersionDownloadHandler,
   ListJobsHandler,
   GetJobHandler,
+  GetUsageHandler,
   ListProjectsHandler,
   ListTagsHandler,
   ListSavedViewsHandler
