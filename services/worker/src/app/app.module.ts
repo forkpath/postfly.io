@@ -14,7 +14,8 @@ import { JobScheduler } from '~/jobs/job-scheduler'
 import { JobStore } from '~/jobs/job.store'
 import { MediaMetadataJob } from '~/jobs/media-metadata.job'
 import { FfprobeMediaProbe, MEDIA_PROBE } from '~/jobs/media-probe'
-import { ObjectStorageReader } from '~/jobs/object-storage.reader'
+import { FfmpegMediaThumbnailer, MEDIA_THUMBNAILER } from '~/jobs/media-thumbnail'
+import { ObjectStorage } from '~/jobs/object-storage'
 import { TrashPurger } from '~/jobs/trash-purger'
 
 import { InboxService } from './inbox.service'
@@ -71,8 +72,9 @@ const workerConfig = () => ({
     JobStore,
     JobEventsPublisher,
     JobRunner,
-    ObjectStorageReader,
+    ObjectStorage,
     { provide: MEDIA_PROBE, useClass: FfprobeMediaProbe },
+    { provide: MEDIA_THUMBNAILER, useClass: FfmpegMediaThumbnailer },
     MediaMetadataJob,
     JobQueueSubscriber,
     JobScheduler,

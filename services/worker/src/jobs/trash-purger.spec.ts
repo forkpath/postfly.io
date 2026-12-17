@@ -1,4 +1,4 @@
-import type { ObjectStorageReader } from './object-storage.reader'
+import type { ObjectStorage } from './object-storage'
 import type { PrismaService } from '@libs/pg-dao'
 
 import { describe, expect, it, vi } from 'vitest'
@@ -40,7 +40,7 @@ function harness(rows: Row[], hooks: { beforeDelete?: () => void } = {}) {
     })
   }
   const storage = { remove: vi.fn(async () => undefined) }
-  const purger = new TrashPurger({ asset } as unknown as PrismaService, storage as unknown as ObjectStorageReader)
+  const purger = new TrashPurger({ asset } as unknown as PrismaService, storage as unknown as ObjectStorage)
   return { purger, rows, asset, storage }
 }
 
