@@ -15,6 +15,8 @@ function message(item: UploadItem, t: (key: string, options?: Record<string, unk
   }
   if (item.state === 'failed') return t('library.uploadFailed', { name: item.name })
   if (item.state === 'done') return t('capture.uploaded')
+  if (item.state === 'queued') return t('library.uploadQueued', { name: item.name })
+  if (item.state === 'waiting') return t('library.uploadWaiting', { name: item.name })
   return t('library.uploading', { name: item.name })
 }
 
@@ -37,7 +39,7 @@ export function UploadList() {
             <Text className="flex-1 text-sm" numberOfLines={1}>
               {message(item, t)}
             </Text>
-            {item.state === 'uploading' && (
+            {(item.state === 'uploading' || item.state === 'waiting') && (
               <Text className="text-muted-foreground text-xs">
                 {t('library.uploadProgress', { percent: item.percent })}
               </Text>
