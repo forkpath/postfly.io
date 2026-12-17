@@ -204,6 +204,12 @@ try {
       STORAGE_BUCKET: TEST_STORAGE_BUCKET,
       STORAGE_REGION: 'us-east-1'
     })
+  if (services.includes('elasticsearch'))
+    Object.assign(env, {
+      ELASTICSEARCH_HOST: '127.0.0.1',
+      ELASTICSEARCH_PORT: await port('elasticsearch', 9200),
+      ELASTICSEARCH_DATA_INDEX: database
+    })
   // The runner constructs the URL after verifying Docker's loopback mapping.
   // Never migrate a caller-supplied URL or reuse development volumes.
   if (releaseArtifacts) {

@@ -123,19 +123,33 @@ test('deployment configuration requires environment credentials, HTTPS and a pin
 
 test('development, Testcontainers and deployment use the same immutable infrastructure versions', () => {
   const development = parse(readFileSync('docker/docker-compose.dev.yml', 'utf8'))
-  assert.deepEqual(Object.keys(infrastructureImages).sort(), ['kong', 'mongo', 'postgres', 'rabbitmq', 'redis'])
+  assert.deepEqual(Object.keys(infrastructureImages).sort(), [
+    'elasticsearch',
+    'kong',
+    'mongo',
+    'postgres',
+    'rabbitmq',
+    'redis'
+  ])
   for (const [service, image] of Object.entries(infrastructureImages)) {
-    assert.match(image, /^docker\.io\/library\/[a-z]+:[\w.-]+@sha256:[a-f0-9]{64}$/)
+    assert.match(
+      image,
+      service === 'elasticsearch'
+        ? /^docker\.elastic\.co\/elasticsearch\/elasticsearch:[\d.]+@sha256:[a-f0-9]{64}$/
+        : /^docker\.io\/library\/[a-z]+:[\w.-]+@sha256:[a-f0-9]{64}$/
+    )
     assert.equal(development.services[service].image, image)
   }
   // MinIO replaces AWS S3 locally and in tests; it is pinned too, but must never be deployed.
-  assert.deepEqual(Object.keys(developmentOnlyImages), ['minio', 'elasticsearch'])
+  assert.deepEqual(Object.keys(developmentOnlyImages), ['minio'])
   assert.match(developmentOnlyImages.minio, /^cgr\.dev\/chainguard\/minio:latest@sha256:[a-f0-9]{64}$/)
   assert.equal(parse(readFileSync('docker/docker-compose.infra.yml', 'utf8')).services.minio, undefined)
-  // Elasticsearch is local-only until search ships; pin it the same way.
+  // Search is published on the internal network only and never blocks a release.
+  const search = parse(readFileSync('docker/docker-compose.infra.yml', 'utf8')).services.elasticsearch
+  assert.equal(search.ports, undefined)
   assert.match(
-    developmentOnlyImages.elasticsearch,
-    /^docker\.elastic\.co\/elasticsearch\/elasticsearch:[\d.]+@sha256:[a-f0-9]{64}$/
+    readFileSync('scripts/release/deploy.sh', 'utf8'),
+    /compose up -d --wait postgres redis mongo rabbitmq\n(#.*\n)*compose up -d --wait elasticsearch \|\| printf/
   )
   for (const workflow of ['ci', 'deploy']) {
     const config = parse(readFileSync(`.github/workflows/${workflow}.yml`, 'utf8'))
