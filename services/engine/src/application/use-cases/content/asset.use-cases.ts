@@ -3,6 +3,7 @@ import type { AssetChanges, AssetSnapshot, AssetVersionSnapshot } from '~/domain
 import type {
   AssetFilter,
   AssetRepository,
+  AssetSearch,
   JobFilter,
   JobRepository,
   MultipartStorage,
@@ -58,14 +59,21 @@ export class AssetUseCases {
     private readonly assets: AssetRepository,
     private readonly storage: Pick<MultipartStorage, 'remove' | 'signRead'>,
     private readonly access: ContentAccess,
-    private readonly now: () => Date
+    private readonly now: () => Date,
+    private readonly search: AssetSearch
   ) {}
 
+  /**
+   * A text query matches titles in the database and, when the search index answers, whatever the
+   * index matched as well (file names, project and tag names, words in any order). Results stay
+   * newest first either way, and an asset the index has not caught up with is still found by title.
+   */
   async list(scope: ContentScope, filter: AssetFilter, page: PageRequest): Promise<Page<AssetView>> {
     await this.access.authorize(scope, 'read')
     checkPage(page)
     checkFilter(filter)
-    const found = await this.assets.list(scope.organizationId, filter, page)
+    const searchIds = filter.q ? await this.search.matchingIds(scope.organizationId, filter.q) : null
+    const found = await this.assets.list(scope.organizationId, searchIds ? { ...filter, searchIds } : filter, page)
     return { items: await Promise.all(found.items.map(asset => this.view(asset))), nextCursor: found.nextCursor }
   }
 

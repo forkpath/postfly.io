@@ -34,6 +34,7 @@ import {
 } from '@libs/asset-contract'
 import { prisma } from '@libs/pg-dao'
 import { PLATFORM_EVENT_EXCHANGE } from '@libs/platform-contract'
+import { assetSearchIndexFromEnvironment } from '@libs/server-elasticsearch'
 import { createIdentity, createOrganization, responseCookie } from '@libs/testing-server'
 
 import { createEngineApplication } from '~/application'
@@ -779,5 +780,95 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
     expect((await request(route('/assets/' + firstId), 'DELETE')).status).toBe(200)
     expect((await request(route('/assets/' + firstId + '/permanent'), 'DELETE')).status).toBe(200)
     expect((await data(await request(route('/assets/' + copyId)), assetDetailSchema)).duplicateOfId).toBeNull()
+  })
+
+  it('@m1.1 P-4.2 searches titles, file names, project and tag names, inside one organization, with or without the index', async () => {
+    // Worker fills the index in production; here the test writes the documents worker would write.
+    const index = assetSearchIndexFromEnvironment(process.env)
+    if (!index) throw new Error('This test needs ELASTICSEARCH_HOST')
+    await index.ensure()
+    const word = `needle${randomUUID().replace(/-/g, '').slice(0, 10)}`
+    const project = await data(await request(route('/projects'), 'POST', { name: `Atlas ${word}` }), projectSchema, 201)
+    const tag = await data(await request(route('/tags'), 'POST', { name: `风景${word}` }), tagSchema, 201)
+    const asset = (organizationId: string, userId: string, title: string, at: Date, extra = {}) =>
+      prisma.asset.create({
+        data: {
+          id: randomUUID(),
+          organizationId,
+          userId,
+          type: 'image',
+          title,
+          status: 'ready',
+          mime: 'image/png',
+          sizeBytes: 10n,
+          createdAt: at,
+          updatedAt: at,
+          ...extra
+        }
+      })
+    const old = new Date(Date.UTC(2026, 10, 20, 12))
+    const named = await asset(orgId, owner.id, 'Harbor sunrise', old, {
+      projectId: project.id,
+      tags: { create: { tagId: tag.id, organizationId: orgId, userId: owner.id } }
+    })
+    const fresh = await asset(orgId, owner.id, `${word} draft`, new Date(old.getTime() + 60_000))
+    const outsider = await asset(otherOrgId, stranger.id, `Harbor ${word}`, old)
+    const misfiled = await asset(otherOrgId, stranger.id, 'Misfiled', old)
+    const now = new Date()
+    const document = (id: string, organizationId: string, title: string, more: string[] = []) => ({
+      id,
+      organizationId,
+      title,
+      text: [title, ...more],
+      updatedAt: now,
+      syncedAt: now
+    })
+    await index.upsert([
+      document(named.id, orgId, named.title, ['IMG_2041.png', project.name, tag.name]),
+      document(outsider.id, otherOrgId, outsider.title),
+      // What must never leak even if the index were wrong: another organization's asset filed under
+      // ours, and a document whose asset is gone.
+      document(misfiled.id, orgId, `Misfiled ${word}`),
+      document(randomUUID(), orgId, `Ghost ${word}`)
+    ])
+    await index.refresh()
+    const ids = async (query: string, session = owner.cookie, organizationId = orgId) =>
+      (
+        await data(
+          await request(route('/assets?q=' + encodeURIComponent(query), organizationId), 'GET', undefined, session),
+          listAssetsResSchema
+        )
+      ).items.map(item => item.id)
+
+    // Through the index: words in any order and unfinished, file name, project name, tag name.
+    expect(await ids('sunr harbor')).toEqual([named.id])
+    expect(await ids('img 2041')).toEqual([named.id])
+    expect(await ids(`atlas ${word}`)).toEqual([named.id])
+    expect(await ids(`风景${word}`)).toEqual([named.id])
+    // Not indexed yet, still found by its title; the result stays newest first.
+    expect(await ids(word)).toEqual([fresh.id, named.id])
+    expect(await ids(word, member.cookie)).toEqual([fresh.id, named.id])
+    // Other filters still narrow the result.
+    expect((await data(await request(route(`/assets?q=${word}&types=video`)), listAssetsResSchema)).items).toEqual([])
+    // The other organization finds only its own asset, and nobody reads across.
+    expect(await ids(word, stranger.cookie, otherOrgId)).toEqual([outsider.id])
+    expect((await request(route('/assets?q=' + word), 'GET', undefined, stranger.cookie)).status).toBe(403)
+
+    // Renaming a tag or removing a project stamps the assets that carried the name, so the indexer re-reads them.
+    const stamp = async () => (await prisma.asset.findUniqueOrThrow({ where: { id: named.id } })).updatedAt.getTime()
+    expect(await stamp()).toBe(old.getTime())
+    await data(await request(route('/tags/' + tag.id), 'PATCH', { name: `山${word}` }), tagSchema)
+    const afterRename = await stamp()
+    expect(afterRename).toBeGreaterThan(old.getTime())
+    await prisma.asset.update({ where: { id: named.id }, data: { updatedAt: old } })
+    expect((await request(route('/projects/' + project.id), 'DELETE')).status).toBe(200)
+    expect(await stamp()).toBeGreaterThan(old.getTime())
+    await prisma.asset.update({ where: { id: named.id }, data: { updatedAt: old } })
+    expect((await request(route('/tags/' + tag.id), 'DELETE')).status).toBe(200)
+    expect(await stamp()).toBeGreaterThan(old.getTime())
+    expect(await prisma.asset.findUniqueOrThrow({ where: { id: fresh.id } })).toMatchObject({
+      updatedAt: fresh.updatedAt
+    })
+    await index.close()
   })
 })

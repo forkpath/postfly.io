@@ -92,8 +92,9 @@ function harness() {
   }
   const newId = () => `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`
   const uploads = new UploadUseCases(store, storage, assets, events, access, newId, () => now, logger)
-  const assetUseCases = new AssetUseCases(assets, storage, access, () => now)
-  return { uploads, assetUseCases, sessions, rows, state, storage, assets, events, access, logger }
+  const search = { matchingIds: vi.fn(async (): Promise<string[] | null> => null) }
+  const assetUseCases = new AssetUseCases(assets, storage, access, () => now, search)
+  return { uploads, assetUseCases, sessions, rows, state, storage, assets, events, access, logger, search }
 }
 
 const input = { filename: '../Launch teaser.mp4', mime: 'video/mp4', sizeBytes: SIZE, source: 'upload' as const }
@@ -260,6 +261,29 @@ describe('@m1.1 AssetUseCases', () => {
 
     h.state.member = false
     expect(await reason(() => h.assetUseCases.list(scope, {}, { limit: 10 }))).toBe('forbidden:forbidden')
+  })
+
+  it('P-4.2 adds what the search index matched to a text query, and does without it when it cannot answer', async () => {
+    const h = harness()
+    await h.assetUseCases.list(scope, { types: ['video'] }, { limit: 10 })
+    expect(h.search.matchingIds).not.toHaveBeenCalled()
+
+    h.search.matchingIds.mockResolvedValueOnce(['asset-7', 'asset-9'])
+    await h.assetUseCases.list(scope, { q: 'launch' }, { limit: 10 })
+    expect(h.search.matchingIds).toHaveBeenCalledWith(scope.organizationId, 'launch')
+    expect(h.assets.list).toHaveBeenLastCalledWith(
+      scope.organizationId,
+      { q: 'launch', searchIds: ['asset-7', 'asset-9'] },
+      { limit: 10 }
+    )
+
+    await h.assetUseCases.list(scope, { q: 'launch' }, { limit: 10 })
+    expect(h.assets.list).toHaveBeenLastCalledWith(scope.organizationId, { q: 'launch' }, { limit: 10 })
+
+    h.state.member = false
+    h.search.matchingIds.mockClear()
+    expect(await reason(() => h.assetUseCases.list(scope, { q: 'launch' }, { limit: 10 }))).toBe('forbidden:forbidden')
+    expect(h.search.matchingIds).not.toHaveBeenCalled()
   })
 
   it('C-2.5 signs thumbnails per hour window and downloads for 15 minutes, both only for members', async () => {

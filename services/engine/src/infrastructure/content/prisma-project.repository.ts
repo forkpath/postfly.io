@@ -34,20 +34,31 @@ export class PrismaProjectRepository implements ProjectRepository {
 
   async update(organizationId: string, project: ProjectSnapshot): Promise<'updated' | 'missing' | 'duplicate'> {
     try {
-      const result = await prisma.project.updateMany({
-        where: { id: project.id, organizationId },
-        data: { name: project.name, color: project.color, sortOrder: project.sortOrder, updatedAt: project.updatedAt }
+      return await prisma.$transaction(async tx => {
+        const result = await tx.project.updateMany({
+          where: { id: project.id, organizationId },
+          data: { name: project.name, color: project.color, sortOrder: project.sortOrder, updatedAt: project.updatedAt }
+        })
+        if (result.count !== 1) return 'missing'
+        await tx.asset.updateMany({
+          where: { projectId: project.id, organizationId },
+          data: { updatedAt: project.updatedAt }
+        })
+        return 'updated'
       })
-      return result.count === 1 ? 'updated' : 'missing'
     } catch (error) {
       if (isUniqueViolation(error)) return 'duplicate'
       throw error
     }
   }
 
-  async remove(organizationId: string, id: string): Promise<boolean> {
-    const result = await prisma.project.deleteMany({ where: { id, organizationId } })
-    return result.count === 1
+  async remove(organizationId: string, id: string, now: Date): Promise<boolean> {
+    return prisma.$transaction(async tx => {
+      // Stamp first: the delete clears project_id on these assets.
+      await tx.asset.updateMany({ where: { projectId: id, organizationId }, data: { updatedAt: now } })
+      const result = await tx.project.deleteMany({ where: { id, organizationId } })
+      return result.count === 1
+    })
   }
 }
 
@@ -71,21 +82,35 @@ export class PrismaTagRepository implements TagRepository {
     return prisma.tag.findMany({ where: { organizationId }, orderBy: [{ name: 'asc' }, { id: 'asc' }] })
   }
 
-  async update(organizationId: string, tag: TagSnapshot): Promise<'updated' | 'missing' | 'duplicate'> {
+  async update(organizationId: string, tag: TagSnapshot, now: Date): Promise<'updated' | 'missing' | 'duplicate'> {
     try {
-      const result = await prisma.tag.updateMany({
-        where: { id: tag.id, organizationId },
-        data: { name: tag.name, color: tag.color }
+      return await prisma.$transaction(async tx => {
+        const result = await tx.tag.updateMany({
+          where: { id: tag.id, organizationId },
+          data: { name: tag.name, color: tag.color }
+        })
+        if (result.count !== 1) return 'missing'
+        await tx.asset.updateMany({
+          where: { organizationId, tags: { some: { tagId: tag.id, organizationId } } },
+          data: { updatedAt: now }
+        })
+        return 'updated'
       })
-      return result.count === 1 ? 'updated' : 'missing'
     } catch (error) {
       if (isUniqueViolation(error)) return 'duplicate'
       throw error
     }
   }
 
-  async remove(organizationId: string, id: string): Promise<boolean> {
-    const result = await prisma.tag.deleteMany({ where: { id, organizationId } })
-    return result.count === 1
+  async remove(organizationId: string, id: string, now: Date): Promise<boolean> {
+    return prisma.$transaction(async tx => {
+      // Stamp first: the delete takes the asset links with it.
+      await tx.asset.updateMany({
+        where: { organizationId, tags: { some: { tagId: id, organizationId } } },
+        data: { updatedAt: now }
+      })
+      const result = await tx.tag.deleteMany({ where: { id, organizationId } })
+      return result.count === 1
+    })
   }
 }

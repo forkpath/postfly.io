@@ -111,7 +111,9 @@ function matching(organizationId: string, filter: AssetFilter): Prisma.AssetWher
           }
         }
       : {}),
-    ...(filter.q ? { title: { contains: filter.q, mode: 'insensitive' } } : {}),
+    ...(filter.q
+      ? { OR: [{ title: { contains: filter.q, mode: 'insensitive' } }, { id: { in: filter.searchIds ?? [] } }] }
+      : {}),
     // One condition per tag: the asset must carry every one of them.
     AND: (filter.tagIds ?? []).map(tagId => ({ tags: { some: { tagId, organizationId } } }))
   }
