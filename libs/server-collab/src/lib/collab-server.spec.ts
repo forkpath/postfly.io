@@ -76,9 +76,11 @@ describe('@m1.2 collab server', () => {
           stored.push(event)
         }
       }),
+      // listen(0) would fall back to port 80, which only root may bind
+      port: 0,
       stopOnSignals: false
     })
-    await server.listen(0)
+    await server.listen()
   })
 
   afterEach(async () => {
