@@ -58,7 +58,9 @@ const config: ServerRuntimeConfig = {
     accessKeySecret: process.env['STORAGE_ACCESS_KEY_SECRET'] || 'storage_access_key_secret',
     bucket: process.env['STORAGE_BUCKET'] || APP_SLUG,
     region: process.env['STORAGE_REGION'] || 'us-east-1',
-    endpoint: process.env['STORAGE_END_POINT'] || ''
+    endpoint: process.env['STORAGE_END_POINT'] || '',
+    // 预签名 URL 使用的对外端点；留空则与 endpoint 相同（本地 MinIO 在容器内外地址不同时才需要）
+    publicEndpoint: process.env['STORAGE_PUBLIC_END_POINT'] || ''
   },
   sms: {
     accessKeyId: process.env['SMS_ACCESS_KEY_ID'] || 'sms_access_key_id',

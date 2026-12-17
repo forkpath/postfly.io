@@ -1,4 +1,3 @@
-import Apple from './assets/svg/brand/apple.svg'
 import Github from './assets/svg/brand/github.svg'
 import Google from './assets/svg/brand/google.svg'
 import AndroidStroke from './assets/svg/brand/stroke/android.svg'
@@ -11,7 +10,6 @@ import Logo from './assets/svg/logo.svg'
 
 export const RawAssets = {
   AndroidStroke,
-  Apple,
   AppleStroke,
   China,
   Github,

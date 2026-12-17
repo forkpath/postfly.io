@@ -55,6 +55,14 @@ export async function doctor({ running = false, mobile, e2e = false } = {}) {
   if (mobile) {
     await check('Node/pnpm', () => checkNodeTools(process.env))
     await check('dependencies', () => access(resolve(root, 'node_modules/.bin/nx')))
+    // Not fatal: everything starts without it, but uploaded media stays in "processing".
+    await run(process.env.FFPROBE_PATH || 'ffprobe', ['-version'], { capture: true, timeout: 15_000 }).then(
+      () => console.log('OK ffprobe'),
+      () =>
+        console.log(
+          'WARN ffprobe not found: install FFmpeg (macOS: brew install ffmpeg) or set FFPROBE_PATH; the worker needs it to read media metadata'
+        )
+    )
     try {
       await checkMobileTools({ check, platform: mobile, e2e })
     } catch (error) {
@@ -70,6 +78,14 @@ export async function doctor({ running = false, mobile, e2e = false } = {}) {
     configuration = validateConfiguration(await readConfiguration())
   })
   await check('dependencies', () => access(resolve(root, 'node_modules/.bin/nx')))
+  // Not fatal: everything starts without it, but uploaded media stays in "processing".
+  await run(process.env.FFPROBE_PATH || 'ffprobe', ['-version'], { capture: true, timeout: 15_000 }).then(
+    () => console.log('OK ffprobe'),
+    () =>
+      console.log(
+        'WARN ffprobe not found: install FFmpeg (macOS: brew install ffmpeg) or set FFPROBE_PATH; the worker needs it to read media metadata'
+      )
+  )
   if (running && configuration) {
     const env = childEnvironment(configuration)
     await check('infrastructure', async () => {
@@ -82,7 +98,7 @@ export async function doctor({ running = false, mobile, e2e = false } = {}) {
         .split('\n')
         .filter(Boolean)
         .map(line => JSON.parse(line))
-      for (const name of ['postgres', 'redis', 'mongo', 'rabbitmq', 'kong']) {
+      for (const name of ['postgres', 'redis', 'mongo', 'rabbitmq', 'minio', 'elasticsearch', 'kong']) {
         if (!services.some(service => service.Service === name && service.Health === 'healthy')) {
           throw new Error(`${name} is not healthy; run pnpm docker:dev`)
         }

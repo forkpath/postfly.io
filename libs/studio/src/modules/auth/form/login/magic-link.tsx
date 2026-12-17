@@ -18,7 +18,7 @@ interface MagicLinkLoginFormProps {
   readonly email?: string
 }
 
-export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(({ redirectTo = pathsConfig.user.profile, email }) => {
+export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(({ redirectTo = pathsConfig.app.home, email }) => {
   const { t } = useTranslation(['common', 'auth'])
   const { provider, setProvider, isSubmitting, setIsSubmitting } = useAuthFormStore()
 

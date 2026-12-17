@@ -174,11 +174,6 @@ export const auth = betterAuth({
     [SocialProvider.GITHUB]: {
       clientId: env.GITHUB_CLIENT_ID,
       clientSecret: env.GITHUB_CLIENT_SECRET
-    },
-    [SocialProvider.APPLE]: {
-      clientId: env.AUTH_APPLE_CLIENT_ID,
-      clientSecret: env.AUTH_APPLE_CLIENT_SECRET,
-      appBundleIdentifier: env.AUTH_APPLE_APP_BUNDLE_IDENTIFIER
     }
   },
   advanced: {

@@ -14,10 +14,7 @@ export const preset = {
     GOOGLE_CLIENT_ID: z.string().optional().default(''),
     GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
     GITHUB_CLIENT_ID: z.string().optional().default(''),
-    GITHUB_CLIENT_SECRET: z.string().optional().default(''),
-    AUTH_APPLE_CLIENT_ID: z.string().optional().default(''),
-    AUTH_APPLE_CLIENT_SECRET: z.string().optional().default(''),
-    AUTH_APPLE_APP_BUNDLE_IDENTIFIER: z.string().optional().default('')
+    GITHUB_CLIENT_SECRET: z.string().optional().default('')
   }
 } as const satisfies Preset
 

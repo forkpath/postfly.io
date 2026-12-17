@@ -1,0 +1,34 @@
+import { createZodDto } from 'nestjs-zod'
+
+import {
+  completeUploadReqSchema,
+  createProjectReqSchema,
+  createTagReqSchema,
+  createUploadReqSchema,
+  entityParamsSchema,
+  listAssetsReqSchema,
+  listJobsReqSchema,
+  organizationParamsSchema,
+  signUploadPartsReqSchema,
+  updateAssetReqSchema,
+  updateProjectReqSchema,
+  updateTagReqSchema
+} from '@libs/asset-contract'
+
+export class OrganizationParamsDto extends createZodDto(organizationParamsSchema) {}
+export class EntityParamsDto extends createZodDto(entityParamsSchema) {}
+
+export class CreateUploadDto extends createZodDto(createUploadReqSchema) {}
+export class SignUploadPartsDto extends createZodDto(signUploadPartsReqSchema) {}
+export class CompleteUploadDto extends createZodDto(completeUploadReqSchema) {}
+
+export class ListAssetsDto extends createZodDto(listAssetsReqSchema) {}
+export class UpdateAssetDto extends createZodDto(updateAssetReqSchema) {}
+
+export class ListJobsDto extends createZodDto(listJobsReqSchema) {}
+
+export class CreateProjectDto extends createZodDto(createProjectReqSchema) {}
+export class UpdateProjectDto extends createZodDto(updateProjectReqSchema) {}
+
+export class CreateTagDto extends createZodDto(createTagReqSchema) {}
+export class UpdateTagDto extends createZodDto(updateTagReqSchema) {}

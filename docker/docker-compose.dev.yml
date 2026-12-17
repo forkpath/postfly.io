@@ -92,6 +92,56 @@ services:
       timeout: 15s
       retries: 5
 
+  # 对象存储：部署环境用 AWS S3；本地开发和测试用 MinIO 代替（同一套 S3 分片上传接口）。
+  # MinIO 官方已停止发布社区版镜像，这里用 Chainguard 维护的构建。
+  minio:
+    image: cgr.dev/chainguard/minio:latest@sha256:f6ecf956e424c4c2e1fc441a1066a49bf6fc941712572799185bc9670a595990
+    container_name: ${POSTFLY_DEV_NAMESPACE:-postfly}-minio
+    networks: [postfly-net]
+    ports:
+      - '127.0.0.1:${MINIO_PORT:-9000}:9000'
+      - '127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001'
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${STORAGE_ACCESS_KEY_SECRET}
+      POSTFLY_BUCKET: ${STORAGE_BUCKET}
+    volumes:
+      - minio:/data
+    restart: unless-stopped
+    healthcheck:
+      # 健康 = 服务可用且开发用的 bucket 已存在（不存在就顺手建好，省掉一个一次性 init 容器）。
+      test:
+        - CMD-SHELL
+        - mc alias set dev http://127.0.0.1:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null && mc mb --ignore-existing "dev/$$POSTFLY_BUCKET" >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # 全文搜索：M0 只把服务接进本地环境，索引与查询从 M1.1 资产库开始使用。
+  # 单节点、关闭安全认证，只监听本机回环地址；部署环境的搜索服务另行配置。
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.2.8@sha256:f6c331bc14f54c32ce956d0f35cf17a2d302214bdf89b7234e5c9ada09602357
+    container_name: ${POSTFLY_DEV_NAMESPACE:-postfly}-elasticsearch
+    networks: [postfly-net]
+    ports: ['127.0.0.1:${ELASTICSEARCH_PORT:-9200}:9200']
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: 'false'
+      xpack.ml.enabled: 'false'
+      # 开发机上限制堆内存，避免和 TypeScript / Vite 抢内存。
+      ES_JAVA_OPTS: ${ELASTICSEARCH_DEV_JAVA_OPTS:--Xms512m -Xmx512m}
+    volumes:
+      - elasticsearch:/usr/share/elasticsearch/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'curl -fsS "http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=3s" >/dev/null']
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
   kong:
     image: docker.io/library/kong:3.9@sha256:12972ce1ab6396083e56e7d46fce084836c98cc819344bef44a1f583ec3ab191
     networks: [postfly-net]
@@ -134,3 +184,7 @@ volumes:
     name: ${POSTFLY_DEV_NAMESPACE:-postfly}-mongo
   rabbitmq:
     name: ${POSTFLY_DEV_NAMESPACE:-postfly}-rabbitmq
+  minio:
+    name: ${POSTFLY_DEV_NAMESPACE:-postfly}-minio
+  elasticsearch:
+    name: ${POSTFLY_DEV_NAMESPACE:-postfly}-elasticsearch

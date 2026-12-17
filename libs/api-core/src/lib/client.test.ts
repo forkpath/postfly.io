@@ -31,6 +31,18 @@ describe('createApiClient', () => {
     expect(result).toEqual({ ok: true })
   })
 
+  it('carries the request id the server assigned on failed requests', async () => {
+    const api = createApiClient({
+      baseURL: '',
+      adapter: createAdapter(config => ({
+        ...makeResponse(config, { code: 1001, msg: 'bad', data: null }),
+        headers: { 'x-request-id': 'req-0001-abcdef' }
+      }))
+    })
+
+    await expect(api.get('/users')).rejects.toMatchObject({ code: 1001, requestId: 'req-0001-abcdef' })
+  })
+
   it('throws ApiError when wrapped response code is not 0', async () => {
     const api = createApiClient({
       baseURL: '',

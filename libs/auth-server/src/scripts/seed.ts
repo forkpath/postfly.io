@@ -59,16 +59,19 @@ const seedUser = async (
     }
   })
 
+  // Better Auth 登录时要求密码账号的 accountId 等于用户 id；旧种子数据用的是随机 id，这里一并修正。
   if (!existingAccount) {
     await prisma.account.create({
       data: {
         id: context.generateId({ model: 'account' }).toString(),
-        accountId: context.generateId({ model: 'account' }).toString(),
+        accountId: user.id,
         providerId: 'credential',
         password: passwordHash,
         userId: user.id
       }
     })
+  } else if (existingAccount.accountId !== user.id) {
+    await prisma.account.update({ where: { id: existingAccount.id }, data: { accountId: user.id } })
   }
 
   return user

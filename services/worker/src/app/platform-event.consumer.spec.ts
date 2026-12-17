@@ -62,7 +62,7 @@ describe('PlatformEventConsumer delivery semantics', () => {
 
     await consumer.consume(envelope, {})
 
-    expect(handler).toHaveBeenCalledWith(envelope)
+    expect(handler).toHaveBeenCalledWith(envelope, { attempt: 1, maxAttempts: 5 })
     expect(inbox.complete).toHaveBeenCalledWith('worker.platform.v1', envelope.id, 1)
   })
 

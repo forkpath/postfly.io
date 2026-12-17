@@ -63,6 +63,8 @@ export interface StorageConfig {
   region: string
   bucket: string
   endpoint?: string
+  /** Host used in presigned URLs when clients reach storage on a different address than the server. */
+  publicEndpoint?: string
 }
 
 export interface SmsConfig {

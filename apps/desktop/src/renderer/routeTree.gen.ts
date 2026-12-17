@@ -10,7 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AppHomeRouteImport } from './routes/_app/home'
+import { Route as AppLibraryRouteImport } from './routes/_app/library'
+import { Route as AppPublishRouteImport } from './routes/_app/publish'
+import { Route as AppRadarRouteImport } from './routes/_app/radar'
+import { Route as AppStudioRouteImport } from './routes/_app/studio'
 import { Route as AuthErrorRouteImport } from './routes/auth/error'
 import { Route as AuthJoinRouteImport } from './routes/auth/join'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
@@ -23,10 +29,39 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppHomeRoute = AppHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLibraryRoute = AppLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPublishRoute = AppPublishRouteImport.update({
+  id: '/publish',
+  path: '/publish',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRadarRoute = AppRadarRouteImport.update({
+  id: '/radar',
+  path: '/radar',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStudioRoute = AppStudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
+  getParentRoute: () => AppRoute,
 } as any)
 const AuthErrorRoute = AuthErrorRouteImport.update({
   id: '/error',
@@ -62,6 +97,11 @@ const AuthPasswordUpdateRoute = AuthPasswordUpdateRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
+  '/home': typeof AppHomeRoute
+  '/library': typeof AppLibraryRoute
+  '/publish': typeof AppPublishRoute
+  '/radar': typeof AppRadarRoute
+  '/studio': typeof AppStudioRoute
   '/auth/error': typeof AuthErrorRoute
   '/auth/join': typeof AuthJoinRoute
   '/auth/login': typeof AuthLoginRoute
@@ -72,6 +112,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
+  '/home': typeof AppHomeRoute
+  '/library': typeof AppLibraryRoute
+  '/publish': typeof AppPublishRoute
+  '/radar': typeof AppRadarRoute
+  '/studio': typeof AppStudioRoute
   '/auth/error': typeof AuthErrorRoute
   '/auth/join': typeof AuthJoinRoute
   '/auth/login': typeof AuthLoginRoute
@@ -82,7 +127,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
   '/auth': typeof AuthRouteWithChildren
+  '/_app/home': typeof AppHomeRoute
+  '/_app/library': typeof AppLibraryRoute
+  '/_app/publish': typeof AppPublishRoute
+  '/_app/radar': typeof AppRadarRoute
+  '/_app/studio': typeof AppStudioRoute
   '/auth/error': typeof AuthErrorRoute
   '/auth/join': typeof AuthJoinRoute
   '/auth/login': typeof AuthLoginRoute
@@ -95,6 +146,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/home'
+    | '/library'
+    | '/publish'
+    | '/radar'
+    | '/studio'
     | '/auth/error'
     | '/auth/join'
     | '/auth/login'
@@ -105,6 +161,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/home'
+    | '/library'
+    | '/publish'
+    | '/radar'
+    | '/studio'
     | '/auth/error'
     | '/auth/join'
     | '/auth/login'
@@ -114,7 +175,13 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/_app'
     | '/auth'
+    | '/_app/home'
+    | '/_app/library'
+    | '/_app/publish'
+    | '/_app/radar'
+    | '/_app/studio'
     | '/auth/error'
     | '/auth/join'
     | '/auth/login'
@@ -125,6 +192,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
 }
 
@@ -137,12 +205,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/home': {
+      id: '/_app/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/library': {
+      id: '/_app/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof AppLibraryRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/publish': {
+      id: '/_app/publish'
+      path: '/publish'
+      fullPath: '/publish'
+      preLoaderRoute: typeof AppPublishRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/radar': {
+      id: '/_app/radar'
+      path: '/radar'
+      fullPath: '/radar'
+      preLoaderRoute: typeof AppRadarRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/studio': {
+      id: '/_app/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof AppStudioRouteImport
+      parentRoute: typeof AppRoute
     }
     '/auth/error': {
       id: '/auth/error'
@@ -189,6 +299,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppRouteChildren {
+  AppHomeRoute: typeof AppHomeRoute
+  AppLibraryRoute: typeof AppLibraryRoute
+  AppPublishRoute: typeof AppPublishRoute
+  AppRadarRoute: typeof AppRadarRoute
+  AppStudioRoute: typeof AppStudioRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppHomeRoute: AppHomeRoute,
+  AppLibraryRoute: AppLibraryRoute,
+  AppPublishRoute: AppPublishRoute,
+  AppRadarRoute: AppRadarRoute,
+  AppStudioRoute: AppStudioRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 interface AuthRouteChildren {
   AuthErrorRoute: typeof AuthErrorRoute
   AuthJoinRoute: typeof AuthJoinRoute
@@ -211,6 +339,7 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
 }
 export const routeTree = rootRouteImport

@@ -1,21 +1,17 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 
-import { createRunOncePlugin } from 'expo/config-plugins'
-
 // A separate installed app keeps device tests away from real accounts and OTA.
 const isE2E = process.env.POSTFLY_MOBILE_E2E === 'true'
 
-// Device signing for `expo run:ios --device`, using the same Apple team as the
-// desktop notarization. A free Apple ID (Personal Team) cannot sign the Sign in
-// with Apple capability, so that mode drops it and usually needs its own bundle
-// identifier, as identifiers are unique per team.
-const iosTeamId = process.env.APPLE_TEAM_ID || undefined
-const isPersonalTeam = process.env.POSTFLY_IOS_PERSONAL_TEAM === 'true'
-const iosBundleId = isE2E ? 'io.postfly.mobile.e2e' : process.env.POSTFLY_IOS_BUNDLE_ID || 'io.postfly.mobile'
+// Expo project @forkpath/postfly. The id is public; the env vars only exist so a
+// fork can point at its own project.
+const EAS_PROJECT_ID = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || '9bffb288-9b9d-4e4f-ac56-ce7698974bad'
 
-// Prebuild applies expo-apple-authentication's plugin automatically once the
-// package is installed. Recording it as already applied skips its entitlement.
-const withoutAppleSignIn = createRunOncePlugin(config => config, 'expo-apple-authentication')
+// Device signing for `expo run:ios --device`, using the same Apple team as the
+// desktop notarization. A free Apple ID (Personal Team) usually needs its own
+// bundle identifier, as identifiers are unique per team.
+const iosTeamId = process.env.APPLE_TEAM_ID || undefined
+const iosBundleId = isE2E ? 'io.postfly.mobile.e2e' : process.env.POSTFLY_IOS_BUNDLE_ID || 'io.postfly.mobile'
 
 // 品牌色：晨光 background #EEEDE8，夜空 background #0A0B0A（docs/brand/README.md）
 const SPLASH = {
@@ -32,6 +28,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: isE2E ? 'Postfly E2E' : 'Postfly',
   slug: 'postfly',
+  owner: 'forkpath',
   scheme: isE2E ? 'postfly-e2e' : 'postfly',
   version: '0.1.0',
   orientation: 'portrait',
@@ -41,13 +38,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   platforms: ['ios', 'android'],
   updates: {
     enabled: !isE2E,
-    url: process.env.EXPO_PUBLIC_EAS_UPDATES_URL ?? 'https://u.expo.dev/placeholder'
+    url: process.env.EXPO_PUBLIC_EAS_UPDATES_URL || `https://u.expo.dev/${EAS_PROJECT_ID}`
   },
   ios: {
     bundleIdentifier: iosBundleId,
     ...(iosTeamId && { appleTeamId: iosTeamId }),
     supportsTablet: true,
-    usesAppleSignIn: !isPersonalTeam,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       ...(isE2E && { NSAppTransportSecurity: { NSAllowsLocalNetworking: true } })
@@ -63,7 +59,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     eas: {
-      projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID ?? ''
+      projectId: EAS_PROJECT_ID
     }
   },
   experiments: {
@@ -81,7 +77,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-image-picker',
     'expo-web-browser',
-    isPersonalTeam ? withoutAppleSignIn : 'expo-apple-authentication',
     '@react-native-google-signin/google-signin',
     'expo-localization',
     [

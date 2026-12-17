@@ -11,6 +11,14 @@ const API_PREFIX = '/api/v1'
 
 const pathsConfig = {
   index: '/',
+  // 产品主导航（Web / Desktop 共用）。营销首页占用 `/`，产品首页是 `/home`。
+  app: {
+    home: '/home',
+    library: '/library',
+    studio: '/studio',
+    radar: '/radar',
+    publish: '/publish'
+  },
   ai: {
     index: AI_PREFIX,
     chat: (id: string) => `${AI_PREFIX}/chat/${id}`

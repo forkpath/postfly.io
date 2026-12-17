@@ -1,15 +1,15 @@
 # 容器与网关
 
-| 文件/目录                  | 用途                                                         |
-| -------------------------- | ------------------------------------------------------------ |
-| `docker-compose.dev.yml`   | 开发基础设施与 Kong，应用由本机 Nx 启动                      |
-| `docker-compose.infra.yml` | 部署用 PostgreSQL、Redis、MongoDB、RabbitMQ、Kong            |
-| `docker-compose.app.yml`   | 与 infra 合并，运行 Engine、Pulse、Worker、Web 与 Migrator   |
-| `*.Dockerfile`             | 使用已构建产物创建服务镜像；Migrator 单独安装固定 Prisma CLI |
-| `kong/kong.yml`            | `/api`、`/ws`、页面的公共路由与限流                          |
-| `kong/tls-plugins.yml`     | 按需开启的 ACME 与 HTTPS 重定向插件                          |
-| `kong/entrypoint.sh`       | 将环境变量渲染为 Kong 声明配置                               |
-| `mongo/init-db.js`         | 空 MongoDB 数据卷首次启动时建立应用数据库用户                |
+| 文件/目录                  | 用途                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `docker-compose.dev.yml`   | 开发基础设施、Kong、MinIO（本地代替 AWS S3）与 Elasticsearch，应用由本机 Nx 启动 |
+| `docker-compose.infra.yml` | 部署用 PostgreSQL、Redis、MongoDB、RabbitMQ、Kong                                |
+| `docker-compose.app.yml`   | 与 infra 合并，运行 Engine、Pulse、Worker、Web 与 Migrator                       |
+| `*.Dockerfile`             | 使用已构建产物创建服务镜像；Migrator 单独安装固定 Prisma CLI                     |
+| `kong/kong.yml`            | `/api`、`/ws`、页面的公共路由与限流                                              |
+| `kong/tls-plugins.yml`     | 按需开启的 ACME 与 HTTPS 重定向插件                                              |
+| `kong/entrypoint.sh`       | 将环境变量渲染为 Kong 声明配置                                                   |
+| `mongo/init-db.js`         | 空 MongoDB 数据卷首次启动时建立应用数据库用户                                    |
 
 本地推荐：`pnpm bootstrap --seed --start`。也可分步执行 `pnpm docker:dev` → `pnpm db:init` → `pnpm dev`。
 自动生成的 `.env` 用 `COMPOSE_PROJECT_NAME` 和 `POSTFLY_DEV_NAMESPACE` 隔离每个副本的容器、网络和数据卷，并记录实际端口。

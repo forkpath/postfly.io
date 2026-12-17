@@ -18,7 +18,6 @@ interface SocialProvidersProps {
 }
 
 export const SocialIcons: Record<SocialProviderType, Icon> = {
-  apple: Icons.Apple,
   github: Icons.Github,
   google: Icons.Google
 }
@@ -63,7 +62,7 @@ const SocialProvider = ({
   )
 }
 
-export const SocialProviders = memo<SocialProvidersProps>(({ providers, redirectTo = pathsConfig.user.profile }) => {
+export const SocialProviders = memo<SocialProvidersProps>(({ providers, redirectTo = pathsConfig.app.home }) => {
   const { provider: actualProvider, setProvider, isSubmitting, setIsSubmitting } = useAuthFormStore()
 
   const signIn = useMutation({

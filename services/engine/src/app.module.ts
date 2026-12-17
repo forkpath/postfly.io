@@ -20,8 +20,10 @@ import { CacheModule, RedisModule, ThrottlerModule } from '@libs/server-redis'
 import { AppController } from './app.controller'
 import { AppService } from './app.service'
 import { BillingModule } from './presentation/http/billing/billing.module'
+import { ContentModule } from './presentation/http/content/content.module'
 import { CustomerModule } from './presentation/http/customer/customer.module'
 import { OrganizationModule } from './presentation/http/organization/organization.module'
+import { PlatformModule } from './presentation/http/platform/platform.module'
 import { StorageModule } from './presentation/http/storage/storage.module'
 import { UserModule } from './presentation/http/user/user.module'
 
@@ -85,7 +87,9 @@ import { UserModule } from './presentation/http/user/user.module'
     UserModule,
     OrganizationModule,
     CustomerModule,
-    StorageModule
+    StorageModule,
+    ContentModule,
+    PlatformModule
   ],
   controllers: [AppController],
   providers: [

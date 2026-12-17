@@ -14,6 +14,7 @@
       "@libs/ui-native": ["libs/ui-native/src/index.ts"],
       "@libs/auth-server": ["libs/auth-server/src/index.ts"],
       "@libs/auth-server/nest": ["libs/auth-server/src/nest/index.ts"],
+      "@libs/asset-contract": ["libs/asset-contract/src/index.ts"],
       "@libs/auth-contract": ["libs/auth-contract/src/index.ts"],
       "@libs/billing-contract": ["libs/billing-contract/src/index.ts"],
       "@libs/platform-contract": ["libs/platform-contract/src/index.ts"],

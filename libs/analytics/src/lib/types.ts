@@ -39,3 +39,14 @@ export const AnalyticsProvider = {
   POSTHOG: 'posthog',
   GOOGLE_ANALYTICS: 'google-analytics'
 } as const satisfies Record<string, AnalyticsProviderName>
+
+/** 事件来自哪个端。 */
+export type AnalyticsPlatform = 'web' | 'desktop' | 'extension' | 'mobile'
+
+/**
+ * 每个端在 SDK 初始化后注册一次的超级属性，之后该端的所有事件（含自动采集的）都会带上。
+ * 属性名在这里统一，报表里才能按 `platform` 拆分。
+ */
+export function analyticsSuperProperties(platform: AnalyticsPlatform): { platform: AnalyticsPlatform } {
+  return { platform }
+}

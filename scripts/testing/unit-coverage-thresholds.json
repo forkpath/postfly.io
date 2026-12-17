@@ -53,6 +53,12 @@
     "functions": 90.0,
     "lines": 86.1
   },
+  "libs/asset-contract": {
+    "statements": 90.0,
+    "branches": 90.0,
+    "functions": 90.0,
+    "lines": 90.0
+  },
   "libs/auth-client-native": {
     "statements": 40.5,
     "branches": 72.0,
@@ -100,6 +106,18 @@
     "branches": 8.4,
     "functions": 28.4,
     "lines": 11.0
+  },
+  "libs/channel-contract": {
+    "statements": 90.0,
+    "branches": 90.0,
+    "functions": 90.0,
+    "lines": 90.0
+  },
+  "libs/doc-schema": {
+    "statements": 90.0,
+    "branches": 90.0,
+    "functions": 90.0,
+    "lines": 90.0
   },
   "libs/email-server": {
     "statements": 32.6,
@@ -208,6 +226,12 @@
     "branches": 1.2,
     "functions": 3.0,
     "lines": 1.9
+  },
+  "libs/workflow-contract": {
+    "statements": 90.0,
+    "branches": 90.0,
+    "functions": 90.0,
+    "lines": 90.0
   },
   "services/engine": {
     "statements": 28.7,

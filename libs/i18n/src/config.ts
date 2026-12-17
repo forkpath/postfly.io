@@ -5,7 +5,7 @@ import { env } from './env'
 export const config = {
   locales: ['en', 'zh'],
   defaultLocale: env.VITE_DEFAULT_LOCALE,
-  namespaces: ['common', 'admin', 'organization', 'dashboard', 'auth', 'billing', 'marketing', 'validation'],
+  namespaces: ['common', 'admin', 'organization', 'dashboard', 'auth', 'billing', 'marketing', 'validation', 'product'],
   cookie: 'locale'
 } as const
 

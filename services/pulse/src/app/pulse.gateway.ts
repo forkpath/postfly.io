@@ -8,7 +8,13 @@ import { fromNodeHeaders } from 'better-auth/node'
 import { WebSocket } from 'ws'
 
 import { auth } from '@libs/auth-server'
-import { EventEnvelopeV1, isEventEnvelopeV1, PLATFORM_SMOKE_EVENT, PlatformSmokePayload } from '@libs/platform-contract'
+import {
+  PULSE_ORGANIZATION_EVENTS_CHANNEL as CHANNEL,
+  EventEnvelopeV1,
+  isEventEnvelopeV1,
+  PLATFORM_SMOKE_EVENT,
+  PlatformSmokePayload
+} from '@libs/platform-contract'
 import { RedisService } from '@libs/server-redis'
 
 import { AuthorizePulseUseCase } from '~/application/authorize-pulse.usecase'
@@ -22,7 +28,6 @@ interface ConnectionContext extends PulseIdentity {
   pending: Promise<void>
 }
 
-const CHANNEL = 'pulse:organization-events:v1'
 const MAX_BUFFERED_BYTES = 1024 * 1024
 const MAX_CONNECTIONS_PER_MINUTE = 30
 

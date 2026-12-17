@@ -34,7 +34,7 @@ catalog:
   sonner: ^2.0.7
   tailwindcss: ^4.3.3
   typescript: 6.0.3
-  vite: 8.3.4
+  vite: 8.3.7
   vite-plugin-svgr: ^4.5.0
   vitest: 5.1.2
   zod: ^4.3.5
@@ -61,7 +61,6 @@ catalogs:
     '@shopify/react-native-skia': 2.14.0
     babel-preset-expo: 58.0.28
     expo: 58.1.1
-    expo-apple-authentication: 58.0.3
     expo-application: 58.1.2
     expo-auth-session: 58.0.20
     expo-blur: 58.0.6

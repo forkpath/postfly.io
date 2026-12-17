@@ -6,7 +6,7 @@ import cookieParser from 'cookie-parser'
 import express from 'express'
 import helmet from 'helmet'
 
-import { LoggerService, ServerConfig } from '@libs/server-nest'
+import { LoggerService, REQUEST_ID_HEADER, ServerConfig } from '@libs/server-nest'
 
 import { AppModule } from './app.module'
 
@@ -58,6 +58,7 @@ export async function createEngineApplication() {
       origin,
       credentials: true,
       allowedHeaders: '*', // 严格一点可以是['Authorization', 'Content-Type', 'X-Custom-Header'],
+      exposedHeaders: [REQUEST_ID_HEADER],
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
     })
   }

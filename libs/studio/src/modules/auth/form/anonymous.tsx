@@ -13,7 +13,7 @@ interface AnonymousLoginProps {
   readonly redirectTo?: string
 }
 
-export const AnonymousLogin = ({ redirectTo = pathsConfig.user.profile }: AnonymousLoginProps) => {
+export const AnonymousLogin = ({ redirectTo = pathsConfig.app.home }: AnonymousLoginProps) => {
   const navigate = useNavigate()
   const { t } = useTranslation('auth')
   const { provider, setProvider, isSubmitting, setIsSubmitting } = useAuthFormStore()

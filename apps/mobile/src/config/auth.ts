@@ -1,19 +1,10 @@
 import type { AuthConfig } from '@libs/auth-contract'
 
-import { Platform } from 'react-native'
-
 import { authConfigSchema, SocialProvider } from '@libs/auth-contract'
 
 import { mobileEnv } from '~/lib/env'
 
-const oAuthProviders: SocialProvider[] = [
-  Platform.select({
-    android: SocialProvider.GOOGLE,
-    ios: SocialProvider.APPLE,
-    default: SocialProvider.GOOGLE
-  }) as SocialProvider,
-  SocialProvider.GITHUB
-]
+const oAuthProviders: SocialProvider[] = [SocialProvider.GOOGLE, SocialProvider.GITHUB]
 
 export const authConfig = authConfigSchema.parse({
   providers: {

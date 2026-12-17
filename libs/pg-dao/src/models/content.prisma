@@ -1,0 +1,187 @@
+// Content domain: assets, their versions, projects, tags and background jobs.
+// Every row carries organizationId and userId. Queries filter by the organization taken from the
+// Better Auth session; ownership fields are never accepted from a client.
+
+enum AssetType {
+  image
+  video
+  audio
+  doc
+
+  @@map("asset_type")
+  @@schema("content")
+}
+
+enum AssetSource {
+  upload
+  extension
+  share
+  capture
+  feed
+
+  @@map("asset_source")
+  @@schema("content")
+}
+
+enum AssetStatus {
+  processing
+  ready
+  failed
+
+  @@map("asset_status")
+  @@schema("content")
+}
+
+enum AssetVersionKind {
+  original
+  rendition
+  derived
+
+  @@map("asset_version_kind")
+  @@schema("content")
+}
+
+enum JobStatus {
+  queued
+  running
+  succeeded
+  failed
+  canceled
+
+  @@map("job_status")
+  @@schema("content")
+}
+
+model Project {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  organization   Organization @relation("OrganizationProjects", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation("UserProjects", fields: [userId], references: [id], onDelete: Restrict)
+  name           String
+  color          String?
+  sortOrder      Int          @default(0) @map("sort_order")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  assets         Asset[]
+
+  @@unique([organizationId, name], map: "project_organization_name_unique")
+  @@index([organizationId, sortOrder, createdAt], map: "project_organization_order_idx")
+  @@map("project")
+  @@schema("content")
+}
+
+model Tag {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  organization   Organization @relation("OrganizationTags", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation("UserTags", fields: [userId], references: [id], onDelete: Restrict)
+  name           String
+  color          String?
+  createdAt      DateTime     @default(now()) @map("created_at")
+  assets         AssetTag[]
+
+  @@unique([organizationId, name], map: "tag_organization_name_unique")
+  @@map("tag")
+  @@schema("content")
+}
+
+model Asset {
+  id             String         @id @default(cuid())
+  organizationId String         @map("organization_id")
+  organization   Organization   @relation("OrganizationAssets", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String         @map("user_id")
+  user           User           @relation("UserAssets", fields: [userId], references: [id], onDelete: Restrict)
+  type           AssetType
+  title          String
+  projectId      String?        @map("project_id")
+  project        Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  source         AssetSource    @default(upload)
+  sourceUrl      String?        @map("source_url")
+  status         AssetStatus    @default(processing)
+  mime           String
+  sizeBytes      BigInt         @map("size_bytes")
+  durationMs     Int?           @map("duration_ms")
+  width          Int?
+  height         Int?
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  versions       AssetVersion[]
+  tags           AssetTag[]
+  jobs           Job[]
+
+  @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)], map: "asset_organization_created_idx")
+  @@index([organizationId, type, createdAt(sort: Desc)], map: "asset_organization_type_idx")
+  @@index([organizationId, projectId, createdAt(sort: Desc)], map: "asset_organization_project_idx")
+  @@map("asset")
+  @@schema("content")
+}
+
+model AssetVersion {
+  id             String           @id @default(cuid())
+  assetId        String           @map("asset_id")
+  asset          Asset            @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  organizationId String           @map("organization_id")
+  userId         String           @map("user_id")
+  kind           AssetVersionKind
+  storageKey     String           @map("storage_key")
+  mime           String
+  sizeBytes      BigInt           @map("size_bytes")
+  params         Json?
+  createdByJobId String?          @map("created_by_job_id")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  @@unique([storageKey], map: "asset_version_storage_key_unique")
+  @@index([assetId, createdAt], map: "asset_version_asset_idx")
+  @@index([organizationId], map: "asset_version_organization_idx")
+  @@map("asset_version")
+  @@schema("content")
+}
+
+model AssetTag {
+  assetId        String   @map("asset_id")
+  asset          Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  tagId          String   @map("tag_id")
+  tag            Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  organizationId String   @map("organization_id")
+  userId         String   @map("user_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@id([assetId, tagId])
+  @@index([tagId], map: "asset_tag_tag_idx")
+  @@index([organizationId], map: "asset_tag_organization_idx")
+  @@map("asset_tag")
+  @@schema("content")
+}
+
+// One row per background task of any kind; the Activity page reads this table directly.
+model Job {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  organization   Organization @relation("OrganizationJobs", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation("UserJobs", fields: [userId], references: [id], onDelete: Restrict)
+  type           String
+  status         JobStatus    @default(queued)
+  progress       Int          @default(0)
+  assetId        String?      @map("asset_id")
+  asset          Asset?       @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  input          Json?
+  output         Json?
+  error          Json?
+  attempts       Int          @default(0)
+  parentRunId    String?      @map("parent_run_id")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  startedAt      DateTime?    @map("started_at")
+  finishedAt     DateTime?    @map("finished_at")
+
+  @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)], map: "job_organization_created_idx")
+  @@index([organizationId, status], map: "job_organization_status_idx")
+  @@index([assetId], map: "job_asset_idx")
+  // The scheduler looks for jobs that stayed queued too long, across all organizations.
+  @@index([status, updatedAt], map: "job_status_updated_idx")
+  @@map("job")
+  @@schema("content")
+}

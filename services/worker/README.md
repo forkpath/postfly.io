@@ -4,6 +4,16 @@
 
 Nest 后台 RabbitMQ 消费应用，提供版本化 handler registry、PG Inbox 幂等、重试/DLQ 与健康端点。`platform.smoke` 是用于演示和验证消息链路的处理器；新增业务在 registry 中显式注册。
 
+### 任务队列
+
+业务任务按七类队列消费：`jobs.media`、`jobs.ai`、`jobs.flow`、`jobs.ingest`、`jobs.publish`、`jobs.index`、`jobs.notify`，每类一个死信队列 `jobs.<类>.dlq`。名称和「哪些事件触发哪类队列」定义在 `@libs/asset-contract`（`jobQueueName`、`JOB_QUEUE_TRIGGERS`）。
+
+- 一条消息对应一个 `job` 行。`JobRunner` 把任务置为 running，执行处理器，再置为 succeeded；失败且还有重试机会时回到 queued，用尽后为 failed。每次状态变化都向 pulse 监听的 Redis 频道发布 `job.updated`。
+- 处理器抛 `PermanentJobError` 表示重试也没用（文件不是媒体、资产已删除），任务直接 failed，消息正常确认，不进死信队列。其他错误按 5 秒起的指数退避重试，最多 5 次。
+- 重试共用一组延迟队列 `jobs.retry.<毫秒>`：重试消息发到 `platform.jobs.retry.v1`，路由键为 `<毫秒>.<队列名>`，到期后带着原路由键回到事件交换机，再进入原队列。
+- scheduler 每 30 秒扫描停在 queued 超过 60 秒的任务并重新投递（engine 先写任务行再发消息，两步之间崩溃会留下没人处理的任务）。重投消息的 id 仍是任务 id，原消息如果其实已处理，Inbox 会忽略这条。
+- `media.extract-metadata` 用 ffprobe 读取尺寸和时长。ffprobe 只允许打开白名单内的容器格式，播放列表类格式（HLS、DASH、concat）被排除，避免用户上传的文件让它去访问别的地址。
+
 ## Tags、使用者与场景
 
 `type:app` · `runtime:node` · `domain:composition`。
@@ -16,16 +26,22 @@ Nest 后台 RabbitMQ 消费应用，提供版本化 handler registry、PG Inbox 
 
 dev:worker 从根 .env 注入；app.module 组装 mongo/rabbitmq；main 读 WORKER_PORT（默认 3002）。平台队列与 handler 由代码契约决定，修改时同步生产者与消费者。
 
-| 变量                                                                                  | 含义                                        | 何时配置/默认                            | 值从哪里来                                                  |
-| ------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------- |
-| `POSTGRES_DATABASE_URL`                                                               | Prisma/pg 连接串（含主机、库名与认证）      | 连接 PG 时必填                           | 管理员提供或由本地 POSTGRES_HOST/PORT/USER/PASSWORD/DB 组合 |
-| `POSGTRES_DATABASE_URL`                                                               | 旧拼写，只有新变量未设时回退                | 仅兼容；不要新增依赖                     | 旧部署配置；非生产会告警                                    |
-| `NODE_ENV`                                                                            | 运行模式 development/test/production        | 默认 development                         | 运行命令/部署环境                                           |
-| `MONGO_HOST` / `MONGO_PORT`                                                           | Mongo 连接地址与端口                        | 连接时配置；本地默认 localhost/27017     | Mongo/Compose                                               |
-| `MONGO_INITDB_ROOT_USERNAME` / `MONGO_INITDB_ROOT_PASSWORD` / `MONGO_INITDB_DATABASE` | Mongo 用户/密码/库名                        | 连接时配置；源码示例凭据不能投产         | Mongo 管理员；实际服务应使用最小权限账号                    |
-| `RABBITMQ_URI`                                                                        | AMQP 连接串                                 | 队列连接需要；默认 amqp://localhost:5672 | RabbitMQ vhost/服务账户/网络地址                            |
-| `RABBITMQ_EXCHANGE_NAME` / `RABBITMQ_EXCHANGE_TYPE`                                   | 业务 exchange 名与 direct/topic/fanout 类型 | 默认 core/direct                         | 消费/发布双方约定；平台 smoke 使用契约内固定 exchange       |
-| `WORKER_CONCURRENCY`                                                                  | prefetchCount 并发控制输入                  | 默认/校验见 rabbitmq.module.ts           | 依据 Worker 容量配置，不等于 Nx parallel                    |
+| 变量                                                                                                              | 含义                                        | 何时配置/默认                            | 值从哪里来                                                  |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------- |
+| `POSTGRES_DATABASE_URL`                                                                                           | Prisma/pg 连接串（含主机、库名与认证）      | 连接 PG 时必填                           | 管理员提供或由本地 POSTGRES_HOST/PORT/USER/PASSWORD/DB 组合 |
+| `POSGTRES_DATABASE_URL`                                                                                           | 旧拼写，只有新变量未设时回退                | 仅兼容；不要新增依赖                     | 旧部署配置；非生产会告警                                    |
+| `NODE_ENV`                                                                                                        | 运行模式 development/test/production        | 默认 development                         | 运行命令/部署环境                                           |
+| `MONGO_HOST` / `MONGO_PORT`                                                                                       | Mongo 连接地址与端口                        | 连接时配置；本地默认 localhost/27017     | Mongo/Compose                                               |
+| `MONGO_INITDB_ROOT_USERNAME` / `MONGO_INITDB_ROOT_PASSWORD` / `MONGO_INITDB_DATABASE`                             | Mongo 用户/密码/库名                        | 连接时配置；源码示例凭据不能投产         | Mongo 管理员；实际服务应使用最小权限账号                    |
+| `RABBITMQ_URI`                                                                                                    | AMQP 连接串                                 | 队列连接需要；默认 amqp://localhost:5672 | RabbitMQ vhost/服务账户/网络地址                            |
+| `RABBITMQ_EXCHANGE_NAME` / `RABBITMQ_EXCHANGE_TYPE`                                                               | 业务 exchange 名与 direct/topic/fanout 类型 | 默认 core/direct                         | 消费/发布双方约定；平台 smoke 使用契约内固定 exchange       |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD`                                                                    | 发布 `job.updated` 用的 Redis               | 默认 localhost/6379                      | 与 pulse 使用同一个 Redis                                   |
+| `STORAGE_ACCESS_KEY_ID` / `STORAGE_ACCESS_KEY_SECRET` / `STORAGE_BUCKET` / `STORAGE_REGION` / `STORAGE_END_POINT` | 读取资产原件的对象存储                      | 处理媒体任务时必填                       | 部署用 AWS S3；本地由 bootstrap 指向 MinIO                  |
+| `WORKER_QUEUES`                                                                                                   | 本进程消费的队列类别                        | 默认 all；可填 none 或逗号分隔的类别     | 按部署拆分进程时配置                                        |
+| `WORKER_SCHEDULER`                                                                                                | 是否运行补投递扫描                          | 默认 true                                | 只做消费的进程设为 false                                    |
+| `WORKER_SCHEDULER_INTERVAL_MS` / `WORKER_SCHEDULER_STALE_MS`                                                      | 扫描间隔与「排队多久算滞留」                | 默认 30000 / 60000                       | 一般不需要改                                                |
+| `FFPROBE_PATH`                                                                                                    | ffprobe 可执行文件路径                      | 默认从 PATH 查找                         | 镜像内置；本机开发需安装 FFmpeg                             |
+| `WORKER_CONCURRENCY`                                                                                              | prefetchCount 并发控制输入                  | 默认/校验见 rabbitmq.module.ts           | 依据 Worker 容量配置，不等于 Nx parallel                    |
 
 加载时机、dotenv wrapper 和秘密管理见[环境指南](../../docs/development/environment.md)。本表未包含真实凭据。
 

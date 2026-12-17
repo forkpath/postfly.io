@@ -2,6 +2,8 @@ import type { AnalyticsExtensionAdapter } from '@libs/analytics'
 
 import { PostHog } from 'posthog-js/dist/module.no-external'
 
+import { analyticsSuperProperties } from '@libs/analytics'
+
 const posthog = new PostHog()
 
 async function getSharedDistinctId() {
@@ -28,6 +30,7 @@ const init = async () => {
     disable_external_dependency_loading: true,
     persistence: 'localStorage'
   })
+  posthog.register(analyticsSuperProperties('extension'))
 }
 
 export const posthogAnalyticsAdapter: AnalyticsExtensionAdapter = {

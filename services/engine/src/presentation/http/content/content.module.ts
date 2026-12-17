@@ -1,0 +1,93 @@
+import { randomUUID } from 'node:crypto'
+import type { ContentAccess } from '~/application/use-cases/content/content-access'
+import type {
+  AssetRepository,
+  ContentEventPublisher,
+  JobRepository,
+  MultipartStorage,
+  ProjectRepository,
+  TagRepository,
+  UploadSessionStore
+} from '~/domain/content/content.ports'
+
+import { Logger, Module } from '@nestjs/common'
+import { CqrsModule } from '@nestjs/cqrs'
+
+import { CONTENT_COMMAND_HANDLERS } from '~/application/commands/content/content.commands'
+import { CONTENT_QUERY_HANDLERS } from '~/application/queries/content/content.queries'
+import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
+import { CONTENT_ACCESS } from '~/application/use-cases/content/content-access'
+import { ProjectUseCases, TagUseCases } from '~/application/use-cases/content/project.use-cases'
+import { UploadUseCases } from '~/application/use-cases/content/upload.use-cases'
+import {
+  ASSET_REPOSITORY,
+  CONTENT_EVENT_PUBLISHER,
+  JOB_REPOSITORY,
+  MULTIPART_STORAGE,
+  PROJECT_REPOSITORY,
+  TAG_REPOSITORY,
+  UPLOAD_SESSION_STORE
+} from '~/domain/content/content.ports'
+import { ContentAccessPolicy } from '~/infrastructure/content/content-access.policy'
+import { PrismaAssetRepository, PrismaJobRepository } from '~/infrastructure/content/prisma-asset.repository'
+import { PrismaProjectRepository, PrismaTagRepository } from '~/infrastructure/content/prisma-project.repository'
+import { RabbitmqContentEventPublisher } from '~/infrastructure/content/rabbitmq-content-event.publisher'
+import { RedisUploadSessionStore } from '~/infrastructure/content/redis-upload-session.store'
+import { S3MultipartStorage } from '~/infrastructure/content/s3-multipart.storage'
+
+import { AssetController, JobController } from './asset.controller'
+import { ProjectController, TagController } from './project.controller'
+import { UploadController } from './upload.controller'
+
+const now = () => new Date()
+
+@Module({
+  imports: [CqrsModule],
+  controllers: [UploadController, AssetController, JobController, ProjectController, TagController],
+  providers: [
+    { provide: ASSET_REPOSITORY, useClass: PrismaAssetRepository },
+    { provide: JOB_REPOSITORY, useClass: PrismaJobRepository },
+    { provide: PROJECT_REPOSITORY, useClass: PrismaProjectRepository },
+    { provide: TAG_REPOSITORY, useClass: PrismaTagRepository },
+    { provide: UPLOAD_SESSION_STORE, useClass: RedisUploadSessionStore },
+    { provide: MULTIPART_STORAGE, useClass: S3MultipartStorage },
+    { provide: CONTENT_EVENT_PUBLISHER, useClass: RabbitmqContentEventPublisher },
+    { provide: CONTENT_ACCESS, useClass: ContentAccessPolicy },
+    {
+      provide: UploadUseCases,
+      useFactory: (
+        sessions: UploadSessionStore,
+        storage: MultipartStorage,
+        assets: AssetRepository,
+        events: ContentEventPublisher,
+        access: ContentAccess
+      ) => new UploadUseCases(sessions, storage, assets, events, access, randomUUID, now, new Logger('Upload')),
+      inject: [UPLOAD_SESSION_STORE, MULTIPART_STORAGE, ASSET_REPOSITORY, CONTENT_EVENT_PUBLISHER, CONTENT_ACCESS]
+    },
+    {
+      provide: AssetUseCases,
+      useFactory: (assets: AssetRepository, storage: MultipartStorage, access: ContentAccess) =>
+        new AssetUseCases(assets, storage, access, now),
+      inject: [ASSET_REPOSITORY, MULTIPART_STORAGE, CONTENT_ACCESS]
+    },
+    {
+      provide: JobUseCases,
+      useFactory: (jobs: JobRepository, access: ContentAccess) => new JobUseCases(jobs, access),
+      inject: [JOB_REPOSITORY, CONTENT_ACCESS]
+    },
+    {
+      provide: ProjectUseCases,
+      useFactory: (projects: ProjectRepository, access: ContentAccess) =>
+        new ProjectUseCases(projects, access, randomUUID, now),
+      inject: [PROJECT_REPOSITORY, CONTENT_ACCESS]
+    },
+    {
+      provide: TagUseCases,
+      useFactory: (tags: TagRepository, access: ContentAccess) => new TagUseCases(tags, access, randomUUID, now),
+      inject: [TAG_REPOSITORY, CONTENT_ACCESS]
+    },
+    ...CONTENT_COMMAND_HANDLERS,
+    ...CONTENT_QUERY_HANDLERS
+  ]
+})
+export class ContentModule {}

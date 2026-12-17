@@ -37,8 +37,20 @@ const candidatePath = join(temporaryDirectory, 'auth.prisma')
 // Project-owned relations and indexes are intentionally absent from Better
 // Auth's generated schema. Keep this list narrow and review every addition.
 const localSchemaExtensions = {
-  'model:User': new Set(['billingCustomers Customer[] @relation("UserBillingCustomers")']),
-  'model:Organization': new Set(['billingCustomers Customer[] @relation("OrganizationBillingCustomers")']),
+  'model:User': new Set([
+    'billingCustomers Customer[] @relation("UserBillingCustomers")',
+    'projects Project[] @relation("UserProjects")',
+    'tags Tag[] @relation("UserTags")',
+    'assets Asset[] @relation("UserAssets")',
+    'jobs Job[] @relation("UserJobs")'
+  ]),
+  'model:Organization': new Set([
+    'billingCustomers Customer[] @relation("OrganizationBillingCustomers")',
+    'projects Project[] @relation("OrganizationProjects")',
+    'tags Tag[] @relation("OrganizationTags")',
+    'assets Asset[] @relation("OrganizationAssets")',
+    'jobs Job[] @relation("OrganizationJobs")'
+  ]),
   'model:Member': new Set(['@@unique([organizationId, userId], map: "member_organization_user_unique")']),
   'model:OrganizationRole': new Set([
     '@@unique([organizationId, role], map: "organization_role_organization_role_unique")'
@@ -145,10 +157,7 @@ try {
         GOOGLE_CLIENT_ID: 'google-schema-check',
         GOOGLE_CLIENT_SECRET: 'google-schema-check-secret',
         GITHUB_CLIENT_ID: 'github-schema-check',
-        GITHUB_CLIENT_SECRET: 'github-schema-check-secret',
-        AUTH_APPLE_CLIENT_ID: 'apple-schema-check',
-        AUTH_APPLE_CLIENT_SECRET: 'apple-schema-check-secret',
-        AUTH_APPLE_APP_BUNDLE_IDENTIFIER: 'dev.postfly.schema-check'
+        GITHUB_CLIENT_SECRET: 'github-schema-check-secret'
       },
       stdio: 'inherit'
     }

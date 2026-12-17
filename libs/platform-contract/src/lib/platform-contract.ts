@@ -17,6 +17,9 @@ export const PLATFORM_SMOKE_EVENT = 'platform.smoke' as const
 export const PLATFORM_EVENT_EXCHANGE = 'platform.events.v1' as const
 export const PLATFORM_EVENT_DLX = 'platform.events.v1.dlx' as const
 
+/** Redis channel pulse fans out to sockets subscribed to the envelope's organization. */
+export const PULSE_ORGANIZATION_EVENTS_CHANNEL = 'pulse:organization-events:v1' as const
+
 export interface PlatformSmokePayload {
   probeId: string
   message?: string

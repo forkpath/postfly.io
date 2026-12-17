@@ -24,7 +24,10 @@ const pathsConfig = {
   dashboard: {
     user: {
       index: DASHBOARD_PREFIX,
-      ai: `${DASHBOARD_PREFIX}/ai`,
+      library: `${DASHBOARD_PREFIX}/library`,
+      capture: `${DASHBOARD_PREFIX}/capture`,
+      radar: `${DASHBOARD_PREFIX}/radar`,
+      publish: `${DASHBOARD_PREFIX}/publish`,
       settings: {
         index: `${DASHBOARD_PREFIX}/settings`,
         general: {

@@ -1,0 +1,126 @@
+import type { ContentScope } from '~/application/use-cases/content/content-access'
+import type { UploadStatusView } from '~/application/use-cases/content/upload.use-cases'
+import type { AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
+import type { AssetFilter, JobFilter, Page, PageRequest } from '~/domain/content/content.ports'
+import type { JobSnapshot } from '~/domain/content/job.entity'
+import type { ProjectSnapshot, TagSnapshot } from '~/domain/content/project.entity'
+
+import { Inject } from '@nestjs/common'
+import { IQueryHandler, Query, QueryHandler } from '@nestjs/cqrs'
+
+import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
+import { ProjectUseCases, TagUseCases } from '~/application/use-cases/content/project.use-cases'
+import { UploadUseCases } from '~/application/use-cases/content/upload.use-cases'
+
+export class GetUploadStatusQuery extends Query<UploadStatusView> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly uploadId: string
+  ) {
+    super()
+  }
+}
+export class ListAssetsQuery extends Query<Page<AssetSnapshot>> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly filter: AssetFilter,
+    readonly page: PageRequest
+  ) {
+    super()
+  }
+}
+export class GetAssetQuery extends Query<{ asset: AssetSnapshot; versions: AssetVersionSnapshot[] }> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string
+  ) {
+    super()
+  }
+}
+export class ListJobsQuery extends Query<Page<JobSnapshot>> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly filter: JobFilter,
+    readonly page: PageRequest
+  ) {
+    super()
+  }
+}
+export class GetJobQuery extends Query<JobSnapshot> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string
+  ) {
+    super()
+  }
+}
+export class ListProjectsQuery extends Query<ProjectSnapshot[]> {
+  constructor(readonly scope: ContentScope) {
+    super()
+  }
+}
+export class ListTagsQuery extends Query<TagSnapshot[]> {
+  constructor(readonly scope: ContentScope) {
+    super()
+  }
+}
+
+@QueryHandler(GetUploadStatusQuery)
+export class GetUploadStatusHandler implements IQueryHandler<GetUploadStatusQuery> {
+  constructor(@Inject(UploadUseCases) private readonly useCases: UploadUseCases) {}
+  execute(query: GetUploadStatusQuery) {
+    return this.useCases.status(query.scope, query.uploadId)
+  }
+}
+@QueryHandler(ListAssetsQuery)
+export class ListAssetsHandler implements IQueryHandler<ListAssetsQuery> {
+  constructor(@Inject(AssetUseCases) private readonly useCases: AssetUseCases) {}
+  execute(query: ListAssetsQuery) {
+    return this.useCases.list(query.scope, query.filter, query.page)
+  }
+}
+@QueryHandler(GetAssetQuery)
+export class GetAssetHandler implements IQueryHandler<GetAssetQuery> {
+  constructor(@Inject(AssetUseCases) private readonly useCases: AssetUseCases) {}
+  execute(query: GetAssetQuery) {
+    return this.useCases.get(query.scope, query.id)
+  }
+}
+@QueryHandler(ListJobsQuery)
+export class ListJobsHandler implements IQueryHandler<ListJobsQuery> {
+  constructor(@Inject(JobUseCases) private readonly useCases: JobUseCases) {}
+  execute(query: ListJobsQuery) {
+    return this.useCases.list(query.scope, query.filter, query.page)
+  }
+}
+@QueryHandler(GetJobQuery)
+export class GetJobHandler implements IQueryHandler<GetJobQuery> {
+  constructor(@Inject(JobUseCases) private readonly useCases: JobUseCases) {}
+  execute(query: GetJobQuery) {
+    return this.useCases.get(query.scope, query.id)
+  }
+}
+@QueryHandler(ListProjectsQuery)
+export class ListProjectsHandler implements IQueryHandler<ListProjectsQuery> {
+  constructor(@Inject(ProjectUseCases) private readonly useCases: ProjectUseCases) {}
+  execute(query: ListProjectsQuery) {
+    return this.useCases.list(query.scope)
+  }
+}
+@QueryHandler(ListTagsQuery)
+export class ListTagsHandler implements IQueryHandler<ListTagsQuery> {
+  constructor(@Inject(TagUseCases) private readonly useCases: TagUseCases) {}
+  execute(query: ListTagsQuery) {
+    return this.useCases.list(query.scope)
+  }
+}
+
+export const CONTENT_QUERY_HANDLERS = [
+  GetUploadStatusHandler,
+  ListAssetsHandler,
+  GetAssetHandler,
+  ListJobsHandler,
+  GetJobHandler,
+  ListProjectsHandler,
+  ListTagsHandler
+]

@@ -315,10 +315,8 @@ pnpm dev:mobile:android  # = nx run mobile:run-android
 # 付费 Apple Developer 账号：只需 Team ID
 APPLE_TEAM_ID=ABCDE12345
 
-# 免费 Apple ID（Personal Team）：Personal Team 不支持“通过 Apple 登录”能力，
-# 且 Bundle ID 全局唯一，需要换成自己的
+# 免费 Apple ID（Personal Team）：Bundle ID 全局唯一，需要换成自己的
 APPLE_TEAM_ID=ABCDE12345
-POSTFLY_IOS_PERSONAL_TEAM=true
 POSTFLY_IOS_BUNDLE_ID=com.yourname.postfly
 ```
 
@@ -362,13 +360,12 @@ Debug 构建允许 HTTP 明文访问开发机；Release 构建不允许，需使
 
 #### 常见真机问题
 
-| 现象                                                               | 处理                                                                     |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `Signing for "Postfly" requires a development team`                | 配置 `APPLE_TEAM_ID` 后执行 `expo prebuild --platform ios --clean`       |
-| `Personal development teams ... do not support Sign in with Apple` | 设置 `POSTFLY_IOS_PERSONAL_TEAM=true` 并重新 prebuild                    |
-| `Failed to register bundle identifier`                             | Bundle ID 已被其他 Team 占用，设置 `POSTFLY_IOS_BUNDLE_ID`               |
-| Xcode 提示设备系统版本不受支持                                     | iPhone 系统比 Xcode 新（如 iOS 27 配 Xcode 26.5），升级 Xcode 或换设备   |
-| 构建缓存异常                                                       | 删除 `apps/mobile/ios` 与 `~/Library/Developer/Xcode/DerivedData` 后重试 |
+| 现象                                                | 处理                                                                     |
+| --------------------------------------------------- | ------------------------------------------------------------------------ |
+| `Signing for "Postfly" requires a development team` | 配置 `APPLE_TEAM_ID` 后执行 `expo prebuild --platform ios --clean`       |
+| `Failed to register bundle identifier`              | Bundle ID 已被其他 Team 占用，设置 `POSTFLY_IOS_BUNDLE_ID`               |
+| Xcode 提示设备系统版本不受支持                      | iPhone 系统比 Xcode 新（如 iOS 27 配 Xcode 26.5），升级 Xcode 或换设备   |
+| 构建缓存异常                                        | 删除 `apps/mobile/ios` 与 `~/Library/Developer/Xcode/DerivedData` 后重试 |
 
 ---
 

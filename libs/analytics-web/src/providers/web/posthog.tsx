@@ -7,6 +7,8 @@ import { useCallback } from 'react'
 import { PostHogProvider } from '@posthog/react'
 import posthog from 'posthog-js'
 
+import { analyticsSuperProperties } from '@libs/analytics'
+
 import { webEnv } from '../../env'
 import { usePageView } from './use-page-view'
 
@@ -18,6 +20,7 @@ if (typeof window !== 'undefined' && !posthog.__loaded && webEnv.VITE_POSTHOG_KE
     disable_external_dependency_loading: true,
     disable_session_recording: true
   })
+  posthog.register(analyticsSuperProperties('web'))
 }
 
 function PageViewTracker() {

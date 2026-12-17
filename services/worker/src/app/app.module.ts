@@ -1,9 +1,20 @@
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 
+import { JOB_QUEUES, jobQueueName } from '@libs/asset-contract'
 import { MongoDaoModule } from '@libs/mongo-dao'
 import { PgDaoModule } from '@libs/pg-dao'
 import { RabbitmqModule } from '@libs/server-rabbitmq'
+import { RedisModule } from '@libs/server-redis'
+
+import { JobEventsPublisher } from '~/jobs/job-events.publisher'
+import { JobQueueSubscriber } from '~/jobs/job-queue.subscriber'
+import { JobRunner } from '~/jobs/job-runner'
+import { JobScheduler } from '~/jobs/job-scheduler'
+import { JobStore } from '~/jobs/job.store'
+import { MediaMetadataJob } from '~/jobs/media-metadata.job'
+import { FfprobeMediaProbe, MEDIA_PROBE } from '~/jobs/media-probe'
+import { ObjectStorageReader } from '~/jobs/object-storage.reader'
 
 import { InboxService } from './inbox.service'
 import { PlatformEventConsumer } from './platform-event.consumer'
@@ -17,6 +28,18 @@ const workerConfig = () => ({
     username: process.env['MONGO_INITDB_ROOT_USERNAME'] || 'mongo_user',
     password: process.env['MONGO_INITDB_ROOT_PASSWORD'] || 'mongo_password',
     database: process.env['MONGO_INITDB_DATABASE'] || 'mongo_db'
+  },
+  redis: {
+    host: process.env['REDIS_HOST'] || 'localhost',
+    port: Number(process.env['REDIS_PORT'] || 6379),
+    password: process.env['REDIS_PASSWORD'] || ''
+  },
+  storage: {
+    accessKeyId: process.env['STORAGE_ACCESS_KEY_ID'] || '',
+    accessKeySecret: process.env['STORAGE_ACCESS_KEY_SECRET'] || '',
+    bucket: process.env['STORAGE_BUCKET'] || 'postfly',
+    region: process.env['STORAGE_REGION'] || 'us-east-1',
+    endpoint: process.env['STORAGE_END_POINT'] || ''
   },
   rabbitmq: {
     uri: process.env['RABBITMQ_URI'] || 'amqp://localhost:5672',
@@ -35,9 +58,23 @@ const workerConfig = () => ({
     PgDaoModule.register(),
     MongoDaoModule.forRoot(),
     MongoDaoModule.forFeature(),
-    RabbitmqModule.register({ workerQueues: true })
+    // job.updated reaches clients through the Redis channel pulse listens on.
+    RedisModule.register(),
+    RabbitmqModule.register({ workerQueues: true, jobQueues: JOB_QUEUES.map(jobQueueName) })
   ],
   controllers: [WorkerHealthController],
-  providers: [InboxService, PlatformHandlerRegistry, PlatformEventConsumer]
+  providers: [
+    InboxService,
+    PlatformHandlerRegistry,
+    PlatformEventConsumer,
+    JobStore,
+    JobEventsPublisher,
+    JobRunner,
+    ObjectStorageReader,
+    { provide: MEDIA_PROBE, useClass: FfprobeMediaProbe },
+    MediaMetadataJob,
+    JobQueueSubscriber,
+    JobScheduler
+  ]
 })
 export class AppModule {}

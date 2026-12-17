@@ -49,6 +49,8 @@ services:
     environment:
       <<: *service-environment
       PULSE_PORT: 3001
+      # 每个后端服务上报到自己的 Sentry 项目；未配置时该服务不上报。
+      SENTRY_DSN: ${SENTRY_DSN_PULSE:-}
     restart: unless-stopped
     healthcheck:
       test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3001/ready || exit 1']
@@ -72,6 +74,7 @@ services:
       <<: *service-environment
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
       WORKER_PORT: 3002
+      SENTRY_DSN: ${SENTRY_DSN_WORKER:-}
     restart: unless-stopped
     healthcheck:
       test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3002/ready || exit 1']

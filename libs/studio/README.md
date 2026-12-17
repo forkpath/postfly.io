@@ -4,6 +4,17 @@
 
 Web/桌面 renderer 共享页面模块：认证、用户设置、组织、admin 与 CRM 布局；不是原子 UI 库，也不是独立 app。
 
+## 产品外壳
+
+`src/modules/product` 是 Web 与 Desktop 共用的产品界面骨架：
+
+- `ProductShell`：玻璃侧栏（Home / Library / Studio / Radar / Publish）、小屏底栏、账号菜单。进入时先确定当前工作区（组织）：沿用会话里的活跃组织，没有就用第一个已加入的组织，一个都没有就建一个个人工作区。
+- `ProductPage`：页面顶栏（标题、进行中的上传数、New）和内容区；把文件拖到任意位置或点 New 即上传。
+- `LibraryPage`：按类型筛选的资产列表，上传完成后立即出现，处理中的资产每 2 秒刷新一次直到元数据就绪。
+- `ProductEmptyPage`：还没实现的页面的空状态。
+
+文案全部在 `@libs/i18n` 的 `product` 命名空间（英文与中文）。路由文件在各自的 app 里，路径见 `pathsConfig.app`。
+
 ## Tags、使用者与场景
 
 `type:feature` · `runtime:web` · `domain:composition`。

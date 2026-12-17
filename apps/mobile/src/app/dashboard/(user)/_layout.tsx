@@ -1,3 +1,5 @@
+import type { Icon } from '@libs/ui-native'
+
 import { Tabs } from 'expo-router'
 import { Easing } from 'react-native'
 
@@ -7,79 +9,65 @@ import { Icons } from '@libs/ui-native'
 
 import { UserHeader } from '~/modules/common/layout/header'
 import { TabBarLabel } from '~/modules/common/styled'
+import { ProductProvider } from '~/modules/product/product-provider'
 
 // Expo Router 58 removed the navigator `initialRouteName` prop; keep `index` as the back anchor.
 export const unstable_settings = {
   anchor: 'index'
 }
 
+/** 底部标签栏，顺序即产品 IA：Home · Library · Capture · Radar · Publish。 */
+const TABS = [
+  { name: 'index', label: 'home', icon: Icons.House },
+  { name: 'library', label: 'library', icon: Icons.LayoutGrid },
+  { name: 'capture', label: 'capture', icon: Icons.Camera },
+  { name: 'radar', label: 'radar', icon: Icons.Radar },
+  { name: 'publish', label: 'publish', icon: Icons.SendHorizontal }
+] as const satisfies ReadonlyArray<{ name: string; label: string; icon: Icon }>
+
 export default function UserLayout() {
-  const { t } = useTranslation('common')
+  const { t } = useTranslation('product')
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarStyle: {
-          paddingTop: 4
-        },
-        animation: 'fade',
-        transitionSpec: {
-          animation: 'timing',
-          config: {
-            duration: 200,
-            easing: Easing.inOut(Easing.ease)
-          }
-        }
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
+    <ProductProvider>
+      <Tabs
+        screenOptions={{
           header: () => <UserHeader />,
-          title: t('home'),
-          tabBarIcon: ({ focused }) => (
-            <Icons.House
-              size={24}
-              className={cn('text-muted-foreground', {
-                'text-primary': focused
-              })}
-            />
-          ),
-          tabBarLabel: TabBarLabel
+          tabBarStyle: {
+            paddingTop: 4
+          },
+          animation: 'fade',
+          transitionSpec: {
+            animation: 'timing',
+            config: {
+              duration: 200,
+              easing: Easing.inOut(Easing.ease)
+            }
+          }
         }}
-      />
-      <Tabs.Screen
-        name="ai"
-        options={{
-          headerShown: false,
-          title: t('ai'),
-          tabBarIcon: ({ focused }) => (
-            <Icons.WandSparkles
-              size={24}
-              className={cn('text-muted-foreground', {
-                'text-primary': focused
-              })}
-            />
-          ),
-          tabBarLabel: TabBarLabel
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          headerShown: false,
-          title: t('settings'),
-          tabBarIcon: ({ focused }) => (
-            <Icons.Settings
-              size={24}
-              className={cn('text-muted-foreground', {
-                'text-primary': focused
-              })}
-            />
-          ),
-          tabBarLabel: TabBarLabel
-        }}
-      />
-    </Tabs>
+      >
+        {TABS.map(({ name, label, icon: TabIcon }) => (
+          <Tabs.Screen
+            key={name}
+            name={name}
+            options={{
+              title: t(`nav.${label}`),
+              tabBarButtonTestID: `tab-${label}`,
+              tabBarIcon: ({ focused }) => (
+                <TabIcon
+                  size={24}
+                  className={cn('text-muted-foreground', {
+                    'text-primary': focused
+                  })}
+                />
+              ),
+              tabBarLabel: TabBarLabel
+            }}
+          />
+        ))}
+        {/* 设置从顶栏进入，不占标签位。 */}
+        <Tabs.Screen name="settings" options={{ href: null, headerShown: false }} />
+      </Tabs>
+    </ProductProvider>
   )
 }

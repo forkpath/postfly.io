@@ -1117,7 +1117,6 @@ export type I18nTranslations = {
                 "progress": string;
                 "product": string;
                 "development": string;
-                "prototype": string;
                 "launch": string;
             };
         };
@@ -1674,6 +1673,119 @@ export type I18nTranslations = {
                 "cannotDeletePreDefinedRole": string;
                 "roleNameAlreadyTaken": string;
             };
+        };
+    };
+    "product": {
+        "nav": {
+            "home": string;
+            "library": string;
+            "studio": string;
+            "radar": string;
+            "publish": string;
+            "capture": string;
+            "label": string;
+        };
+        "topbar": {
+            "search": string;
+            "activity": string;
+            "activityRunning_one": string;
+            "activityRunning_other": string;
+            "notifications": string;
+            "new": string;
+            "theme": string;
+            "account": string;
+            "settings": string;
+            "admin": string;
+            "signOut": string;
+        };
+        "workspace": {
+            "defaultName": string;
+            "fallbackName": string;
+            "preparing": string;
+            "error": string;
+            "retry": string;
+        };
+        "empty": {
+            "home": {
+                "title": string;
+                "description": string;
+            };
+            "studio": {
+                "title": string;
+                "description": string;
+            };
+            "radar": {
+                "title": string;
+                "description": string;
+            };
+            "publish": {
+                "title": string;
+                "description": string;
+            };
+            "comingSoon": string;
+        };
+        "library": {
+            "title": string;
+            "count_one": string;
+            "count_other": string;
+            "filter": {
+                "all": string;
+                "video": string;
+                "image": string;
+                "audio": string;
+                "doc": string;
+            };
+            "upload": string;
+            "uploading": string;
+            "uploadProgress": string;
+            "uploadFailed": string;
+            "uploadRetry": string;
+            "uploadDismiss": string;
+            "uploadUnsupported": string;
+            "uploadTooLarge": string;
+            "dropHint": string;
+            "empty": {
+                "title": string;
+                "description": string;
+                "filtered": string;
+            };
+            "error": string;
+            "retry": string;
+            "loadMore": string;
+            "status": {
+                "processing": string;
+                "failed": string;
+            };
+            "type": {
+                "image": string;
+                "video": string;
+                "audio": string;
+                "doc": string;
+            };
+        };
+        "capture": {
+            "title": string;
+            "description": string;
+            "pick": string;
+            "picking": string;
+            "permissionDenied": string;
+            "openSettings": string;
+            "pickFailed": string;
+            "uploaded": string;
+            "later": string;
+        };
+        "extension": {
+            "signedOut": {
+                "title": string;
+                "description": string;
+                "cta": string;
+            };
+            "recent": {
+                "title": string;
+                "emptyTitle": string;
+                "emptyDescription": string;
+            };
+            "openLibrary": string;
         };
     };
     "validation": {

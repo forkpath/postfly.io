@@ -7,5 +7,6 @@ export const en = {
   admin: () => import('./admin.json'),
   dashboard: () => import('./dashboard.json'),
   validation: () => import('./validation.json'),
-  workspace: () => import('./workspace.json')
+  workspace: () => import('./workspace.json'),
+  product: () => import('./product.json')
 } as const

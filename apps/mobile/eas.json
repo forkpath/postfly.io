@@ -22,19 +22,34 @@
     },
     "development": {
       "extends": "base",
+      "environment": "development",
       "developmentClient": true,
       "distribution": "internal"
     },
     "preview": {
       "extends": "base",
+      "environment": "preview",
       "distribution": "internal",
+      "env": {
+        "APP_ENV": "staging",
+        "EXPO_PUBLIC_API_BASE_URL": "https://yambalucy.com",
+        "EXPO_PUBLIC_SITE_URL": "https://yambalucy.com",
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "staging"
+      },
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
       "extends": "base",
-      "autoIncrement": true
+      "environment": "production",
+      "autoIncrement": true,
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_API_BASE_URL": "https://postfly.io",
+        "EXPO_PUBLIC_SITE_URL": "https://postfly.io",
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "production"
+      }
     },
     "e2e": {
       "withoutCredentials": true,

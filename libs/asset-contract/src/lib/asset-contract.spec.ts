@@ -1,0 +1,298 @@
+import {
+  ASSET_CREATED_EVENT,
+  assetCreatedPayloadSchema,
+  assetSchema,
+  assetStorageKey,
+  assetTypeFromMime,
+  canTransitionJob,
+  completeUploadReqSchema,
+  createProjectReqSchema,
+  createTagReqSchema,
+  createUploadReqSchema,
+  cursorPageResSchema,
+  entityParamsSchema,
+  isJobTerminal,
+  JOB_DISPATCH_EVENT,
+  JOB_QUEUE_TRIGGERS,
+  JOB_QUEUES,
+  JOB_TYPES,
+  jobDispatchPayloadSchema,
+  jobQueueName,
+  jobQueueOf,
+  jobUpdatedPayloadSchema,
+  listAssetsReqSchema,
+  organizationChannel,
+  planUploadParts,
+  sanitizeUploadFilename,
+  signUploadPartsReqSchema,
+  updateAssetReqSchema,
+  updateProjectReqSchema,
+  updateTagReqSchema,
+  UPLOAD_DEFAULT_PART_SIZE,
+  UPLOAD_MAX_FILE_SIZE,
+  UPLOAD_MAX_PART_COUNT,
+  uploadPartRange,
+  userChannel
+} from '../index'
+
+const now = '2026-12-15T00:00:00.000Z'
+const ASSET_ID = '0b9c6d2e-4a51-4c1e-9f0a-1c2d3e4f5a6b'
+const VERSION_ID = '1b9c6d2e-4a51-4c1e-9f0a-1c2d3e4f5a6b'
+const JOB_ID = '2b9c6d2e-4a51-4c1e-9f0a-1c2d3e4f5a6b'
+
+describe('@m0 asset schemas', () => {
+  const asset = {
+    id: ASSET_ID,
+    type: 'image',
+    title: 'Cover',
+    projectId: null,
+    source: 'upload',
+    sourceUrl: null,
+    status: 'processing',
+    mime: 'image/png',
+    sizeBytes: 1024,
+    durationMs: null,
+    width: null,
+    height: null,
+    tagIds: [],
+    createdBy: 'user_1',
+    createdAt: now,
+    updatedAt: now
+  }
+
+  it('accepts an asset and rejects ownership smuggled in by a client', () => {
+    expect(assetSchema.parse(asset)).toEqual(asset)
+    expect(assetSchema.safeParse({ ...asset, id: 'not-a-uuid' }).success).toBe(false)
+    expect(updateAssetReqSchema.safeParse({ title: 'x', organizationId: 'org_other' }).success).toBe(false)
+    expect(
+      createUploadReqSchema.safeParse({ filename: 'a.png', mime: 'image/png', sizeBytes: 1, userId: 'someone' }).success
+    ).toBe(false)
+  })
+
+  it('rejects unknown types and statuses', () => {
+    expect(assetSchema.safeParse({ ...asset, type: 'archive' }).success).toBe(false)
+    expect(assetSchema.safeParse({ ...asset, status: 'deleted' }).success).toBe(false)
+  })
+
+  it.each([
+    ['image/png', 'image'],
+    ['IMAGE/HEIC', 'image'],
+    ['video/mp4', 'video'],
+    ['audio/mpeg', 'audio'],
+    ['text/markdown; charset=utf-8', 'doc'],
+    ['text/plain', 'doc']
+  ])('maps %s to %s', (mime, type) => {
+    expect(assetTypeFromMime(mime)).toBe(type)
+  })
+
+  it.each(['application/x-msdownload', 'application/zip', 'image/', '', 'text/css'])('does not accept %s', mime => {
+    expect(assetTypeFromMime(mime)).toBeNull()
+  })
+
+  it('bounds list pages and applies the default limit', () => {
+    expect(listAssetsReqSchema.parse({})).toEqual({ limit: 50 })
+    expect(listAssetsReqSchema.parse({ limit: '20', type: 'video' })).toEqual({ limit: 20, type: 'video' })
+    expect(listAssetsReqSchema.safeParse({ limit: 101 }).success).toBe(false)
+    expect(listAssetsReqSchema.safeParse({ limit: 0 }).success).toBe(false)
+    expect(listAssetsReqSchema.safeParse({ organizationId: 'forged' }).success).toBe(false)
+    expect(entityParamsSchema.safeParse({ organizationId: 'org_1', id: 'nope' }).success).toBe(false)
+    expect(entityParamsSchema.parse({ organizationId: 'org_1', id: ASSET_ID })).toEqual({
+      organizationId: 'org_1',
+      id: ASSET_ID
+    })
+  })
+
+  it('requires at least one field when updating', () => {
+    expect(updateAssetReqSchema.safeParse({}).success).toBe(false)
+    expect(updateAssetReqSchema.parse({ title: '  New  ' })).toEqual({ title: 'New' })
+    expect(updateAssetReqSchema.parse({ projectId: null })).toEqual({ projectId: null })
+  })
+
+  it('builds a typed cursor page', () => {
+    const page = cursorPageResSchema(assetSchema).parse({ items: [asset], nextCursor: null })
+    expect(page.items).toHaveLength(1)
+  })
+})
+
+describe('@m0 project and tag schemas', () => {
+  it('trims names and validates colours', () => {
+    expect(createProjectReqSchema.parse({ name: '  Launch  ' })).toEqual({ name: 'Launch' })
+    expect(createProjectReqSchema.safeParse({ name: '   ' }).success).toBe(false)
+    expect(createProjectReqSchema.safeParse({ name: 'a', color: 'green' }).success).toBe(false)
+    expect(createTagReqSchema.parse({ name: 'draft', color: '#56673A' })).toEqual({ name: 'draft', color: '#56673A' })
+    expect(createTagReqSchema.safeParse({ name: 'x'.repeat(41) }).success).toBe(false)
+  })
+
+  it('rejects empty updates', () => {
+    expect(updateProjectReqSchema.safeParse({}).success).toBe(false)
+    expect(updateTagReqSchema.safeParse({}).success).toBe(false)
+    expect(updateProjectReqSchema.parse({ sortOrder: 3 })).toEqual({ sortOrder: 3 })
+    expect(updateTagReqSchema.parse({ color: null })).toEqual({ color: null })
+  })
+})
+
+describe('@m0 jobs', () => {
+  it('derives the queue from every job type', () => {
+    for (const type of JOB_TYPES) {
+      expect(JOB_QUEUES).toContain(jobQueueOf(type))
+    }
+    expect(jobQueueOf('media.extract-metadata')).toBe('media')
+  })
+
+  it('only allows forward transitions and retries', () => {
+    expect(canTransitionJob('queued', 'running')).toBe(true)
+    expect(canTransitionJob('running', 'succeeded')).toBe(true)
+    expect(canTransitionJob('running', 'queued')).toBe(true)
+    expect(canTransitionJob('failed', 'queued')).toBe(true)
+    expect(canTransitionJob('succeeded', 'running')).toBe(false)
+    expect(canTransitionJob('canceled', 'queued')).toBe(false)
+    expect(canTransitionJob('queued', 'succeeded')).toBe(false)
+  })
+
+  it('knows terminal statuses', () => {
+    expect(isJobTerminal('succeeded')).toBe(true)
+    expect(isJobTerminal('failed')).toBe(true)
+    expect(isJobTerminal('running')).toBe(false)
+  })
+})
+
+describe('@m0 upload planning', () => {
+  it('uses the default part size for ordinary files', () => {
+    expect(planUploadParts(1)).toEqual({ partSize: UPLOAD_DEFAULT_PART_SIZE, partCount: 1 })
+    expect(planUploadParts(UPLOAD_DEFAULT_PART_SIZE)).toEqual({ partSize: UPLOAD_DEFAULT_PART_SIZE, partCount: 1 })
+    expect(planUploadParts(UPLOAD_DEFAULT_PART_SIZE + 1).partCount).toBe(2)
+  })
+
+  it('grows the part size instead of exceeding the part-count limit', () => {
+    const huge = UPLOAD_DEFAULT_PART_SIZE * UPLOAD_MAX_PART_COUNT + 1
+    const plan = planUploadParts(huge)
+    expect(plan.partSize).toBe(UPLOAD_DEFAULT_PART_SIZE * 2)
+    expect(plan.partCount).toBeLessThanOrEqual(UPLOAD_MAX_PART_COUNT)
+  })
+
+  it('rejects sizes that are not positive integers', () => {
+    expect(() => planUploadParts(0)).toThrow(RangeError)
+    expect(() => planUploadParts(1.5)).toThrow(RangeError)
+  })
+
+  it('computes part ranges that cover the file exactly once', () => {
+    const size = UPLOAD_DEFAULT_PART_SIZE * 2 + 10
+    const { partSize, partCount } = planUploadParts(size)
+    const ranges = Array.from({ length: partCount }, (_, index) => uploadPartRange(size, partSize, index + 1))
+    expect(ranges[0]).toEqual({ start: 0, end: partSize })
+    expect(ranges.at(-1)).toEqual({ start: partSize * 2, end: size })
+    expect(ranges.reduce((total, range) => total + range.end - range.start, 0)).toBe(size)
+    expect(() => uploadPartRange(size, partSize, partCount + 1)).toThrow(RangeError)
+    expect(() => uploadPartRange(size, partSize, 0)).toThrow(RangeError)
+  })
+
+  it('validates upload requests', () => {
+    const parsed = createUploadReqSchema.parse({ filename: 'a.png', mime: 'image/png', sizeBytes: 10 })
+    expect(parsed.source).toBe('upload')
+    expect(
+      createUploadReqSchema.safeParse({ filename: 'a.png', mime: 'image/png', sizeBytes: UPLOAD_MAX_FILE_SIZE + 1 })
+        .success
+    ).toBe(false)
+    expect(createUploadReqSchema.safeParse({ filename: '', mime: 'image/png', sizeBytes: 1 }).success).toBe(false)
+    expect(signUploadPartsReqSchema.safeParse({ partNumbers: [] }).success).toBe(false)
+    expect(signUploadPartsReqSchema.safeParse({ partNumbers: [0] }).success).toBe(false)
+    expect(signUploadPartsReqSchema.parse({ partNumbers: [1, 2] })).toEqual({ partNumbers: [1, 2] })
+  })
+
+  it('rejects duplicate part numbers on completion', () => {
+    expect(completeUploadReqSchema.safeParse({ parts: [{ partNumber: 1, etag: 'a' }] }).success).toBe(true)
+    expect(
+      completeUploadReqSchema.safeParse({
+        parts: [
+          { partNumber: 1, etag: 'a' },
+          { partNumber: 1, etag: 'b' }
+        ]
+      }).success
+    ).toBe(false)
+    expect(completeUploadReqSchema.safeParse({ parts: [] }).success).toBe(false)
+  })
+})
+
+describe('@m0 storage keys', () => {
+  it('removes path segments and control characters from file names', () => {
+    expect(sanitizeUploadFilename('../../etc/passwd')).toBe('passwd')
+    expect(sanitizeUploadFilename('C:\\Users\\me\\My  Photo.png')).toBe('My Photo.png')
+    expect(sanitizeUploadFilename('..hidden')).toBe('hidden')
+    expect(sanitizeUploadFilename('a\u0000b\n.png')).toBe('ab.png')
+    expect(sanitizeUploadFilename('封面 图.jpg')).toBe('封面 图.jpg')
+    expect(sanitizeUploadFilename('a\n/b.png')).toBe('b.png')
+    expect(sanitizeUploadFilename('///')).toBe('file')
+  })
+
+  it('scopes every key to the organization', () => {
+    expect(
+      assetStorageKey({ organizationId: 'org_1', assetId: 'a1', versionId: 'v1', filename: '../x/cover.png' })
+    ).toBe('org/org_1/asset/a1/v1/cover.png')
+  })
+
+  it('refuses ids that could escape the prefix', () => {
+    expect(() => assetStorageKey({ organizationId: 'org/../x', assetId: 'a', versionId: 'v', filename: 'f' })).toThrow(
+      RangeError
+    )
+    expect(() => assetStorageKey({ organizationId: 'org', assetId: '', versionId: 'v', filename: 'f' })).toThrow(
+      RangeError
+    )
+  })
+})
+
+describe('@m0 events', () => {
+  it('validates event payloads', () => {
+    expect(
+      assetCreatedPayloadSchema.safeParse({
+        assetId: ASSET_ID,
+        versionId: VERSION_ID,
+        jobId: JOB_ID,
+        type: 'image',
+        source: 'upload',
+        projectId: null
+      }).success
+    ).toBe(true)
+    expect(
+      jobUpdatedPayloadSchema.safeParse({
+        jobId: JOB_ID,
+        type: 'media.extract-metadata',
+        status: 'running',
+        progress: 40,
+        assetId: ASSET_ID,
+        error: null
+      }).success
+    ).toBe(true)
+    expect(
+      jobUpdatedPayloadSchema.safeParse({
+        jobId: JOB_ID,
+        type: 'media.extract-metadata',
+        status: 'running',
+        progress: 101,
+        assetId: null,
+        error: null
+      }).success
+    ).toBe(false)
+  })
+
+  it('names realtime channels by owner', () => {
+    expect(userChannel('u1')).toBe('user:u1')
+    expect(organizationChannel('o1')).toBe('org:o1')
+  })
+
+  it('names one queue per group and binds the events that start its work', () => {
+    expect(JOB_QUEUES.map(jobQueueName)).toEqual([
+      'jobs.media',
+      'jobs.ai',
+      'jobs.flow',
+      'jobs.ingest',
+      'jobs.publish',
+      'jobs.index',
+      'jobs.notify'
+    ])
+    expect(Object.keys(JOB_QUEUE_TRIGGERS)).toEqual([...JOB_QUEUES])
+    expect(JOB_QUEUE_TRIGGERS.media).toEqual([ASSET_CREATED_EVENT])
+    expect(jobDispatchPayloadSchema.safeParse({ jobId: JOB_ID }).success).toBe(true)
+    expect(jobDispatchPayloadSchema.safeParse({ jobId: 'job-1' }).success).toBe(false)
+    expect(JOB_DISPATCH_EVENT).toBe('job.dispatch')
+  })
+})

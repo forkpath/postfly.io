@@ -82,6 +82,18 @@
       "path": "./libs/platform-contract"
     },
     {
+      "path": "./libs/asset-contract"
+    },
+    {
+      "path": "./libs/doc-schema"
+    },
+    {
+      "path": "./libs/workflow-contract"
+    },
+    {
+      "path": "./libs/channel-contract"
+    },
+    {
       "path": "./libs/email-server"
     },
     {

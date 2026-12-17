@@ -9,6 +9,7 @@
     "paths": {
       "~/*": ["apps/web/src/*"],
       "@libs/billing-contract": ["libs/billing-contract/src/index.ts"],
+      "@libs/asset-contract": ["libs/asset-contract/src/index.ts"],
       "@libs/platform-contract": ["libs/platform-contract/src/index.ts"],
       "@libs/common": ["libs/common/src/index.ts"],
       "@libs/payload": ["libs/payload/src/index.ts"],
