@@ -64,6 +64,12 @@ export class DocSnapshotDao {
   async removeAll(docId: string): Promise<number> {
     return (await this.model.deleteMany({ docId }).exec()).deletedCount
   }
+
+  /** Removes every saved version of several documents at once. */
+  async removeForDocs(docIds: string[]): Promise<number> {
+    if (docIds.length === 0) return 0
+    return (await this.model.deleteMany({ docId: { $in: docIds } }).exec()).deletedCount
+  }
 }
 
 function summarize(row: Omit<DocSnapshotDoc, 'state'>): DocSnapshotSummary {

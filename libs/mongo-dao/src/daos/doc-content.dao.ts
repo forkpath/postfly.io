@@ -49,6 +49,12 @@ export class DocContentDao {
     const result = await this.model.deleteOne({ _id: docId }).exec()
     return result.deletedCount > 0
   }
+
+  /** Removes the text of several documents at once; ids without stored text are ignored. */
+  async removeMany(docIds: string[]): Promise<number> {
+    if (docIds.length === 0) return 0
+    return (await this.model.deleteMany({ _id: { $in: docIds } }).exec()).deletedCount
+  }
 }
 
 /** The driver hands binary fields back as a BSON Binary when the query is lean. */
