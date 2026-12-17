@@ -21,7 +21,7 @@ export interface MediaProbe {
  * Containers ffprobe may open. Playlist and script formats (HLS, DASH, concat, SVG) are left out on
  * purpose: they can make ffprobe fetch other URLs, and the file being probed is user-supplied.
  */
-const DEMUXERS = [
+export const MEDIA_DEMUXERS = [
   'mov,mp4,m4a,3gp,3g2,mj2',
   'matroska,webm',
   'mp3',
@@ -97,7 +97,7 @@ export class FfprobeMediaProbe implements MediaProbe {
       '-protocol_whitelist',
       'http,https,tcp,tls',
       '-format_whitelist',
-      DEMUXERS,
+      MEDIA_DEMUXERS,
       '-print_format',
       'json',
       '-show_entries',

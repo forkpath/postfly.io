@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,7 +9,13 @@ import type { EventEnvelopeV1 } from '@libs/platform-contract'
 
 import { NestFactory } from '@nestjs/core'
 
-import { CreateBucketCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import {
+  CreateBucketCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client
+} from '@aws-sdk/client-s3'
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -54,12 +60,14 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     const jobId = randomUUID()
     const owner = input.owner ?? organizationId
     const storageKey = assetStorageKey({ organizationId: owner, assetId, versionId, filename: input.filename })
-    if (input.bytes) {
+    // Text is always stored with its bytes; other types may be left out to play a missing object.
+    const bytes = input.bytes ?? (input.type === 'doc' ? Buffer.from(`${input.filename} ${assetId}`) : undefined)
+    if (bytes) {
       await storage.send(
-        new PutObjectCommand({ Bucket: bucket, Key: storageKey, Body: input.bytes, ContentType: input.mime })
+        new PutObjectCommand({ Bucket: bucket, Key: storageKey, Body: bytes, ContentType: input.mime })
       )
     }
-    const sizeBytes = input.bytes?.length ?? 1
+    const sizeBytes = bytes?.length ?? 1
     await prisma.asset.create({
       data: {
         id: assetId,
@@ -174,7 +182,8 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     expect(await asset(target.assetId)).toMatchObject({ status: 'ready', width: 64, height: 48, durationMs: null })
     await expect.poll(async () => (await inbox(target.jobId))?.status).toBe('processed')
 
-    await expect.poll(() => statusesOf(target.jobId)).toEqual(['running', 'running', 'succeeded'])
+    // One announcement per step: started, probed, fingerprinted, thumbnail drawn, done.
+    await expect.poll(() => statusesOf(target.jobId)).toEqual(['running', 'running', 'running', 'running', 'succeeded'])
     expect(
       updates.filter(update => update.jobId === target.jobId).every(update => update.organizationId === organizationId)
     ).toBe(true)
@@ -359,4 +368,125 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     expect(await stored(recent.key)).toBe(false)
     expect(await stored(live.key)).toBe(true)
   })
+
+  it('@m1.1 draws a WebP thumbnail for pictures and video and a waveform for audio, stored as a rendition', async () => {
+    const picture = await uploaded({
+      type: 'image',
+      mime: 'image/png',
+      filename: 'wide.png',
+      bytes: fixture('wide.png', ['-f', 'lavfi', '-i', 'testsrc=size=1600x900', '-frames:v', '1'])
+    })
+    const small = await uploaded({
+      type: 'image',
+      mime: 'image/png',
+      filename: 'small.png',
+      bytes: fixture('small.png', ['-f', 'lavfi', '-i', 'testsrc=size=120x80', '-frames:v', '1'])
+    })
+    const clip = await uploaded({
+      type: 'video',
+      mime: 'video/mp4',
+      filename: 'clip.mp4',
+      bytes: fixture('clip.mp4', [
+        '-f',
+        'lavfi',
+        '-i',
+        'testsrc=size=1280x720:rate=10',
+        '-t',
+        '2',
+        '-pix_fmt',
+        'yuv420p'
+      ])
+    })
+    const voice = await uploaded({
+      type: 'audio',
+      mime: 'audio/wav',
+      filename: 'tone.wav',
+      bytes: fixture('tone.wav', ['-f', 'lavfi', '-i', 'sine=frequency=330', '-t', '1'])
+    })
+    const note = await uploaded({ type: 'doc', mime: 'text/plain', filename: 'plain.txt' })
+    const targets = [picture, small, clip, voice, note]
+    await Promise.all(targets.map(target => publish(created(target))))
+    for (const target of targets) {
+      await expect.poll(async () => (await job(target.jobId)).status, { timeout: 20_000 }).toBe('succeeded')
+    }
+
+    const thumbnailOf = async (target: { assetId: string; jobId: string }) => {
+      const renditions = await prisma.assetVersion.findMany({ where: { assetId: target.assetId, kind: 'rendition' } })
+      expect(renditions).toHaveLength(1)
+      const [rendition] = renditions
+      expect(rendition).toMatchObject({
+        organizationId,
+        userId,
+        mime: 'image/webp',
+        params: { role: 'thumbnail' },
+        createdByJobId: target.jobId
+      })
+      expect(rendition.storageKey).toMatch(/\/thumbnail\.webp$/)
+      const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: rendition.storageKey }))
+      expect(object.ContentType).toBe('image/webp')
+      if (!object.Body) throw new Error('thumbnail object has no body')
+      const bytes = Buffer.from(await object.Body.transformToByteArray())
+      expect(Number(rendition.sizeBytes)).toBe(bytes.length)
+      const path = join(fixtures, `${target.assetId}.webp`)
+      writeFileSync(path, bytes)
+      const probed = execFileSync('ffprobe', [
+        '-v',
+        'error',
+        '-show_entries',
+        'stream=codec_name,width,height',
+        '-of',
+        'csv=p=0',
+        path
+      ])
+      return probed.toString().trim()
+    }
+    // Scaled down to at most 640 px on the long edge, never up.
+    expect(await thumbnailOf(picture)).toBe('webp,640,360')
+    expect(await thumbnailOf(small)).toBe('webp,120,80')
+    expect(await thumbnailOf(clip)).toBe('webp,640,360')
+    expect(await thumbnailOf(voice)).toBe('webp,640,160')
+    expect(await prisma.assetVersion.count({ where: { assetId: note.assetId, kind: 'rendition' } })).toBe(0)
+  }, 40_000)
+
+  it('@m1.1 C-2.5 fingerprints every original and points a repeated upload at the first one', async () => {
+    const bytes = fixture('twin.png', ['-f', 'lavfi', '-i', 'testsrc=size=48x48', '-frames:v', '1'])
+    const sha256 = createHash('sha256').update(bytes).digest('hex')
+    const finish = async (target: { jobId: string }) => {
+      await publish(created(target as never))
+      await expect.poll(async () => (await job(target.jobId)).status, { timeout: 20_000 }).toBe('succeeded')
+    }
+    const first = await uploaded({ type: 'image', mime: 'image/png', filename: 'twin.png', bytes })
+    await finish(first)
+    expect(await asset(first.assetId)).toMatchObject({ contentHash: sha256, duplicateOfId: null })
+
+    // The same bytes under another name are a duplicate of the first upload.
+    const second = await uploaded({ type: 'image', mime: 'image/png', filename: 'twin-copy.png', bytes })
+    await finish(second)
+    expect(await asset(second.assetId)).toMatchObject({
+      contentHash: sha256,
+      duplicateOfId: first.assetId,
+      status: 'ready'
+    })
+
+    // Another organization holding the same file is none of this organization's business.
+    const foreign = await uploaded({
+      type: 'image',
+      mime: 'image/png',
+      filename: 'twin.png',
+      bytes,
+      owner: otherOrganizationId
+    })
+    await publish(created(foreign, otherOrganizationId))
+    await expect.poll(async () => (await job(foreign.jobId)).status, { timeout: 20_000 }).toBe('succeeded')
+    expect(await asset(foreign.assetId)).toMatchObject({ contentHash: sha256, duplicateOfId: null })
+
+    // Once both earlier copies are in the trash, a new upload is not a duplicate of anything.
+    await prisma.asset.updateMany({
+      where: { id: { in: [first.assetId, second.assetId] } },
+      data: { deletedAt: new Date() }
+    })
+    const third = await uploaded({ type: 'image', mime: 'image/png', filename: 'twin-again.png', bytes })
+    await finish(third)
+    expect(await asset(third.assetId)).toMatchObject({ contentHash: sha256, duplicateOfId: null })
+  }, 40_000)
 })

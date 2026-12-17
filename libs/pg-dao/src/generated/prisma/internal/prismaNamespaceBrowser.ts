@@ -340,6 +340,7 @@ export const AssetScalarFieldEnum = {
   width: 'width',
   height: 'height',
   contentHash: 'contentHash',
+  duplicateOfId: 'duplicateOfId',
   deletedAt: 'deletedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

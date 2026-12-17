@@ -4,7 +4,7 @@ import { TRASH_RETENTION_DAYS } from '@libs/asset-contract'
 import { PrismaService } from '@libs/pg-dao'
 
 import { schedulerEnabled } from './job-queues'
-import { ObjectStorageReader } from './object-storage.reader'
+import { ObjectStorage } from './object-storage'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -28,7 +28,7 @@ export class TrashPurger implements OnApplicationBootstrap, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly storage: ObjectStorageReader
+    private readonly storage: ObjectStorage
   ) {}
 
   onApplicationBootstrap(): void {

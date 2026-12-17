@@ -1,15 +1,18 @@
+import { createHash } from 'node:crypto'
+import type { Readable } from 'node:stream'
+
 import { Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 
-import { DeleteObjectsCommand, GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectsCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 /**
- * The worker's access to stored files. Tools get a short-lived URL instead of credentials; the only
- * write is deleting the files of assets that were purged.
+ * The worker's access to stored files. Tools get a short-lived URL instead of credentials; the worker
+ * itself writes the renditions it makes and deletes the files of purged assets.
  */
 @Injectable()
-export class ObjectStorageReader {
+export class ObjectStorage {
   private readonly client: S3Client
   private readonly bucket: string
 
@@ -31,6 +34,18 @@ export class ObjectStorageReader {
     return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
       expiresIn: expiresInSeconds
     })
+  }
+
+  /** SHA-256 of an object, read as a stream so a multi-gigabyte original never sits in memory. */
+  async sha256(key: string): Promise<string> {
+    const response = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }))
+    const hash = createHash('sha256')
+    for await (const chunk of response.Body as Readable) hash.update(chunk as Buffer)
+    return hash.digest('hex')
+  }
+
+  async put(key: string, body: Buffer, mime: string): Promise<void> {
+    await this.client.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: body, ContentType: mime }))
   }
 
   /** Deletes objects in batches of 1000, the most one request may carry. Missing keys are not an error. */
