@@ -1,5 +1,13 @@
 import type { AuthenticatedSession } from './content.presenter'
-import type { Asset, AssetBatchRes, AssetDetail, Job, ListAssetsRes, ListJobsRes } from '@libs/asset-contract'
+import type {
+  Asset,
+  AssetBatchRes,
+  AssetDetail,
+  Job,
+  ListAssetsRes,
+  ListJobsRes,
+  VersionDownloadRes
+} from '@libs/asset-contract'
 
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, UseFilters } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
@@ -16,6 +24,7 @@ import {
 import {
   GetAssetQuery,
   GetJobQuery,
+  GetVersionDownloadQuery,
   ListAssetsQuery,
   ListJobsQuery
 } from '~/application/queries/content/content.queries'
@@ -26,7 +35,9 @@ import {
   ListAssetsDto,
   ListJobsDto,
   OrganizationParamsDto,
-  UpdateAssetDto
+  UpdateAssetDto,
+  VersionDownloadDto,
+  VersionParamsDto
 } from './content.dto'
 import { ContentFilter } from './content.filter'
 import { contentScope, presentAsset, presentAssetDetail, presentJob, toAssetFilter } from './content.presenter'
@@ -70,6 +81,19 @@ export class AssetController {
   async get(@Session() session: AuthenticatedSession, @Param() params: EntityParamsDto): Promise<AssetDetail> {
     const { asset, versions } = await this.queries.execute(new GetAssetQuery(contentScope(session, params), params.id))
     return presentAssetDetail(asset, versions)
+  }
+
+  /** A signed URL for one version's file; the bytes never pass through the API. */
+  @Get(':id/versions/:versionId/download')
+  async download(
+    @Session() session: AuthenticatedSession,
+    @Param() params: VersionParamsDto,
+    @Query() query: VersionDownloadDto
+  ): Promise<VersionDownloadRes> {
+    const download = await this.queries.execute(
+      new GetVersionDownloadQuery(contentScope(session, params), params.id, params.versionId, query.disposition)
+    )
+    return { url: download.url, expiresAt: download.expiresAt.toISOString() }
   }
 
   @Patch(':id')

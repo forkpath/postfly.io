@@ -1,6 +1,6 @@
 import type { ContentScope } from './content-access'
 import type { AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
-import type { StoredPart } from '~/domain/content/content.ports'
+import type { SignReadOptions, StoredPart } from '~/domain/content/content.ports'
 import type { JobSnapshot } from '~/domain/content/job.entity'
 import type { UploadSession } from '~/domain/content/upload-session'
 
@@ -41,7 +41,11 @@ function harness() {
     complete: vi.fn(async () => undefined),
     abort: vi.fn(async () => undefined),
     stat: vi.fn(async () => (state.objectSize === null ? null : { sizeBytes: state.objectSize })),
-    remove: vi.fn(async () => undefined)
+    remove: vi.fn(async () => undefined),
+    signRead: vi.fn(
+      async (key: string, options: SignReadOptions) =>
+        `https://storage.test/${key}?at=${options.signedAt.toISOString()}&ttl=${options.expiresInSeconds}`
+    )
   }
   const assets = {
     createUploaded: vi.fn(async (asset: AssetSnapshot, original: AssetVersionSnapshot, job: JobSnapshot) => {
@@ -52,6 +56,10 @@ function harness() {
       return row?.asset ?? null
     }),
     listVersions: vi.fn(async () => rows.map(row => row.original)),
+    findVersion: vi.fn(async (_organizationId: string, assetId: string, versionId: string) => {
+      const row = rows.find(item => item.asset.id === assetId && item.original.id === versionId)
+      return row?.original ?? null
+    }),
     list: vi.fn(async () => ({ items: rows.map(row => row.asset), nextCursor: null })),
     update: vi.fn(async () => true),
     move: vi.fn(async (_organizationId: string, ids: string[]) => ids),
@@ -252,6 +260,36 @@ describe('@m1.1 AssetUseCases', () => {
 
     h.state.member = false
     expect(await reason(() => h.assetUseCases.list(scope, {}, { limit: 10 }))).toBe('forbidden:forbidden')
+  })
+
+  it('C-2.5 signs thumbnails per hour window and downloads for 15 minutes, both only for members', async () => {
+    const { h, id } = await uploaded()
+    const row = h.rows[0]
+    expect((await h.assetUseCases.get(scope, id)).asset.thumbnailUrl).toBeNull()
+    expect(h.storage.signRead).not.toHaveBeenCalled()
+
+    row.asset = { ...row.asset, thumbnailKey: 'org/org-1/asset/a/v/thumbnail.webp' }
+    const windowStart = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000)
+    const listed = await h.assetUseCases.list(scope, {}, { limit: 10 })
+    expect(listed.items[0].thumbnailUrl).toBe(
+      `https://storage.test/org/org-1/asset/a/v/thumbnail.webp?at=${windowStart.toISOString()}&ttl=7200`
+    )
+
+    const download = await h.assetUseCases.download(scope, id, row.original.id, 'attachment')
+    expect(download.expiresAt.getTime() - now.getTime()).toBe(15 * 60 * 1000)
+    expect(h.storage.signRead).toHaveBeenLastCalledWith(row.original.storageKey, {
+      signedAt: now,
+      expiresInSeconds: 900,
+      download: { filename: 'Launch teaser.mp4', disposition: 'attachment' }
+    })
+    expect(await reason(() => h.assetUseCases.download(scope, id, 'other-version', 'inline'))).toBe(
+      'not_found:not_found'
+    )
+
+    h.state.member = false
+    expect(await reason(() => h.assetUseCases.download(scope, id, row.original.id, 'inline'))).toBe(
+      'forbidden:forbidden'
+    )
   })
 
   it('P-4.5 deleting moves to the trash and keeps the file; only a purge removes rows, then objects', async () => {

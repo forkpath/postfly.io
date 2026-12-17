@@ -24,7 +24,8 @@ import type {
   UpdateProjectReq,
   UpdateSavedViewReq,
   UpdateTagReq,
-  UploadSession
+  UploadSession,
+  VersionDownloadReq
 } from '@libs/asset-contract'
 
 import {
@@ -55,7 +56,8 @@ import {
   UPLOAD_MAX_SIGNED_PARTS,
   uploadPartRange,
   uploadSessionSchema,
-  uploadStatusResSchema
+  uploadStatusResSchema,
+  versionDownloadResSchema
 } from '@libs/asset-contract'
 
 import { createMutationWithParamsFactory, createQueryOptionsWithParams } from '../lib/queries/factory'
@@ -130,6 +132,21 @@ export const contentRequests = {
     ),
   getAsset: async (api: ApiClient, { organizationId, id }: OrganizationScope & { id: string }) =>
     assetDetailSchema.parse(await api.get<unknown>(`${base(organizationId)}/assets/${id}`)),
+  /** 取某个版本文件的限时直链；每次调用都重新签发，不进缓存。 */
+  getVersionDownload: async (
+    api: ApiClient,
+    {
+      organizationId,
+      id,
+      versionId,
+      disposition
+    }: OrganizationScope & { id: string; versionId: string } & Partial<VersionDownloadReq>
+  ) =>
+    versionDownloadResSchema.parse(
+      await api.get<unknown>(`${base(organizationId)}/assets/${id}/versions/${versionId}/download`, {
+        params: disposition ? { disposition } : {}
+      })
+    ),
   listProjects: async (api: ApiClient, { organizationId }: OrganizationScope) =>
     listProjectsResSchema.parse(await api.get<unknown>(`${base(organizationId)}/projects`)),
   listTags: async (api: ApiClient, { organizationId }: OrganizationScope) =>

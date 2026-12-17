@@ -20,7 +20,7 @@ import type { SavedViewSnapshot } from '~/domain/content/saved-view.entity'
 import { NO_PROJECT } from '@libs/asset-contract'
 
 /** Responses carry contract shapes only: no storage keys and no tenant columns. */
-export function presentAsset(asset: AssetSnapshot): Asset {
+export function presentAsset(asset: AssetSnapshot & { thumbnailUrl?: string | null }): Asset {
   return {
     id: asset.id,
     type: asset.type,
@@ -35,6 +35,8 @@ export function presentAsset(asset: AssetSnapshot): Asset {
     width: asset.width,
     height: asset.height,
     tagIds: asset.tagIds,
+    duplicateOfId: asset.duplicateOfId,
+    thumbnailUrl: asset.thumbnailUrl ?? null,
     deletedAt: asset.deletedAt?.toISOString() ?? null,
     createdBy: asset.userId,
     createdAt: asset.createdAt.toISOString(),
@@ -55,7 +57,10 @@ export function presentVersion(version: AssetVersionSnapshot): AssetVersion {
   }
 }
 
-export function presentAssetDetail(asset: AssetSnapshot, versions: AssetVersionSnapshot[]): AssetDetail {
+export function presentAssetDetail(
+  asset: AssetSnapshot & { thumbnailUrl?: string | null },
+  versions: AssetVersionSnapshot[]
+): AssetDetail {
   return { ...presentAsset(asset), versions: versions.map(presentVersion) }
 }
 

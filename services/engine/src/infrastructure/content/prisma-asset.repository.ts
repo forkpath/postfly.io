@@ -17,11 +17,22 @@ import { Prisma, prisma } from '@libs/pg-dao'
 
 import { afterCursor, decodeCursor, toPage } from './cursor'
 
-type AssetRow = Prisma.AssetGetPayload<{ include: { tags: { select: { tagId: true } } } }>
+type AssetRow = Prisma.AssetGetPayload<{
+  include: { tags: { select: { tagId: true } }; versions: { select: { storageKey: true } } }
+}>
 type VersionRow = Prisma.AssetVersionGetPayload<object>
 type JobRow = Prisma.JobGetPayload<object>
 
-const withTags = { tags: { select: { tagId: true }, orderBy: { createdAt: 'asc' } } } as const
+/** Tags plus the newest thumbnail rendition, the only version a list needs. */
+const withTags = {
+  tags: { select: { tagId: true }, orderBy: { createdAt: 'asc' } },
+  versions: {
+    where: { kind: 'rendition', params: { path: ['role'], equals: 'thumbnail' } },
+    select: { storageKey: true },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: 1
+  }
+} satisfies Prisma.AssetInclude
 
 function toAsset(row: AssetRow): AssetSnapshot {
   return {
@@ -40,6 +51,8 @@ function toAsset(row: AssetRow): AssetSnapshot {
     width: row.width,
     height: row.height,
     tagIds: row.tags.map(tag => tag.tagId),
+    duplicateOfId: row.duplicateOfId,
+    thumbnailKey: row.versions[0]?.storageKey ?? null,
     deletedAt: row.deletedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
@@ -184,6 +197,11 @@ export class PrismaAssetRepository implements AssetRepository {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }]
     })
     return rows.map(toVersion)
+  }
+
+  async findVersion(organizationId: string, assetId: string, versionId: string): Promise<AssetVersionSnapshot | null> {
+    const row = await prisma.assetVersion.findFirst({ where: { id: versionId, assetId, organizationId } })
+    return row ? toVersion(row) : null
   }
 
   async list(organizationId: string, filter: AssetFilter, page: PageRequest): Promise<Page<AssetSnapshot>> {

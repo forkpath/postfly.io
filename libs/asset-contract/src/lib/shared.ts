@@ -15,6 +15,9 @@ export type OrganizationParams = z.infer<typeof organizationParamsSchema>
 export const entityParamsSchema = organizationParamsSchema.extend({ id: idSchema })
 export type EntityParams = z.infer<typeof entityParamsSchema>
 
+export const versionParamsSchema = entityParamsSchema.extend({ versionId: idSchema })
+export type VersionParams = z.infer<typeof versionParamsSchema>
+
 /** Hex colours picked from the design-system palette; stored as #RRGGBB. */
 export const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 

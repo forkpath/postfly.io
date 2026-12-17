@@ -36,6 +36,7 @@ export interface AssetRepository {
   createUploaded(asset: AssetSnapshot, original: AssetVersionSnapshot, job: JobSnapshot): Promise<void>
   find(organizationId: string, id: string): Promise<AssetSnapshot | null>
   listVersions(organizationId: string, assetId: string): Promise<AssetVersionSnapshot[]>
+  findVersion(organizationId: string, assetId: string, versionId: string): Promise<AssetVersionSnapshot | null>
   list(organizationId: string, filter: AssetFilter, page: PageRequest): Promise<Page<AssetSnapshot>>
   /** Updates an asset that is not in the trash. */
   update(organizationId: string, asset: AssetSnapshot): Promise<boolean>
@@ -109,6 +110,16 @@ export interface MultipartStorage {
   abort(key: string, storageUploadId: string): Promise<void>
   stat(key: string): Promise<{ sizeBytes: number } | null>
   remove(keys: string[]): Promise<void>
+  /** A URL that reads the object without credentials. Signing is local: no request to storage. */
+  signRead(key: string, options: SignReadOptions): Promise<string>
+}
+
+export interface SignReadOptions {
+  /** The URL is signed as of this instant; pass a rounded time to get the same URL for a while. */
+  signedAt: Date
+  expiresInSeconds: number
+  /** Sets Content-Disposition on the response; omitted, storage serves the object as stored. */
+  download?: { filename: string; disposition: 'attachment' | 'inline' }
 }
 
 export interface ContentEventContext {
