@@ -15,11 +15,15 @@ import {
   updateAssetReqSchema,
   updateProjectReqSchema,
   updateSavedViewReqSchema,
-  updateTagReqSchema
+  updateTagReqSchema,
+  versionDownloadReqSchema,
+  versionParamsSchema
 } from '@libs/asset-contract'
 
 export class OrganizationParamsDto extends createZodDto(organizationParamsSchema) {}
 export class EntityParamsDto extends createZodDto(entityParamsSchema) {}
+export class VersionParamsDto extends createZodDto(versionParamsSchema) {}
+export class VersionDownloadDto extends createZodDto(versionDownloadReqSchema) {}
 
 export class CreateUploadDto extends createZodDto(createUploadReqSchema) {}
 export class SignUploadPartsDto extends createZodDto(signUploadPartsReqSchema) {}

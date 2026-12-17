@@ -35,28 +35,67 @@ function checkFilter(filter: AssetFilter) {
   }
 }
 
+/** An asset as a client sees it: the thumbnail is a signed URL, never a storage key. */
+export interface AssetView extends AssetSnapshot {
+  thumbnailUrl: string | null
+}
+
+/**
+ * Thumbnail URLs are signed as of the start of the current window and live for two windows,
+ * so a list returns the same URL for up to an hour (browsers can cache the image) and a URL
+ * handed out at the end of a window still works for another hour.
+ */
+export const THUMBNAIL_URL_WINDOW_SECONDS = 60 * 60
+export const DOWNLOAD_URL_TTL_SECONDS = 15 * 60
+
+export interface VersionDownload {
+  url: string
+  expiresAt: Date
+}
+
 export class AssetUseCases {
   constructor(
     private readonly assets: AssetRepository,
-    private readonly storage: Pick<MultipartStorage, 'remove'>,
+    private readonly storage: Pick<MultipartStorage, 'remove' | 'signRead'>,
     private readonly access: ContentAccess,
     private readonly now: () => Date
   ) {}
 
-  async list(scope: ContentScope, filter: AssetFilter, page: PageRequest): Promise<Page<AssetSnapshot>> {
+  async list(scope: ContentScope, filter: AssetFilter, page: PageRequest): Promise<Page<AssetView>> {
     await this.access.authorize(scope, 'read')
     checkPage(page)
     checkFilter(filter)
-    return this.assets.list(scope.organizationId, filter, page)
+    const found = await this.assets.list(scope.organizationId, filter, page)
+    return { items: await Promise.all(found.items.map(asset => this.view(asset))), nextCursor: found.nextCursor }
   }
 
-  async get(scope: ContentScope, id: string): Promise<{ asset: AssetSnapshot; versions: AssetVersionSnapshot[] }> {
+  async get(scope: ContentScope, id: string): Promise<{ asset: AssetView; versions: AssetVersionSnapshot[] }> {
     await this.access.authorize(scope, 'read')
-    const asset = await this.require(scope.organizationId, id)
+    const asset = await this.view(await this.require(scope.organizationId, id))
     return { asset, versions: await this.assets.listVersions(scope.organizationId, id) }
   }
 
-  async update(scope: ContentScope, id: string, changes: AssetChanges): Promise<AssetSnapshot> {
+  /** A short-lived URL for one version's file. Trashed assets stay readable until they are purged. */
+  async download(
+    scope: ContentScope,
+    id: string,
+    versionId: string,
+    disposition: 'attachment' | 'inline'
+  ): Promise<VersionDownload> {
+    await this.access.authorize(scope, 'read')
+    const version = await this.assets.findVersion(scope.organizationId, id, versionId)
+    if (!version) throw new ContentError('not_found')
+    const signedAt = this.now()
+    const url = await this.storage.signRead(version.storageKey, {
+      signedAt,
+      expiresInSeconds: DOWNLOAD_URL_TTL_SECONDS,
+      // The last key segment is the uploaded (or generated) file name.
+      download: { filename: version.storageKey.slice(version.storageKey.lastIndexOf('/') + 1), disposition }
+    })
+    return { url, expiresAt: new Date(signedAt.getTime() + DOWNLOAD_URL_TTL_SECONDS * 1000) }
+  }
+
+  async update(scope: ContentScope, id: string, changes: AssetChanges): Promise<AssetView> {
     await this.access.authorize(scope, 'write')
     const next = Asset.restore(await this.require(scope.organizationId, id))
       .revise(changes, this.now())
@@ -67,7 +106,7 @@ export class AssetUseCases {
       throw new ContentError('invalid', 'unknown_project_or_tag')
     }
     if (!(await this.assets.update(scope.organizationId, next))) throw new ContentError('not_found')
-    return next
+    return this.view(next)
   }
 
   /** Deleting moves the asset to the trash; its files stay until it is purged. */
@@ -78,11 +117,11 @@ export class AssetUseCases {
     return { id }
   }
 
-  async restore(scope: ContentScope, id: string): Promise<AssetSnapshot> {
+  async restore(scope: ContentScope, id: string): Promise<AssetView> {
     await this.access.authorize(scope, 'write')
     const [restored] = await this.assets.restore(scope.organizationId, [id], this.now())
     if (!restored) throw new ContentError('not_found')
-    return this.require(scope.organizationId, id)
+    return this.view(await this.require(scope.organizationId, id))
   }
 
   /** Only an asset already in the trash can be removed for good. */
@@ -122,6 +161,16 @@ export class AssetUseCases {
     // Rows go first: a leftover object is invisible, a row without its object is a broken asset.
     await this.storage.remove(purged.versions.map(version => version.storageKey))
     return purged.ids
+  }
+
+  private async view(asset: AssetSnapshot): Promise<AssetView> {
+    if (!asset.thumbnailKey) return { ...asset, thumbnailUrl: null }
+    const windowMs = THUMBNAIL_URL_WINDOW_SECONDS * 1000
+    const thumbnailUrl = await this.storage.signRead(asset.thumbnailKey, {
+      signedAt: new Date(Math.floor(this.now().getTime() / windowMs) * windowMs),
+      expiresInSeconds: THUMBNAIL_URL_WINDOW_SECONDS * 2
+    })
+    return { ...asset, thumbnailUrl }
   }
 
   private async requireReferences(organizationId: string, projectId: string | null, tagIds: string[]) {

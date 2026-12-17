@@ -1,6 +1,7 @@
+import type { AssetView, VersionDownload } from '~/application/use-cases/content/asset.use-cases'
 import type { ContentScope } from '~/application/use-cases/content/content-access'
 import type { UploadStatusView } from '~/application/use-cases/content/upload.use-cases'
-import type { AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
+import type { AssetVersionSnapshot } from '~/domain/content/asset.entity'
 import type { AssetFilter, JobFilter, Page, PageRequest } from '~/domain/content/content.ports'
 import type { JobSnapshot } from '~/domain/content/job.entity'
 import type { ProjectSnapshot, TagSnapshot } from '~/domain/content/project.entity'
@@ -22,7 +23,7 @@ export class GetUploadStatusQuery extends Query<UploadStatusView> {
     super()
   }
 }
-export class ListAssetsQuery extends Query<Page<AssetSnapshot>> {
+export class ListAssetsQuery extends Query<Page<AssetView>> {
   constructor(
     readonly scope: ContentScope,
     readonly filter: AssetFilter,
@@ -31,10 +32,20 @@ export class ListAssetsQuery extends Query<Page<AssetSnapshot>> {
     super()
   }
 }
-export class GetAssetQuery extends Query<{ asset: AssetSnapshot; versions: AssetVersionSnapshot[] }> {
+export class GetAssetQuery extends Query<{ asset: AssetView; versions: AssetVersionSnapshot[] }> {
   constructor(
     readonly scope: ContentScope,
     readonly id: string
+  ) {
+    super()
+  }
+}
+export class GetVersionDownloadQuery extends Query<VersionDownload> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string,
+    readonly versionId: string,
+    readonly disposition: 'attachment' | 'inline'
   ) {
     super()
   }
@@ -93,6 +104,13 @@ export class GetAssetHandler implements IQueryHandler<GetAssetQuery> {
     return this.useCases.get(query.scope, query.id)
   }
 }
+@QueryHandler(GetVersionDownloadQuery)
+export class GetVersionDownloadHandler implements IQueryHandler<GetVersionDownloadQuery> {
+  constructor(@Inject(AssetUseCases) private readonly useCases: AssetUseCases) {}
+  execute(query: GetVersionDownloadQuery) {
+    return this.useCases.download(query.scope, query.id, query.versionId, query.disposition)
+  }
+}
 @QueryHandler(ListJobsQuery)
 export class ListJobsHandler implements IQueryHandler<ListJobsQuery> {
   constructor(@Inject(JobUseCases) private readonly useCases: JobUseCases) {}
@@ -133,6 +151,7 @@ export const CONTENT_QUERY_HANDLERS = [
   GetUploadStatusHandler,
   ListAssetsHandler,
   GetAssetHandler,
+  GetVersionDownloadHandler,
   ListJobsHandler,
   GetJobHandler,
   ListProjectsHandler,

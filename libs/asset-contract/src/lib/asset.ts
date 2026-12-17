@@ -49,6 +49,10 @@ export const assetSchema = z.object({
   width: z.number().int().positive().nullable(),
   height: z.number().int().positive().nullable(),
   tagIds: z.array(idSchema),
+  /** The earlier asset in the organization that holds the same file, when the ingest job found one. */
+  duplicateOfId: idSchema.nullable(),
+  /** Signed, short-lived URL of the WebP thumbnail (waveform for audio); null until it is drawn. */
+  thumbnailUrl: z.string().url().nullable(),
   /** Set while the asset is in the trash; null otherwise. */
   deletedAt: isoDateSchema.nullable(),
   createdBy: actorIdSchema,
@@ -61,6 +65,18 @@ export const assetDetailSchema = assetSchema.extend({
   versions: z.array(assetVersionSchema)
 })
 export type AssetDetail = z.infer<typeof assetDetailSchema>
+
+export const DOWNLOAD_DISPOSITIONS = ['attachment', 'inline'] as const
+
+/** `inline` asks the browser to show the file (previews); `attachment` to save it. */
+export const versionDownloadReqSchema = z.strictObject({
+  disposition: z.enum(DOWNLOAD_DISPOSITIONS).default('attachment')
+})
+export type VersionDownloadReq = z.infer<typeof versionDownloadReqSchema>
+
+/** A signed URL that reads one version's file straight from storage until `expiresAt`. */
+export const versionDownloadResSchema = z.object({ url: z.string().url(), expiresAt: isoDateSchema })
+export type VersionDownloadRes = z.infer<typeof versionDownloadResSchema>
 
 /** Days an asset stays in the trash before it is purged for good. */
 export const TRASH_RETENTION_DAYS = 30

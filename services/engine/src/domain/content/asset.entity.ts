@@ -21,6 +21,10 @@ export interface AssetSnapshot {
   width: number | null
   height: number | null
   tagIds: string[]
+  /** The earlier asset that holds the same file, set by the ingest job. */
+  duplicateOfId: string | null
+  /** Storage key of the thumbnail rendition, once the ingest job drew one. */
+  thumbnailKey: string | null
   /** Set while the asset is in the trash. */
   deletedAt: Date | null
   createdAt: Date
@@ -98,6 +102,8 @@ export class Asset {
       width: null,
       height: null,
       tagIds: [...new Set(input.tagIds)],
+      duplicateOfId: null,
+      thumbnailKey: null,
       deletedAt: null,
       createdAt: input.now,
       updatedAt: input.now

@@ -48,6 +48,8 @@ const asset: AssetSnapshot = {
   width: 3840,
   height: 2160,
   tagIds: [id(7)],
+  duplicateOfId: null,
+  thumbnailKey: null,
   deletedAt: null,
   createdAt: now,
   updatedAt: now
@@ -71,6 +73,25 @@ describe('content presenters', () => {
     expect(assetDetailSchema.parse(detail)).toEqual(detail)
     expect(detail.createdBy).toBe('user-1')
     expect(JSON.stringify(detail)).not.toMatch(/storageKey|organizationId|org\/org-1/)
+  })
+
+  it('@m1.1 C-2.5 shows the duplicate and a signed thumbnail URL, never the thumbnail key', () => {
+    const shown = presentAssetDetail(
+      {
+        ...asset,
+        duplicateOfId: id(9),
+        thumbnailKey: `org/org-1/asset/${id(1)}/${id(3)}/thumbnail.webp`,
+        thumbnailUrl: 'https://storage.test/thumbnail.webp?X-Amz-Signature=abc'
+      },
+      []
+    )
+    expect(assetDetailSchema.parse(shown)).toEqual(shown)
+    expect(shown).toMatchObject({
+      duplicateOfId: id(9),
+      thumbnailUrl: 'https://storage.test/thumbnail.webp?X-Amz-Signature=abc'
+    })
+    expect(JSON.stringify(shown)).not.toMatch(/thumbnailKey|org\/org-1/)
+    expect(presentAssetDetail(asset, []).thumbnailUrl).toBeNull()
   })
 
   it('presents jobs, projects, tags and upload status in their contract shapes', () => {

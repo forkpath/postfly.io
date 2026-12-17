@@ -7,6 +7,7 @@ import {
   contentKeys,
   contentMutations,
   contentQueries,
+  contentRequests,
   uploadAsset,
   UploadPartError
 } from '../content'
@@ -32,6 +33,8 @@ const asset = {
   width: null,
   height: null,
   tagIds: [],
+  duplicateOfId: null,
+  thumbnailUrl: null,
   deletedAt: null,
   createdBy: 'user-1',
   createdAt: now,
@@ -157,6 +160,20 @@ describe('@m1.1 library API', () => {
       [`/organizations/org-1/assets/${assetId}/permanent`]
     ])
     expect(post).toHaveBeenCalledWith(`/organizations/org-1/assets/${assetId}/restore`)
+  })
+
+  it('asks for a signed download URL per version and validates it', async () => {
+    const versionId = '00000000-0000-4000-8000-0000000000aa'
+    const download = { url: 'https://s3.test/file?X-Amz-Signature=abc', expiresAt: now }
+    const { api, get } = apiClient({ status: download })
+    expect(
+      await contentRequests.getVersionDownload(api, { organizationId, id: assetId, versionId, disposition: 'inline' })
+    ).toEqual(download)
+    expect(get).toHaveBeenCalledWith(`/organizations/org-1/assets/${assetId}/versions/${versionId}/download`, {
+      params: { disposition: 'inline' }
+    })
+    get.mockResolvedValueOnce({ url: 'not a url', expiresAt: now })
+    await expect(contentRequests.getVersionDownload(api, { organizationId, id: assetId, versionId })).rejects.toThrow()
   })
 
   it('P-4.3 validates a batch before it reaches the network', async () => {

@@ -1,8 +1,8 @@
 import type { SavedViewFilter } from '@libs/asset-contract'
-import type { AssetBatchAction } from '~/application/use-cases/content/asset.use-cases'
+import type { AssetBatchAction, AssetView } from '~/application/use-cases/content/asset.use-cases'
 import type { ContentScope } from '~/application/use-cases/content/content-access'
 import type { BeginUploadInput, CompletedUpload, UploadView } from '~/application/use-cases/content/upload.use-cases'
-import type { AssetChanges, AssetSnapshot } from '~/domain/content/asset.entity'
+import type { AssetChanges } from '~/domain/content/asset.entity'
 import type { ProjectChanges, ProjectSnapshot, TagChanges, TagSnapshot } from '~/domain/content/project.entity'
 import type { SavedViewChanges, SavedViewSnapshot } from '~/domain/content/saved-view.entity'
 
@@ -41,7 +41,7 @@ export class CompleteUploadCommand extends Command<CompletedUpload> {
     super()
   }
 }
-export class UpdateAssetCommand extends Command<AssetSnapshot> {
+export class UpdateAssetCommand extends Command<AssetView> {
   constructor(
     readonly scope: ContentScope,
     readonly id: string,
@@ -58,7 +58,7 @@ export class DeleteAssetCommand extends Command<{ id: string }> {
     super()
   }
 }
-export class RestoreAssetCommand extends Command<AssetSnapshot> {
+export class RestoreAssetCommand extends Command<AssetView> {
   constructor(
     readonly scope: ContentScope,
     readonly id: string

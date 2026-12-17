@@ -1,7 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 
-import { CreateBucketCommand, GetObjectCommand, HeadObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import {
+  CreateBucketCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client
+} from '@aws-sdk/client-s3'
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -475,7 +481,8 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
         title: 'City video',
         type: 'video' as const,
         mime: 'video/mp4',
-        at: day(12),
+        // An hour after the memo: equal timestamps would fall back to the random id for order.
+        at: new Date(day(12).getTime() + 60 * 60 * 1000),
         projectId: null,
         tags: [draft.id]
       },
@@ -663,5 +670,114 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
     })
     expect((await request(route('/views/' + view.id), 'DELETE')).status).toBe(200)
     expect((await request(route('/views/' + view.id), 'DELETE')).status).toBe(404)
+  })
+
+  it('@m1.1 C-2.5 P-4.4 shows duplicates and serves thumbnails and downloads through signed URLs, per organization', async () => {
+    const versionDownloadResSchema = z.object({ url: z.string().url(), expiresAt: z.string() })
+    const firstId = randomUUID()
+    const copyId = randomUUID()
+    const originalId = randomUUID()
+    const thumbnailId = randomUUID()
+    const originalKey = `org/${orgId}/asset/${copyId}/${originalId}/海岸 clip.png`
+    const thumbnailKey = `org/${orgId}/asset/${copyId}/${thumbnailId}/thumbnail.webp`
+    const png = randomBytes(256)
+    const webp = randomBytes(64)
+    await storage.send(new PutObjectCommand({ Bucket: bucket, Key: originalKey, Body: png, ContentType: 'image/png' }))
+    await storage.send(
+      new PutObjectCommand({ Bucket: bucket, Key: thumbnailKey, Body: webp, ContentType: 'image/webp' })
+    )
+    const base = {
+      organizationId: orgId,
+      userId: owner.id,
+      type: 'image' as const,
+      source: 'upload' as const,
+      status: 'ready' as const,
+      mime: 'image/png',
+      sizeBytes: BigInt(png.length),
+      contentHash: 'a'.repeat(64)
+    }
+    // What the ingest job leaves behind: the second upload of the same file points at the first.
+    await prisma.asset.create({ data: { ...base, id: firstId, title: 'Coast first' } })
+    await prisma.asset.create({ data: { ...base, id: copyId, title: 'Coast again', duplicateOfId: firstId } })
+    const version = { assetId: copyId, organizationId: orgId, userId: owner.id }
+    await prisma.assetVersion.createMany({
+      data: [
+        {
+          ...version,
+          id: originalId,
+          kind: 'original',
+          storageKey: originalKey,
+          mime: 'image/png',
+          sizeBytes: BigInt(png.length)
+        },
+        {
+          ...version,
+          id: thumbnailId,
+          kind: 'rendition',
+          storageKey: thumbnailKey,
+          mime: 'image/webp',
+          sizeBytes: BigInt(webp.length),
+          params: { role: 'thumbnail' }
+        }
+      ]
+    })
+
+    const listed = await data(await request(route('/assets?q=Coast%20')), listAssetsResSchema)
+    const first = listed.items.find(item => item.id === firstId)
+    const copy = listed.items.find(item => item.id === copyId)
+    expect(first).toMatchObject({ duplicateOfId: null, thumbnailUrl: null })
+    expect(copy?.duplicateOfId).toBe(firstId)
+    expect(JSON.stringify(listed)).not.toMatch(/storageKey|thumbnailKey/)
+
+    // The thumbnail URL works as a bare GET (an <img> tag) and stays the same within the hour.
+    const thumbnail = await fetch(copy?.thumbnailUrl as string)
+    expect(thumbnail.status).toBe(200)
+    expect(thumbnail.headers.get('content-type')).toBe('image/webp')
+    expect(Buffer.from(await thumbnail.arrayBuffer()).equals(webp)).toBe(true)
+    const detail = await data(await request(route('/assets/' + copyId)), assetDetailSchema)
+    expect(detail.thumbnailUrl).toBe(copy?.thumbnailUrl)
+    expect(detail.versions.map(item => item.id).sort()).toEqual([originalId, thumbnailId].sort())
+
+    // Downloads: a signed URL per version that names the file, UTF-8 title included.
+    const downloadRoute = route(`/assets/${copyId}/versions/${originalId}/download`)
+    const download = await data(await request(downloadRoute), versionDownloadResSchema)
+    const ttl = new Date(download.expiresAt).getTime() - Date.now()
+    expect(ttl).toBeGreaterThan(14 * 60 * 1000)
+    expect(ttl).toBeLessThanOrEqual(15 * 60 * 1000)
+    const file = await fetch(download.url)
+    expect(file.status).toBe(200)
+    expect(file.headers.get('content-disposition')).toBe(
+      `attachment; filename="__ clip.png"; filename*=UTF-8''${encodeURIComponent('海岸 clip.png')}`
+    )
+    expect(Buffer.from(await file.arrayBuffer()).equals(png)).toBe(true)
+    const inline = await data(await request(downloadRoute + '?disposition=inline'), versionDownloadResSchema)
+    expect((await fetch(inline.url)).headers.get('content-disposition')).toMatch(/^inline; /)
+    // A tampered URL is refused by storage.
+    expect((await fetch(download.url.replace(/X-Amz-Signature=[0-9a-f]{8}/, 'X-Amz-Signature=00000000'))).status).toBe(
+      403
+    )
+
+    // Wrong input, another asset's version, no session, another organization.
+    expect((await request(downloadRoute + '?disposition=other')).status).toBe(400)
+    expect((await request(route(`/assets/${firstId}/versions/${originalId}/download`))).status).toBe(404)
+    expect((await request(route(`/assets/${copyId}/versions/${randomUUID()}/download`))).status).toBe(404)
+    expect((await request(downloadRoute, 'GET', undefined, '')).status).toBe(401)
+    expect((await request(downloadRoute, 'GET', undefined, stranger.cookie)).status).toBe(403)
+    expect(
+      (
+        await request(
+          route(`/assets/${copyId}/versions/${originalId}/download`, otherOrgId),
+          'GET',
+          undefined,
+          stranger.cookie
+        )
+      ).status
+    ).toBe(404)
+    expect((await request(downloadRoute, 'GET', undefined, member.cookie)).status).toBe(200)
+
+    // Removing the first copy for good clears the duplicate mark instead of blocking the purge.
+    expect((await request(route('/assets/' + firstId), 'DELETE')).status).toBe(200)
+    expect((await request(route('/assets/' + firstId + '/permanent'), 'DELETE')).status).toBe(200)
+    expect((await data(await request(route('/assets/' + copyId)), assetDetailSchema)).duplicateOfId).toBeNull()
   })
 })

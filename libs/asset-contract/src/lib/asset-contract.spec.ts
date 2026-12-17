@@ -60,6 +60,8 @@ describe('@m0 asset schemas', () => {
     width: null,
     height: null,
     tagIds: [],
+    duplicateOfId: null,
+    thumbnailUrl: null,
     deletedAt: null,
     createdBy: 'user_1',
     createdAt: now,

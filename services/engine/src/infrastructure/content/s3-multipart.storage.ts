@@ -1,4 +1,4 @@
-import type { MultipartStorage, StoredPart } from '~/domain/content/content.ports'
+import type { MultipartStorage, SignReadOptions, StoredPart } from '~/domain/content/content.ports'
 
 import { Inject, Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
@@ -8,6 +8,7 @@ import {
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
   DeleteObjectsCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   ListPartsCommand,
   S3Client,
@@ -29,6 +30,16 @@ function isMissing(error: unknown): boolean {
 /** S3 returns ETags wrapped in quotes; clients may or may not keep them. */
 export function normalizeEtag(etag: string): string {
   return etag.replace(/^(W\/)?"|"$/g, '')
+}
+
+/** RFC 6266: an ASCII fallback plus the UTF-8 name, so non-Latin titles survive the download. */
+export function contentDisposition(disposition: 'attachment' | 'inline', filename: string): string {
+  const fallback = filename.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_')
+  const encoded = encodeURIComponent(filename).replace(
+    /['()*]/g,
+    char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+  )
+  return `${disposition}; filename="${fallback}"; filename*=UTF-8''${encoded}`
 }
 
 /** AWS S3 in deployed environments, MinIO locally; both speak the same multipart API. */
@@ -144,5 +155,21 @@ export class S3MultipartStorage implements MultipartStorage {
         })
       )
     }
+  }
+
+  signRead(key: string, options: SignReadOptions): Promise<string> {
+    return getSignedUrl(
+      this.signer,
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        ...(options.download
+          ? {
+              ResponseContentDisposition: contentDisposition(options.download.disposition, options.download.filename)
+            }
+          : {})
+      }),
+      { expiresIn: options.expiresInSeconds, signingDate: options.signedAt }
+    )
   }
 }
