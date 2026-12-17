@@ -25,6 +25,7 @@ import type {
   UpdateSavedViewReq,
   UpdateTagReq,
   UploadSession,
+  Usage,
   VersionDownloadReq
 } from '@libs/asset-contract'
 
@@ -57,6 +58,7 @@ import {
   uploadPartRange,
   uploadSessionSchema,
   uploadStatusResSchema,
+  usageSchema,
   versionDownloadResSchema
 } from '@libs/asset-contract'
 
@@ -119,7 +121,8 @@ export const contentKeys = {
   jobs: (organizationId: string) => [...contentKeys.organization(organizationId), 'jobs'] as const,
   jobList: (organizationId: string, filter: JobListFilter = {}) =>
     [...contentKeys.jobs(organizationId), 'list', filter] as const,
-  job: (organizationId: string, id: string) => [...contentKeys.jobs(organizationId), 'detail', id] as const
+  job: (organizationId: string, id: string) => [...contentKeys.jobs(organizationId), 'detail', id] as const,
+  usage: (organizationId: string) => [...contentKeys.organization(organizationId), 'usage'] as const
 } as const
 
 export type ContentKeys = typeof contentKeys
@@ -156,7 +159,9 @@ export const contentRequests = {
   listJobs: async (api: ApiClient, { organizationId, ...filter }: OrganizationScope & JobListFilter) =>
     listJobsResSchema.parse(await api.get<unknown>(`${base(organizationId)}/jobs`, { params: filter })),
   getJob: async (api: ApiClient, { organizationId, id }: OrganizationScope & { id: string }) =>
-    jobSchema.parse(await api.get<unknown>(`${base(organizationId)}/jobs/${id}`))
+    jobSchema.parse(await api.get<unknown>(`${base(organizationId)}/jobs/${id}`)),
+  getUsage: async (api: ApiClient, { organizationId }: OrganizationScope) =>
+    usageSchema.parse(await api.get<unknown>(`${base(organizationId)}/usage`))
 }
 
 export const contentQueries = {
@@ -195,6 +200,11 @@ export const contentQueries = {
   job: createQueryOptionsWithParams<Job, Error, Job, OrganizationScope & { id: string }>((api, params) => ({
     queryKey: contentKeys.job(params.organizationId, params.id),
     queryFn: () => contentRequests.getJob(api, params)
+  })),
+  /** 资产数量和占用的存储空间。 */
+  usage: createQueryOptionsWithParams<Usage, Error, Usage, OrganizationScope>((api, params) => ({
+    queryKey: contentKeys.usage(params.organizationId),
+    queryFn: () => contentRequests.getUsage(api, params)
   }))
 }
 
