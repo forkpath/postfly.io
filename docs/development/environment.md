@@ -38,6 +38,7 @@ pnpm exec dotenv -e .env.local-test -- pnpm nx run engine:serve
 - Stripe：测试 Dashboard API key、Price ID；Webhook secret 属于具体 endpoint，不是 API key。
 - RevenueCat：移动公开 SDK key 与服务端 REST key、Webhook Authorization secret 各不相同。
 - PostHog/GA/Sentry：项目后台提供 key、host、measurement ID、DSN；GA secret 仅 Node，DSN 不是上传/管理 token。
+- 观测的环境划分：PostHog 每个环境一个项目（production 用 `postfly`，staging 用 `yambalucy`），同一环境的各端共用并靠 `platform` 属性区分；Sentry 按应用分项目（`postfly-web`、`-desktop`、`-mobile`、`-extension`、`-engine`、`-pulse`、`-worker`），环境靠事件上的 `staging` / `production` 标记区分，本地是 `development`。服务器 `.env` 里 `SENTRY_DSN` 给 engine，`SENTRY_DSN_PULSE`、`SENTRY_DSN_WORKER` 由 compose 映射成对应容器的 `SENTRY_DSN`，留空则该服务不上报。Web 的 `VITE_SENTRY_DSN`、`VITE_POSTHOG_KEY`、`VITE_POSTHOG_HOST` 来自 GitHub 的 `staging` / `production` Environment 变量，部署流程在构建镜像时注入，并把 `VITE_SENTRY_ENVIRONMENT` 设为部署的环境名。移动端 `eas.json` 的 preview 构建标记 `staging`，production 构建标记 `production`。
 - 邮件/短信/存储/搜索：厂商后台或最小权限账号提供；域名/签名/模板/bucket/index 事先配置。
 - 对象存储：本地由 Compose 里的 MinIO 提供，`STORAGE_END_POINT` 指向它；部署环境用 AWS S3，填 bucket、region 和访问密钥，`STORAGE_END_POINT` 留空。客户端把分片直接 PUT 到预签名地址，所以 bucket 的 CORS 要允许 Web 源的 `PUT` 并暴露 `ETag`；预签名地址的主机与 `STORAGE_END_POINT` 不同时填 `STORAGE_PUBLIC_END_POINT`。
 - 搜索：本地 Compose 提供单节点 Elasticsearch（`ELASTICSEARCH_HOST`、`ELASTICSEARCH_PORT`，无鉴权）；部署环境填托管集群地址与 `ELASTICSEARCH_API_KEY`。MinIO 与 Elasticsearch 只出现在开发 Compose，不进入部署用的 Compose。
