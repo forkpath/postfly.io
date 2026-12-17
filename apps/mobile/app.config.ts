@@ -3,6 +3,10 @@ import type { ConfigContext, ExpoConfig } from 'expo/config'
 // A separate installed app keeps device tests away from real accounts and OTA.
 const isE2E = process.env.POSTFLY_MOBILE_E2E === 'true'
 
+// Expo project @forkpath/postfly. The id is public; the env vars only exist so a
+// fork can point at its own project.
+const EAS_PROJECT_ID = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || '9bffb288-9b9d-4e4f-ac56-ce7698974bad'
+
 // 品牌色：晨光 background #EEEDE8，夜空 background #0A0B0A（docs/brand/README.md）
 const SPLASH = {
   imageWidth: 150,
@@ -18,6 +22,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: isE2E ? 'Postfly E2E' : 'Postfly',
   slug: 'postfly',
+  owner: 'forkpath',
   scheme: isE2E ? 'postfly-e2e' : 'postfly',
   version: '0.1.0',
   orientation: 'portrait',
@@ -27,7 +32,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   platforms: ['ios', 'android'],
   updates: {
     enabled: !isE2E,
-    url: process.env.EXPO_PUBLIC_EAS_UPDATES_URL ?? 'https://u.expo.dev/placeholder'
+    url: process.env.EXPO_PUBLIC_EAS_UPDATES_URL || `https://u.expo.dev/${EAS_PROJECT_ID}`
   },
   ios: {
     bundleIdentifier: isE2E ? 'io.postfly.mobile.e2e' : 'io.postfly.mobile',
@@ -47,7 +52,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     eas: {
-      projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID ?? ''
+      projectId: EAS_PROJECT_ID
     }
   },
   experiments: {
