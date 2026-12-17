@@ -1,8 +1,13 @@
 import { createClient } from '@libs/auth-client-web'
 import { ExecutionSide, Platform } from '@libs/common'
 
+import { resolveAuthTransport } from './transport'
+
 // 在开发和预览环境中，如果需要直接连接到后端服务，可以设置 VITE_API_ENDPOINT
-const baseURL = import.meta.env?.VITE_API_ENDPOINT as string | undefined
+const transport = resolveAuthTransport(
+  typeof window === 'undefined' ? undefined : window.location.origin,
+  import.meta.env?.VITE_API_ENDPOINT as string | undefined
+)
 
 /**
  * Auth 客户端
@@ -16,8 +21,9 @@ const baseURL = import.meta.env?.VITE_API_ENDPOINT as string | undefined
  * if (session?.user) { ... }
  */
 export const authClient = createClient({
-  baseURL,
+  baseURL: transport.baseURL,
   fetchOptions: {
+    ...(transport.customFetchImpl ? { customFetchImpl: transport.customFetchImpl } : {}),
     credentials: 'include', // 跨域请求时携带 cookie
     headers: {
       'x-client-platform': `${Platform.WEB}-${ExecutionSide.CLIENT}`
