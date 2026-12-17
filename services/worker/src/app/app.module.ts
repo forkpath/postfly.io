@@ -15,6 +15,7 @@ import { JobStore } from '~/jobs/job.store'
 import { MediaMetadataJob } from '~/jobs/media-metadata.job'
 import { FfprobeMediaProbe, MEDIA_PROBE } from '~/jobs/media-probe'
 import { ObjectStorageReader } from '~/jobs/object-storage.reader'
+import { TrashPurger } from '~/jobs/trash-purger'
 
 import { InboxService } from './inbox.service'
 import { PlatformEventConsumer } from './platform-event.consumer'
@@ -74,7 +75,8 @@ const workerConfig = () => ({
     { provide: MEDIA_PROBE, useClass: FfprobeMediaProbe },
     MediaMetadataJob,
     JobQueueSubscriber,
-    JobScheduler
+    JobScheduler,
+    TrashPurger
   ]
 })
 export class AppModule {}
