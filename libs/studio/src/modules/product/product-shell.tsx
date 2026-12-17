@@ -1,7 +1,7 @@
 import type { ChangeEvent, DragEvent, ReactNode } from 'react'
 import type { User } from '@libs/auth-contract'
 
-import { createContext, useCallback, useContext, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 
@@ -28,7 +28,9 @@ import { GoLink } from '../../common/components/go-link'
 import { pathsConfig } from '../../config/paths'
 import { authClient } from '../../lib/auth/client'
 import { useTheme } from '../../lib/privider/theme'
+import { CommandPalette } from './command/command-palette'
 import { useFeatureFlags } from './flags'
+import { LibraryIntentProvider } from './library/library-intent'
 import { activeProductSection, PRODUCT_NAV } from './nav'
 import { UploadsProvider, useUploads } from './uploads'
 
@@ -81,16 +83,38 @@ export function ProductShell({ user, accountLinks = true, children }: ProductShe
     retry: 1
   })
 
+  // ⌘K / Ctrl+K 在任何页面打开命令面板；工作区就绪前没有可搜的内容，按键不生效。
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const ready = Boolean(workspace.data)
+  useEffect(() => {
+    if (!ready) return
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setPaletteOpen(current => !current)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [ready])
+
   return (
     <div className="flex h-dvh w-full gap-3 p-3 max-md:flex-col max-md:gap-2 max-md:p-2">
-      <ProductSidebar user={user} accountLinks={accountLinks} />
+      <ProductSidebar
+        user={user}
+        accountLinks={accountLinks}
+        onSearch={ready ? () => setPaletteOpen(true) : undefined}
+      />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 max-md:gap-2">
         {workspace.data ? (
           <WorkspaceContext.Provider value={workspace.data.organizationId}>
-            <UploadsProvider organizationId={workspace.data.organizationId}>
-              <DropZone>{children}</DropZone>
-              <UploadTray />
-            </UploadsProvider>
+            <LibraryIntentProvider>
+              <UploadsProvider organizationId={workspace.data.organizationId}>
+                <DropZone>{children}</DropZone>
+                <UploadTray />
+              </UploadsProvider>
+              <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+            </LibraryIntentProvider>
           </WorkspaceContext.Provider>
         ) : (
           <div className="glass flex flex-1 flex-col items-center justify-center gap-4 rounded-[20px]" role="status">
@@ -120,24 +144,41 @@ function useActiveSection() {
   return activeProductSection(pathname)
 }
 
-function ProductSidebar({ user, accountLinks }: { user: User; accountLinks: boolean }) {
+/** 快捷键提示随系统变化；首屏先按 Ctrl 渲染，避免服务端与浏览器输出不一致。 */
+function usePaletteShortcut(): string {
+  const [mac, setMac] = useState(false)
+  useEffect(() => setMac(/mac|iphone|ipad/i.test(window.navigator.userAgent)), [])
+  return mac ? '⌘K' : 'Ctrl K'
+}
+
+function ProductSidebar({
+  user,
+  accountLinks,
+  onSearch
+}: {
+  user: User
+  accountLinks: boolean
+  onSearch?: () => void
+}) {
   const { t } = useTranslation(['product'])
   const active = useActiveSection()
+  const shortcut = usePaletteShortcut()
   return (
     <aside className="glass flex w-62 shrink-0 flex-col gap-4 rounded-[28px] p-3 max-md:hidden">
       <GoLink href={pathsConfig.app.home} className="flex items-center gap-2 px-2 pt-2" aria-label="Postfly">
         <Icons.Logo className="text-primary h-7" />
         <Icons.LogoText className="text-foreground h-4" />
       </GoLink>
-      {/* ⌘K 命令面板在 M1.1 接入；先保留入口位置，避免之后布局跳动。 */}
       <button
         type="button"
-        disabled
-        className="glass-thin text-muted-foreground flex h-10 items-center gap-2 rounded-[14px] px-3 text-sm"
+        disabled={!onSearch}
+        onClick={onSearch}
+        aria-keyshortcuts="Meta+K Control+K"
+        className="glass-thin text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-10 items-center gap-2 rounded-[14px] px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-2"
       >
         <Icons.Search className="size-4" />
-        <span className="flex-1 text-left">{t('product:topbar.search')}</span>
-        <kbd className="bg-muted rounded-md px-1.5 py-0.5 font-sans text-xs">⌘K</kbd>
+        <span className="flex-1 truncate text-left">{t('product:topbar.search')}</span>
+        <kbd className="bg-muted rounded-md px-1.5 py-0.5 font-sans text-xs">{shortcut}</kbd>
       </button>
       <nav aria-label={t('product:nav.label')} className="flex flex-col gap-1">
         {PRODUCT_NAV.map(item => (

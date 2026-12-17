@@ -21,6 +21,18 @@
     "admin": "管理后台",
     "signOut": "退出登录"
   },
+  "command": {
+    "title": "搜索",
+    "description": "搜索资产、项目和标签，或跳转到某个页面。",
+    "placeholder": "搜索资产、项目、标签…",
+    "empty": "没有找到匹配的内容。",
+    "searching": "搜索中…",
+    "assets": "资产",
+    "projects": "项目",
+    "tags": "标签",
+    "goTo": "前往",
+    "searchLibrary": "在资产库中搜索“{{query}}”"
+  },
   "workspace": {
     "defaultName": "{{name}}的工作区",
     "fallbackName": "我的工作区",

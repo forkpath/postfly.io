@@ -21,6 +21,18 @@
     "admin": "Admin",
     "signOut": "Sign out"
   },
+  "command": {
+    "title": "Search",
+    "description": "Search assets, projects and tags, or jump to a page.",
+    "placeholder": "Search assets, projects, tags…",
+    "empty": "Nothing found.",
+    "searching": "Searching…",
+    "assets": "Assets",
+    "projects": "Projects",
+    "tags": "Tags",
+    "goTo": "Go to",
+    "searchLibrary": "Search the Library for “{{query}}”"
+  },
   "workspace": {
     "defaultName": "{{name}}'s workspace",
     "fallbackName": "My workspace",

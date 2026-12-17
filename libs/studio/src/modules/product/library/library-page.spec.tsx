@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { LibraryIntentProvider, useLibraryIntent } from './library-intent'
 import { LibraryPage } from './library-page'
 
 const ORG = 'org-1'
@@ -226,5 +227,42 @@ describe('@m1.1 LibraryPage', () => {
     cleanup()
     renderPage()
     await screen.findByTestId('library-list')
+  })
+  it('P-4.2 follows a request from outside: a filter replaces the current one, an asset opens its detail', async () => {
+    function Sender() {
+      const { send } = useLibraryIntent()
+      return (
+        <>
+          <button onClick={() => send({ kind: 'filter', filter: { q: 'coast', tagIds: [id(60)] } })}>
+            send filter
+          </button>
+          <button onClick={() => send({ kind: 'asset', assetId: id(3) })}>send asset</button>
+        </>
+      )
+    }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <LibraryIntentProvider>
+          <Sender />
+          <LibraryPage />
+        </LibraryIntentProvider>
+      </QueryClientProvider>
+    )
+    await screen.findByRole('heading', { name: 'Asset 1' })
+    fireEvent.click(screen.getByRole('button', { name: 'product:library.filter.video' }))
+    await waitFor(() => expect(lastList()).toMatchObject({ types: 'video' }))
+
+    fireEvent.click(screen.getByText('send filter'))
+    await waitFor(() => expect(lastList()).toEqual({ q: 'coast', tagIds: id(60), limit: 60, cursor: undefined }))
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('coast')
+
+    server.get.mockClear()
+    fireEvent.click(screen.getByText('send asset'))
+    await waitFor(() =>
+      expect(server.get.mock.calls.some(([url]) => url === `/organizations/${ORG}/assets/${id(3)}`)).toBe(true)
+    )
+    // The request is consumed: nothing is applied a second time.
+    expect(lastList()).toEqual({})
   })
 })
