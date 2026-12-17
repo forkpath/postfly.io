@@ -13,6 +13,7 @@ import {
   docSchema,
   listAssetsResSchema
 } from '@libs/asset-contract'
+import { DocContentDao, DocSnapshotDao } from '@libs/mongo-dao'
 import { prisma } from '@libs/pg-dao'
 import { collabTokenSecretFromEnvironment, createCollabTokenCodec } from '@libs/server-collab'
 import { createIdentity, createOrganization, responseCookie } from '@libs/testing-server'
@@ -195,7 +196,21 @@ describe('@m1.2 Documents over production HTTP and PostgreSQL', () => {
     expect(untouched).toMatchObject({ workspaceRole: 'editor' })
     expect(untouched.members).toHaveLength(1)
 
-    // 彻底删除资产时，文档和成员记录一并删除。
+    // 彻底删除资产时，文档和成员记录一并删除，正文与保存过的版本也不留。
+    const contents = app.get(DocContentDao)
+    const snapshots = app.get(DocSnapshotDao)
+    await contents.store({ docId: doc.id, organizationId: orgId, state: new Uint8Array([1, 2, 3]), now: new Date() })
+    await snapshots.create({
+      id: randomUUID(),
+      docId: doc.id,
+      organizationId: orgId,
+      state: new Uint8Array([1, 2, 3]),
+      kind: 'manual',
+      authorId: owner.id,
+      label: null,
+      wordCount: 0,
+      createdAt: new Date()
+    })
     await data(
       await request(route('/assets/batch'), 'POST', { ids: [doc.id], action: { type: 'trash' } }),
       assetBatchResSchema
@@ -207,6 +222,8 @@ describe('@m1.2 Documents over production HTTP and PostgreSQL', () => {
     expect((await request(route(`/docs/${doc.id}`))).status).toBe(404)
     expect(await prisma.doc.count({ where: { assetId: doc.id } })).toBe(0)
     expect(await prisma.docMember.count({ where: { docId: doc.id } })).toBe(0)
+    expect(await contents.load(doc.id)).toBeNull()
+    expect(await snapshots.list(doc.id, 10)).toEqual([])
   })
 
   it('rejects malformed input', async () => {

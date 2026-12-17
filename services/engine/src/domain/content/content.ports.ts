@@ -108,6 +108,12 @@ export interface AssetSearch {
   matchingIds(organizationId: string, q: string): Promise<string[] | null>
 }
 
+/** Document text and saved versions, which live outside the relational database. */
+export interface DocTextStore {
+  /** Removes the text and versions of purged assets; ids that are not documents are ignored. */
+  removeAll(assetIds: string[]): Promise<void>
+}
+
 export interface SavedViewRepository {
   /** Appends the view after the ones the user holds; 'limit' when they already hold the most allowed. */
   create(view: SavedViewSnapshot, limit: number): Promise<SavedViewSnapshot | 'duplicate' | 'limit'>
@@ -166,6 +172,7 @@ export const JOB_REPOSITORY = Symbol('JobRepository')
 export const PROJECT_REPOSITORY = Symbol('ProjectRepository')
 export const TAG_REPOSITORY = Symbol('TagRepository')
 export const ASSET_SEARCH = Symbol('AssetSearch')
+export const DOC_TEXT_STORE = Symbol('DocTextStore')
 export const SAVED_VIEW_REPOSITORY = Symbol('SavedViewRepository')
 export const UPLOAD_SESSION_STORE = Symbol('UploadSessionStore')
 export const MULTIPART_STORAGE = Symbol('MultipartStorage')

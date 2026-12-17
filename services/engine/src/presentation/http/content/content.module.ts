@@ -17,6 +17,7 @@ import type {
 import { Logger, Module } from '@nestjs/common'
 import { CqrsModule } from '@nestjs/cqrs'
 
+import { MongoDaoModule } from '@libs/mongo-dao'
 import { collabTokenSecretFromEnvironment } from '@libs/server-collab'
 import { assetSearchIndexFromEnvironment } from '@libs/server-elasticsearch'
 
@@ -34,6 +35,8 @@ import {
   COLLAB_TOKEN_ISSUER,
   CONTENT_EVENT_PUBLISHER,
   DOC_REPOSITORY,
+  DOC_TEXT_STORE,
+  DocTextStore,
   JOB_REPOSITORY,
   MULTIPART_STORAGE,
   PROJECT_REPOSITORY,
@@ -44,6 +47,7 @@ import {
 import { createCollabTokenIssuer } from '~/infrastructure/content/collab-token.issuer'
 import { ContentAccessPolicy } from '~/infrastructure/content/content-access.policy'
 import { ElasticsearchAssetSearch } from '~/infrastructure/content/elasticsearch-asset-search'
+import { MongoDocTextStore } from '~/infrastructure/content/mongo-doc-text.store'
 import { PrismaAssetRepository, PrismaJobRepository } from '~/infrastructure/content/prisma-asset.repository'
 import { PrismaDocRepository } from '~/infrastructure/content/prisma-doc.repository'
 import { PrismaProjectRepository, PrismaTagRepository } from '~/infrastructure/content/prisma-project.repository'
@@ -61,7 +65,7 @@ import { UploadController } from './upload.controller'
 const now = () => new Date()
 
 @Module({
-  imports: [CqrsModule],
+  imports: [CqrsModule, MongoDaoModule.forFeature()],
   controllers: [
     UploadController,
     AssetController,
@@ -87,6 +91,7 @@ const now = () => new Date()
     { provide: MULTIPART_STORAGE, useClass: S3MultipartStorage },
     { provide: CONTENT_EVENT_PUBLISHER, useClass: RabbitmqContentEventPublisher },
     { provide: CONTENT_ACCESS, useClass: ContentAccessPolicy },
+    { provide: DOC_TEXT_STORE, useClass: MongoDocTextStore },
     {
       provide: ASSET_SEARCH,
       useFactory: () => new ElasticsearchAssetSearch(assetSearchIndexFromEnvironment(process.env))
@@ -104,9 +109,14 @@ const now = () => new Date()
     },
     {
       provide: AssetUseCases,
-      useFactory: (assets: AssetRepository, storage: MultipartStorage, access: ContentAccess, search: AssetSearch) =>
-        new AssetUseCases(assets, storage, access, now, search),
-      inject: [ASSET_REPOSITORY, MULTIPART_STORAGE, CONTENT_ACCESS, ASSET_SEARCH]
+      useFactory: (
+        assets: AssetRepository,
+        storage: MultipartStorage,
+        access: ContentAccess,
+        search: AssetSearch,
+        docText: DocTextStore
+      ) => new AssetUseCases(assets, storage, access, now, search, docText),
+      inject: [ASSET_REPOSITORY, MULTIPART_STORAGE, CONTENT_ACCESS, ASSET_SEARCH, DOC_TEXT_STORE]
     },
     {
       provide: JobUseCases,

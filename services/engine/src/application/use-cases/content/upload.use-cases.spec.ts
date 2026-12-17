@@ -100,8 +100,9 @@ function harness() {
   const newId = () => `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`
   const uploads = new UploadUseCases(store, storage, assets, events, access, newId, () => now, logger)
   const search = { matchingIds: vi.fn(async (): Promise<string[] | null> => null) }
-  const assetUseCases = new AssetUseCases(assets, storage, access, () => now, search)
-  return { uploads, assetUseCases, sessions, rows, state, storage, assets, events, access, logger, search }
+  const docText = { removeAll: vi.fn(async () => undefined) }
+  const assetUseCases = new AssetUseCases(assets, storage, access, () => now, search, docText)
+  return { uploads, assetUseCases, sessions, rows, state, storage, assets, events, access, logger, search, docText }
 }
 
 const input = { filename: '../Launch teaser.mp4', mime: 'video/mp4', sizeBytes: SIZE, source: 'upload' as const }
@@ -337,6 +338,7 @@ describe('@m1.1 AssetUseCases', () => {
     expect(await h.assetUseCases.purge(scope, id)).toEqual({ id })
     expect(h.storage.remove).toHaveBeenCalledWith([h.rows[0].original.storageKey])
     expect(h.assets.purge.mock.invocationCallOrder[0]).toBeLessThan(h.storage.remove.mock.invocationCallOrder[0])
+    expect(h.docText.removeAll).toHaveBeenCalledWith([id])
     expect(await reason(() => h.assetUseCases.purge(scope, 'missing'))).toBe('not_found:not_found')
   })
 
