@@ -1734,6 +1734,7 @@ export type I18nTranslations = {
                 "image": string;
                 "audio": string;
                 "doc": string;
+                "type": string;
             };
             "upload": string;
             "uploading": string;
@@ -1761,6 +1762,135 @@ export type I18nTranslations = {
                 "video": string;
                 "audio": string;
                 "doc": string;
+            };
+            "search": string;
+            "open": string;
+            "select": string;
+            "clear": string;
+            "cancel": string;
+            "project": {
+                "label": string;
+                "any": string;
+                "none": string;
+            };
+            "tags": {
+                "label": string;
+                "empty": string;
+                "count_one": string;
+                "count_other": string;
+            };
+            "range": {
+                "label": string;
+                "any": string;
+                "today": string;
+                "last7d": string;
+                "last30d": string;
+                "last90d": string;
+            };
+            "layout": {
+                "label": string;
+                "grid": string;
+                "list": string;
+            };
+            "views": {
+                "label": string;
+                "save": string;
+                "saveTitle": string;
+                "saveDescription": string;
+                "name": string;
+                "delete": string;
+                "duplicate": string;
+                "limit": string;
+                "failed": string;
+            };
+            "trash": {
+                "title": string;
+                "move": string;
+                "restore": string;
+                "purge": string;
+                "empty": string;
+                "notice": string;
+                "purgeTitle_one": string;
+                "purgeTitle_other": string;
+                "purgeDescription": string;
+            };
+            "batch": {
+                "label": string;
+                "selected_one": string;
+                "selected_other": string;
+                "selectAll": string;
+                "clear": string;
+                "move": string;
+                "moveTo": string;
+                "addTags": string;
+                "removeTags": string;
+                "failed": string;
+                "done": {
+                    "move_one": string;
+                    "move_other": string;
+                    "addTags_one": string;
+                    "addTags_other": string;
+                    "removeTags_one": string;
+                    "removeTags_other": string;
+                    "trash_one": string;
+                    "trash_other": string;
+                    "restore_one": string;
+                    "restore_other": string;
+                    "purge_one": string;
+                    "purge_other": string;
+                };
+            };
+            "duplicate": {
+                "badge": string;
+                "hint": string;
+                "notice": string;
+                "open": string;
+            };
+            "detail": {
+                "title": string;
+                "error": string;
+                "name": string;
+                "added": string;
+                "source": string;
+                "format": string;
+                "files": string;
+                "download": string;
+                "downloadVersion": string;
+                "preview": string;
+            };
+            "source": {
+                "upload": string;
+                "extension": string;
+                "share": string;
+                "capture": string;
+                "feed": string;
+            };
+            "version": {
+                "original": string;
+                "rendition": string;
+                "derived": string;
+            };
+            "manage": {
+                "open": string;
+                "title": string;
+                "description": string;
+                "add": string;
+                "save": string;
+                "done": string;
+                "rename": string;
+                "delete": string;
+                "duplicate": string;
+                "failed": string;
+                "project": {
+                    "title": string;
+                    "placeholder": string;
+                    "empty": string;
+                };
+                "tag": {
+                    "title": string;
+                    "placeholder": string;
+                    "empty": string;
+                };
             };
         };
         "capture": {

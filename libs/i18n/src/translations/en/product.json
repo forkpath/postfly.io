@@ -56,7 +56,8 @@
       "video": "Video",
       "image": "Images",
       "audio": "Audio",
-      "doc": "Docs"
+      "doc": "Docs",
+      "type": "Type"
     },
     "upload": "Upload",
     "uploading": "Uploading {{name}}",
@@ -84,6 +85,135 @@
       "video": "Video",
       "audio": "Audio",
       "doc": "Doc"
+    },
+    "search": "Search by name",
+    "open": "Open {{title}}",
+    "select": "Select {{title}}",
+    "clear": "Clear filters",
+    "cancel": "Cancel",
+    "project": {
+      "label": "Project",
+      "any": "Any project",
+      "none": "No project"
+    },
+    "tags": {
+      "label": "Tags",
+      "empty": "No tags yet",
+      "count_one": "{{count}} tag",
+      "count_other": "{{count}} tags"
+    },
+    "range": {
+      "label": "Date added",
+      "any": "Any time",
+      "today": "Today",
+      "last7d": "Last 7 days",
+      "last30d": "Last 30 days",
+      "last90d": "Last 90 days"
+    },
+    "layout": {
+      "label": "Layout",
+      "grid": "Grid",
+      "list": "List"
+    },
+    "views": {
+      "label": "Saved views",
+      "save": "Save view",
+      "saveTitle": "Save this view",
+      "saveDescription": "Keep these filters as a view you can open again in one click.",
+      "name": "View name",
+      "delete": "Delete view {{name}}",
+      "duplicate": "You already have a view with this name.",
+      "limit": "You've reached the limit of 50 saved views.",
+      "failed": "We couldn't save this view."
+    },
+    "trash": {
+      "title": "Trash",
+      "move": "Move to trash",
+      "restore": "Restore",
+      "purge": "Delete forever",
+      "empty": "Trash is empty.",
+      "notice": "Items in the trash are deleted for good after {{days}} days.",
+      "purgeTitle_one": "Delete {{count}} item forever?",
+      "purgeTitle_other": "Delete {{count}} items forever?",
+      "purgeDescription": "The files are removed from storage and can't be recovered."
+    },
+    "batch": {
+      "label": "Selection actions",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "selectAll": "Select all",
+      "clear": "Clear selection",
+      "move": "Move",
+      "moveTo": "Move to project",
+      "addTags": "Add tag",
+      "removeTags": "Remove tag",
+      "failed": "That didn't work. Try again.",
+      "done": {
+        "move_one": "Moved {{count}} item",
+        "move_other": "Moved {{count}} items",
+        "addTags_one": "Tagged {{count}} item",
+        "addTags_other": "Tagged {{count}} items",
+        "removeTags_one": "Removed the tag from {{count}} item",
+        "removeTags_other": "Removed the tag from {{count}} items",
+        "trash_one": "Moved {{count}} item to trash",
+        "trash_other": "Moved {{count}} items to trash",
+        "restore_one": "Restored {{count}} item",
+        "restore_other": "Restored {{count}} items",
+        "purge_one": "Deleted {{count}} item forever",
+        "purge_other": "Deleted {{count}} items forever"
+      }
+    },
+    "duplicate": {
+      "badge": "Duplicate",
+      "hint": "This file is already in your library",
+      "notice": "This file is already in your library.",
+      "open": "Show the first copy"
+    },
+    "detail": {
+      "title": "Asset",
+      "error": "We couldn't load this asset.",
+      "name": "Name",
+      "added": "Added",
+      "source": "Source",
+      "format": "Format",
+      "files": "Files",
+      "download": "Download",
+      "downloadVersion": "Download {{kind}}",
+      "preview": "Preview of {{title}}"
+    },
+    "source": {
+      "upload": "Upload",
+      "extension": "Browser extension",
+      "share": "Shared from another app",
+      "capture": "Camera or recorder",
+      "feed": "Tracked source"
+    },
+    "version": {
+      "original": "Original",
+      "rendition": "Converted copy",
+      "derived": "Edited copy"
+    },
+    "manage": {
+      "open": "Manage projects and tags",
+      "title": "Projects and tags",
+      "description": "Deleting a project or tag never deletes assets; they just lose that label.",
+      "add": "Add",
+      "save": "Save",
+      "done": "Done",
+      "rename": "Rename {{name}}",
+      "delete": "Delete {{name}}",
+      "duplicate": "That name is already in use.",
+      "failed": "That didn't work. Try again.",
+      "project": {
+        "title": "Projects",
+        "placeholder": "New project name",
+        "empty": "No projects yet."
+      },
+      "tag": {
+        "title": "Tags",
+        "placeholder": "New tag name",
+        "empty": "No tags yet."
+      }
     }
   },
   "capture": {

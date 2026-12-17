@@ -1,83 +1,201 @@
-import type { Asset, AssetType } from '@libs/asset-contract'
+import type { LibraryLayout } from './library-toolbar'
+import type { AssetBatchAction, SavedView } from '@libs/asset-contract'
 
-import { useState } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { contentKeys, contentRequests, useApiClient } from '@libs/api-client'
-import { assetMeta, formatDuration } from '@libs/asset-contract'
+import { toast } from 'sonner'
+
+import { ApiError } from '@libs/api-core'
+import { TRASH_RETENTION_DAYS } from '@libs/asset-contract'
 import { useTranslation } from '@libs/i18n'
-import { cn } from '@libs/ui-core'
-import { Badge, Button, Icons, Skeleton } from '@libs/ui-web'
+import { Button, Icons, Skeleton } from '@libs/ui-web'
 
-import { ProductPage, useWorkspaceId } from '../product-shell'
+import { ProductPage } from '../product-shell'
+import { AssetCard, AssetRow } from './asset-card'
+import { AssetDetail } from './asset-detail'
+import { BatchBar } from './batch-bar'
+import {
+  EMPTY_FILTER,
+  EMPTY_SELECTION,
+  fromSavedViewFilter,
+  isEmptyFilter,
+  pruneSelection,
+  sameFilter,
+  selectAll,
+  selectRange,
+  toggleSelected,
+  toListFilter,
+  toSavedViewFilter
+} from './library-state'
+import { LibraryToolbar } from './library-toolbar'
+import { ManageDialog, SaveViewDialog } from './manage-dialog'
+import { useAssetActions, useAssetList, useLibraryReferences, useReferenceActions } from './use-library'
 
-const FILTERS = ['all', 'video', 'image', 'audio', 'doc'] as const
-type Filter = (typeof FILTERS)[number]
+const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-4'
+const LAYOUT_KEY = 'postfly.library.layout'
 
-const PAGE_SIZE = 40
-/** 实时推送接入 Library 之前，列表里有处理中的资产时每 2 秒刷新一次。 */
-const PROCESSING_REFETCH_MS = 2000
-
-const TYPE_ICON: Record<AssetType, typeof Icons.Image> = {
-  image: Icons.Image,
-  video: Icons.Video,
-  audio: Icons.Music,
-  doc: Icons.FileText
+function storedLayout(): LibraryLayout {
+  try {
+    return window.localStorage.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'grid'
+  } catch {
+    return 'grid'
+  }
 }
 
 export function LibraryPage() {
   const { t } = useTranslation(['product'])
-  const api = useApiClient()
-  const organizationId = useWorkspaceId()
-  const [filter, setFilter] = useState<Filter>('all')
-  const type = filter === 'all' ? undefined : filter
+  const [filter, setFilter] = useState(EMPTY_FILTER)
+  const [trashed, setTrashed] = useState(false)
+  const [layout, setLayout] = useState<LibraryLayout>('grid')
+  const [selection, setSelection] = useState(EMPTY_SELECTION)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [managing, setManaging] = useState(false)
+  const [savingView, setSavingView] = useState(false)
 
-  const assets = useInfiniteQuery({
-    queryKey: [...contentKeys.assets(organizationId), 'infinite', { type }],
-    queryFn: ({ pageParam }) =>
-      contentRequests.listAssets(api, {
-        organizationId,
-        types: type ? [type] : undefined,
-        limit: PAGE_SIZE,
-        cursor: pageParam
-      }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: page => page.nextCursor ?? undefined,
-    refetchInterval: query =>
-      query.state.data?.pages.some(page => page.items.some(asset => asset.status === 'processing'))
-        ? PROCESSING_REFETCH_MS
-        : false
-  })
-  const items = assets.data?.pages.flatMap(page => page.items) ?? []
+  // 布局偏好记在本机；首屏先按网格渲染，避免服务端与浏览器输出不一致。
+  useEffect(() => setLayout(storedLayout()), [])
+  const changeLayout = (next: LibraryLayout) => {
+    setLayout(next)
+    try {
+      window.localStorage.setItem(LAYOUT_KEY, next)
+    } catch {
+      // 隐私模式下写不进去，只影响下次打开时的默认布局。
+    }
+  }
+
+  const references = useLibraryReferences()
+  const referenceActions = useReferenceActions()
+  const actions = useAssetActions()
+
+  // 相对时间段按小时取整，同一小时内参数不变，列表不会无故重新加载。
+  const hour = Math.floor(Date.now() / 3_600_000)
+  const listFilter = useMemo(() => toListFilter(filter, trashed, new Date(hour * 3_600_000)), [filter, trashed, hour])
+  const assets = useAssetList(listFilter)
+  const items = useMemo(() => assets.data?.pages.flatMap(page => page.items) ?? [], [assets.data])
+  const order = useMemo(() => items.map(item => item.id), [items])
   const complete = assets.isSuccess && !assets.hasNextPage
+
+  // 筛选或删除后，已经不在列表里的资产不再算作选中。
+  useEffect(() => {
+    if (assets.isSuccess) setSelection(current => pruneSelection(current, order))
+  }, [assets.isSuccess, order])
+
+  const activeView = useMemo(
+    () => references.views.find(view => sameFilter(fromSavedViewFilter(view.filter), filter)) ?? null,
+    [references.views, filter]
+  )
+
+  // 滚动到底部前自动取下一页；「加载更多」按钮留给键盘和不支持观察器的环境。
+  const sentinel = useRef<HTMLDivElement>(null)
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = assets
+  useEffect(() => {
+    const node = sentinel.current
+    if (!node || !hasNextPage || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting) && !isFetchingNextPage) void fetchNextPage()
+      },
+      { rootMargin: '600px' }
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+
+  const orderRef = useRef(order)
+  orderRef.current = order
+  const onSelect = useCallback((id: string, range: boolean) => {
+    setSelection(current => (range ? selectRange(current, id, orderRef.current) : toggleSelected(current, id)))
+  }, [])
+  const onOpen = useCallback((id: string) => setOpenId(id), [])
+
+  // Esc 取消选择；⌘/Ctrl+A 选中当前已加载的全部资产。输入框里的按键不拦截。
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return
+      if (event.key === 'Escape') setSelection(EMPTY_SELECTION)
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a' && orderRef.current.length > 0) {
+        event.preventDefault()
+        setSelection(selectAll(orderRef.current))
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const runBatch = async (action: AssetBatchAction) => {
+    const ids = [...selection.ids]
+    try {
+      const applied = await actions.run(ids, action)
+      toast.success(t(`product:library.batch.done.${action.type}`, { count: applied.length }))
+      if (action.type === 'trash' || action.type === 'restore' || action.type === 'purge') {
+        setSelection(EMPTY_SELECTION)
+      }
+    } catch {
+      toast.error(t('product:library.batch.failed'))
+    }
+  }
+
+  const saveView = async (name: string) => {
+    try {
+      await referenceActions.createView.mutateAsync({ name, filter: toSavedViewFilter(filter) })
+      return 'saved' as const
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 409) {
+        return cause.message.includes('saved_view_limit') ? ('limit' as const) : ('duplicate' as const)
+      }
+      return 'failed' as const
+    }
+  }
+  const openView = (view: SavedView) => {
+    setTrashed(false)
+    setFilter(
+      activeView?.id === view.id
+        ? EMPTY_FILTER
+        : fromSavedViewFilter(view.filter, {
+            projectIds: new Set(references.projects.map(project => project.id)),
+            tagIds: new Set(references.tags.map(tag => tag.id))
+          })
+    )
+  }
+
+  const projectNames = useMemo(
+    () => new Map(references.projects.map(project => [project.id, project.name])),
+    [references.projects]
+  )
+  const selecting = selection.ids.size > 0
 
   return (
     <ProductPage
       title={t('product:library.title')}
       subtitle={complete && items.length > 0 ? t('product:library.count', { count: items.length }) : undefined}
     >
-      <div className="flex flex-col gap-4 pb-6">
-        <div
-          role="tablist"
-          aria-label={t('product:library.title')}
-          className="glass flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full p-1"
-        >
-          {FILTERS.map(value => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={filter === value}
-              onClick={() => setFilter(value)}
-              className={cn(
-                'text-muted-foreground hover:text-foreground focus-visible:ring-ring h-8 shrink-0 rounded-full px-3.5 text-sm font-medium outline-none focus-visible:ring-2',
-                filter === value && 'glass-thin text-foreground'
-              )}
-            >
-              {t(`product:library.filter.${value}`)}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-col gap-4 pb-24">
+        <LibraryToolbar
+          filter={filter}
+          onFilter={setFilter}
+          trashed={trashed}
+          onTrashed={next => {
+            setTrashed(next)
+            setSelection(EMPTY_SELECTION)
+          }}
+          layout={layout}
+          onLayout={changeLayout}
+          projects={references.projects}
+          tags={references.tags}
+          views={references.views}
+          activeViewId={activeView?.id ?? null}
+          onOpenView={openView}
+          onDeleteView={view => referenceActions.deleteView.mutate({ id: view.id })}
+          onSaveView={() => setSavingView(true)}
+          onManage={() => setManaging(true)}
+        />
+
+        {trashed && (
+          <p role="status" className="glass-thin text-muted-foreground rounded-[14px] px-4 py-3 text-sm">
+            {t('product:library.trash.notice', { days: TRASH_RETENTION_DAYS })}
+          </p>
+        )}
 
         {assets.isPending && (
           <div className={GRID} aria-busy="true">
@@ -102,9 +220,11 @@ export function LibraryPage() {
         {assets.isSuccess && items.length === 0 && (
           <div className="glass flex min-h-80 flex-col items-center justify-center gap-3 rounded-[20px] p-8 text-center">
             <span className="glass-thin text-primary flex size-14 items-center justify-center rounded-[20px]">
-              <Icons.Upload className="size-6" />
+              {trashed ? <Icons.Trash className="size-6" /> : <Icons.Upload className="size-6" />}
             </span>
-            {filter === 'all' ? (
+            {trashed ? (
+              <p className="text-muted-foreground text-sm">{t('product:library.trash.empty')}</p>
+            ) : isEmptyFilter(filter) ? (
               <>
                 <h2 className="text-foreground text-xl font-semibold">{t('product:library.empty.title')}</h2>
                 <p className="text-muted-foreground max-w-md text-sm text-pretty">
@@ -117,16 +237,39 @@ export function LibraryPage() {
           </div>
         )}
 
-        {items.length > 0 && (
+        {items.length > 0 && layout === 'grid' && (
           <ul className={GRID} data-testid="library-grid">
             {items.map(asset => (
               <li key={asset.id}>
-                <AssetCard asset={asset} />
+                <AssetCard
+                  asset={asset}
+                  selected={selection.ids.has(asset.id)}
+                  selecting={selecting}
+                  onOpen={onOpen}
+                  onSelect={onSelect}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        {items.length > 0 && layout === 'list' && (
+          <ul className="flex flex-col gap-2" data-testid="library-list">
+            {items.map(asset => (
+              <li key={asset.id}>
+                <AssetRow
+                  asset={asset}
+                  selected={selection.ids.has(asset.id)}
+                  selecting={selecting}
+                  onOpen={onOpen}
+                  onSelect={onSelect}
+                  projectName={asset.projectId ? (projectNames.get(asset.projectId) ?? null) : null}
+                />
               </li>
             ))}
           </ul>
         )}
 
+        <div ref={sentinel} aria-hidden />
         {assets.hasNextPage && (
           <Button
             variant="outline"
@@ -139,45 +282,26 @@ export function LibraryPage() {
           </Button>
         )}
       </div>
+
+      <BatchBar
+        count={selection.ids.size}
+        trashed={trashed}
+        pending={actions.pending}
+        projects={references.projects}
+        tags={references.tags}
+        onAction={action => void runBatch(action)}
+        onSelectAll={() => setSelection(selectAll(order))}
+        onClear={() => setSelection(EMPTY_SELECTION)}
+      />
+      <AssetDetail
+        assetId={openId}
+        projects={references.projects}
+        tags={references.tags}
+        onClose={() => setOpenId(null)}
+        onOpen={setOpenId}
+      />
+      <ManageDialog open={managing} onOpenChange={setManaging} projects={references.projects} tags={references.tags} />
+      <SaveViewDialog open={savingView} onOpenChange={setSavingView} onSave={saveView} />
     </ProductPage>
-  )
-}
-
-const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-4'
-
-function AssetCard({ asset }: { asset: Asset }) {
-  const { t } = useTranslation(['product'])
-  const TypeIcon = TYPE_ICON[asset.type]
-  return (
-    <article className="flex flex-col gap-2" data-status={asset.status}>
-      {/* 缩略图在 M1.1 随衍生版本一起接入；M0 先用类型图标占位。 */}
-      <div className="glass text-muted-foreground relative flex aspect-[6/5] items-center justify-center overflow-hidden rounded-[20px]">
-        <TypeIcon className="size-8" aria-hidden />
-        {asset.type !== 'image' && asset.durationMs !== null && (
-          <span className="bg-foreground/80 text-background absolute right-2 bottom-2 rounded-md px-1.5 py-0.5 font-mono text-xs tabular-nums">
-            {formatDuration(asset.durationMs)}
-          </span>
-        )}
-        {asset.status !== 'ready' && (
-          <Badge
-            variant={asset.status === 'failed' ? 'destructive' : 'secondary'}
-            className="absolute top-2 left-2 gap-1"
-          >
-            {asset.status === 'processing' && (
-              <Icons.Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
-            )}
-            {t(`product:library.status.${asset.status}`)}
-          </Badge>
-        )}
-      </div>
-      <div className="px-1">
-        <h3 className="text-foreground truncate text-sm font-medium" title={asset.title}>
-          {asset.title}
-        </h3>
-        <p className="text-muted-foreground truncate text-xs">
-          {t(`product:library.type.${asset.type}`)} · {assetMeta(asset)}
-        </p>
-      </div>
-    </article>
   )
 }

@@ -56,7 +56,8 @@
       "video": "视频",
       "image": "图片",
       "audio": "音频",
-      "doc": "文档"
+      "doc": "文档",
+      "type": "类型"
     },
     "upload": "上传",
     "uploading": "正在上传 {{name}}",
@@ -84,6 +85,135 @@
       "video": "视频",
       "audio": "音频",
       "doc": "文档"
+    },
+    "search": "按名称搜索",
+    "open": "打开 {{title}}",
+    "select": "选择 {{title}}",
+    "clear": "清除筛选",
+    "cancel": "取消",
+    "project": {
+      "label": "项目",
+      "any": "全部项目",
+      "none": "未归入项目"
+    },
+    "tags": {
+      "label": "标签",
+      "empty": "还没有标签",
+      "count_one": "{{count}} 个标签",
+      "count_other": "{{count}} 个标签"
+    },
+    "range": {
+      "label": "添加时间",
+      "any": "不限时间",
+      "today": "今天",
+      "last7d": "最近 7 天",
+      "last30d": "最近 30 天",
+      "last90d": "最近 90 天"
+    },
+    "layout": {
+      "label": "布局",
+      "grid": "网格",
+      "list": "列表"
+    },
+    "views": {
+      "label": "保存的视图",
+      "save": "保存视图",
+      "saveTitle": "保存当前视图",
+      "saveDescription": "把当前的筛选条件存成视图，下次一键打开。",
+      "name": "视图名称",
+      "delete": "删除视图 {{name}}",
+      "duplicate": "已经有同名的视图。",
+      "limit": "保存的视图已达 50 个上限。",
+      "failed": "视图保存失败。"
+    },
+    "trash": {
+      "title": "回收站",
+      "move": "移入回收站",
+      "restore": "恢复",
+      "purge": "彻底删除",
+      "empty": "回收站是空的。",
+      "notice": "回收站里的内容会在 {{days}} 天后彻底删除。",
+      "purgeTitle_one": "彻底删除 {{count}} 项？",
+      "purgeTitle_other": "彻底删除 {{count}} 项？",
+      "purgeDescription": "文件会从存储中移除，无法恢复。"
+    },
+    "batch": {
+      "label": "批量操作",
+      "selected_one": "已选 {{count}} 项",
+      "selected_other": "已选 {{count}} 项",
+      "selectAll": "全选",
+      "clear": "取消选择",
+      "move": "移动",
+      "moveTo": "移动到项目",
+      "addTags": "添加标签",
+      "removeTags": "移除标签",
+      "failed": "操作没有成功，请重试。",
+      "done": {
+        "move_one": "已移动 {{count}} 项",
+        "move_other": "已移动 {{count}} 项",
+        "addTags_one": "已为 {{count}} 项添加标签",
+        "addTags_other": "已为 {{count}} 项添加标签",
+        "removeTags_one": "已从 {{count}} 项移除标签",
+        "removeTags_other": "已从 {{count}} 项移除标签",
+        "trash_one": "已将 {{count}} 项移入回收站",
+        "trash_other": "已将 {{count}} 项移入回收站",
+        "restore_one": "已恢复 {{count}} 项",
+        "restore_other": "已恢复 {{count}} 项",
+        "purge_one": "已彻底删除 {{count}} 项",
+        "purge_other": "已彻底删除 {{count}} 项"
+      }
+    },
+    "duplicate": {
+      "badge": "重复",
+      "hint": "资产库里已经有这个文件",
+      "notice": "资产库里已经有这个文件。",
+      "open": "查看已有的那一份"
+    },
+    "detail": {
+      "title": "资产",
+      "error": "无法加载这个资产。",
+      "name": "名称",
+      "added": "添加时间",
+      "source": "来源",
+      "format": "格式",
+      "files": "文件",
+      "download": "下载",
+      "downloadVersion": "下载{{kind}}",
+      "preview": "{{title}} 的预览"
+    },
+    "source": {
+      "upload": "上传",
+      "extension": "浏览器插件",
+      "share": "从其他 App 分享",
+      "capture": "拍摄或录制",
+      "feed": "追踪源"
+    },
+    "version": {
+      "original": "原始文件",
+      "rendition": "转换后的副本",
+      "derived": "编辑后的副本"
+    },
+    "manage": {
+      "open": "管理项目和标签",
+      "title": "项目和标签",
+      "description": "删除项目或标签不会删除资产，只是去掉这个归类。",
+      "add": "添加",
+      "save": "保存",
+      "done": "完成",
+      "rename": "重命名 {{name}}",
+      "delete": "删除 {{name}}",
+      "duplicate": "这个名称已被使用。",
+      "failed": "操作没有成功，请重试。",
+      "project": {
+        "title": "项目",
+        "placeholder": "新项目名称",
+        "empty": "还没有项目。"
+      },
+      "tag": {
+        "title": "标签",
+        "placeholder": "新标签名称",
+        "empty": "还没有标签。"
+      }
     }
   },
   "capture": {
