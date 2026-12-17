@@ -128,7 +128,7 @@ describe('@m1.1 LibraryPage', () => {
     expect(within(card('Asset 5')).getByText('product:library.status.failed')).toBeTruthy()
     expect(within(card('Asset 3')).getAllByText(/01:05/).length).toBeGreaterThan(0)
     expect(screen.getByTestId('subtitle').textContent).toBe('product:library.count {"count":5}')
-    expect(listCalls()).toEqual([{ limit: 60, cursor: undefined }])
+    expect(listCalls()).toEqual([{ limit: 100, cursor: undefined }])
   })
 
   it('P-4.1 combines type chips and a saved view into one request, and clears them again', async () => {
@@ -151,7 +151,7 @@ describe('@m1.1 LibraryPage', () => {
     expect(screen.queryByRole('button', { name: 'product:library.views.save' })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'product:library.clear' }))
-    await waitFor(() => expect(lastList()).toEqual({ limit: 60, cursor: undefined }))
+    await waitFor(() => expect(lastList()).toEqual({ limit: 100, cursor: undefined }))
 
     fireEvent.click(screen.getByRole('button', { name: 'product:library.views.delete {"name":"Recent video"}' }))
     await waitFor(() => expect(server.delete).toHaveBeenCalledWith(`/organizations/${ORG}/views/${id(90)}`))
@@ -254,7 +254,7 @@ describe('@m1.1 LibraryPage', () => {
     await waitFor(() => expect(lastList()).toMatchObject({ types: 'video' }))
 
     fireEvent.click(screen.getByText('send filter'))
-    await waitFor(() => expect(lastList()).toEqual({ q: 'coast', tagIds: id(60), limit: 60, cursor: undefined }))
+    await waitFor(() => expect(lastList()).toEqual({ q: 'coast', tagIds: id(60), limit: 100, cursor: undefined }))
     expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('coast')
 
     server.get.mockClear()

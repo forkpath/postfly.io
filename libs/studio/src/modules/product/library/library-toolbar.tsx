@@ -26,7 +26,8 @@ import { isEmptyFilter, toggled } from './library-state'
 
 export type LibraryLayout = 'grid' | 'list'
 
-const SEARCH_DEBOUNCE_MS = 250
+/** 停止输入这么久之后才去搜索。再长，从敲完到看到结果就超过半秒（验收 M1.1-A6）。 */
+const SEARCH_DEBOUNCE_MS = 150
 const ANY = 'any'
 
 const chip =

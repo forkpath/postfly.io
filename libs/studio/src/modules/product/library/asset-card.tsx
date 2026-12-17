@@ -88,11 +88,7 @@ export const AssetCard = memo(function AssetCard(props: AssetItemProps) {
   const { t } = useTranslation(['product'])
   const { onClick, onCheck } = useItemHandlers(props)
   return (
-    <article
-      className="group flex flex-col gap-2 [contain-intrinsic-size:auto_13rem] [content-visibility:auto]"
-      data-status={asset.status}
-      data-selected={selected}
-    >
+    <article className="group flex flex-col gap-2" data-status={asset.status} data-selected={selected}>
       <div
         className={cn(
           'glass relative flex aspect-[6/5] items-center justify-center overflow-hidden rounded-[20px]',
@@ -143,7 +139,7 @@ export const AssetRow = memo(function AssetRow(props: AssetItemProps & { project
   return (
     <article
       className={cn(
-        'glass relative flex h-16 items-center gap-3 rounded-[16px] px-3 [contain-intrinsic-size:auto_4rem] [content-visibility:auto]',
+        'glass relative flex h-16 items-center gap-3 rounded-[16px] px-3',
         selected && 'ring-primary ring-2'
       )}
       data-status={asset.status}
