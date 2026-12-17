@@ -62,6 +62,19 @@ services:
         preserve_host: true
         protocols: [http, https]
 
+  # Realtime document editing: WebSocket upgrade on /collab, served by Pulse. Access is decided
+  # per document from a short-lived token inside the socket, so no cookie or CORS rule applies.
+  - name: pulse-collab
+    url: http://${PULSE_UPSTREAM}
+    read_timeout: 3600000
+    write_timeout: 3600000
+    routes:
+      - name: pulse-collab-route
+        paths: [/collab]
+        strip_path: false
+        preserve_host: true
+        protocols: [http, https]
+
   # ─── Web (TanStack Start SSR + SPA) ──────────────────────────
   - name: web-ssr
     url: http://${WEB_UPSTREAM}

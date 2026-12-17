@@ -2,7 +2,7 @@
 
 ## 用途
 
-Nest WebSocket 服务：Session/token 握手、组织成员校验、Redis 广播、心跳与限流/缓冲控制、readiness。只含平台 smoke 事件。
+Nest WebSocket 服务，两个入口：`/ws` 推送事件（Session/token 握手、组织成员校验、Redis 广播、心跳与限流/缓冲控制），`/collab` 承载文档实时协作（Hocuspocus，短效协作令牌鉴权、只读成员拒写、正文读写 MongoDB、多实例经 Redis 同步，见决策 D-026）。另有 readiness。
 
 ## Tags、使用者与场景
 
@@ -14,7 +14,7 @@ Nest WebSocket 服务：Session/token 握手、组织成员校验、Redis 广播
 
 ## 环境变量与配置来源
 
-dev:pulse 用根 .env。app.module 映射 REDIS_HOST/PORT/PASSWORD（Redis 实例，默认 localhost/6379/空）；main 读 PULSE_PORT → PORT → 3001。PLATFORM_SMOKE_ENABLED 仅精确 true 启用测试事件，应由测试负责人设定，生产默认 false。
+dev:pulse 用根 .env。app.module 映射 REDIS_HOST/PORT/PASSWORD（Redis 实例，默认 localhost/6379/空）与 MONGO_HOST/PORT、MONGO_INITDB_ROOT_USERNAME/PASSWORD、MONGO_INITDB_DATABASE（文档正文所在的 MongoDB，与 engine、worker 相同）；协作令牌的密钥取 COLLAB_TOKEN_SECRET，未配置时由 BETTER_AUTH_SECRET 派生；main 读 PULSE_PORT → PORT → 3001。PLATFORM_SMOKE_ENABLED 仅精确 true 启用测试事件，应由测试负责人设定，生产默认 false。
 
 | 变量                                        | 含义                                   | 何时配置/默认                    | 值从哪里来                                                  |
 | ------------------------------------------- | -------------------------------------- | -------------------------------- | ----------------------------------------------------------- |
@@ -67,7 +67,7 @@ pnpm nx run pulse:test-integration
 pnpm nx run pulse:e2e
 ```
 
-真实 WebSocket 套件验证握手身份、协议拒绝、组织权限、双实例 Redis 分发、drain、成员移除与会话撤销；集成套件验证真实 Redis 数据与过期。无需生产账户，不能用单进程 mock 代替这些跨网络断言。
+真实 WebSocket 套件验证握手身份、协议拒绝、组织权限、双实例 Redis 分发、drain、成员移除与会话撤销，以及 `/collab` 的双实例同步、只读拒写、跨组织与过期令牌拒绝、正文落库（`tests/collab.e2e.spec.ts`，需要 MongoDB）；集成套件验证真实 Redis 数据与过期。无需生产账户，不能用单进程 mock 代替这些跨网络断言。
 
 需要可运行 Linux 容器的 Docker / Compose v2。入口自动创建本机隔离环境、迁移和测试数据，完成后保存日志并清理；不会读取开发 `.env` 或连接外部数据库。用例放在 `tests/*.integration.spec.ts` / `tests/*.e2e.spec.ts`，不能直接运行内部 runner 指向开发库。
 

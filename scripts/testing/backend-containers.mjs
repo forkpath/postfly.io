@@ -32,7 +32,8 @@ class LoopbackContainer extends GenericContainer {
 
 export function backendServices(project, suite) {
   if (suite === 'integration') return project === 'worker' ? ['postgres'] : ['postgres', 'redis']
-  if (project === 'pulse') return ['postgres', 'redis']
+  // Pulse keeps collaborative document text in MongoDB.
+  if (project === 'pulse') return ['postgres', 'redis', 'mongo']
   // Engine stores uploads and worker reads them back; MinIO stands in for AWS S3 for both.
   // Worker fills the search index and engine queries it, so both get Elasticsearch as well.
   if (project === 'worker') return ['postgres', 'redis', 'mongo', 'rabbitmq', 'minio', 'elasticsearch']
