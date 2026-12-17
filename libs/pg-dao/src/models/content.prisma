@@ -125,6 +125,8 @@ model Asset {
   @@index([organizationId, contentHash], map: "asset_organization_hash_idx")
   // The purge job scans trashed rows across all organizations by age.
   @@index([deletedAt], map: "asset_deleted_idx")
+  // The search indexer reads changed rows across all organizations in this order.
+  @@index([updatedAt, id], map: "asset_updated_idx")
   @@map("asset")
   @@schema("content")
 }
