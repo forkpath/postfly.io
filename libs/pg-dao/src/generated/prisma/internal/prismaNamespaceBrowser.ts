@@ -72,6 +72,8 @@ export const ModelName = {
   AssetTag: 'AssetTag',
   Job: 'Job',
   SavedView: 'SavedView',
+  Doc: 'Doc',
+  DocMember: 'DocMember',
   InboxMessage: 'InboxMessage',
   FeatureFlag: 'FeatureFlag'
 } as const
@@ -411,6 +413,31 @@ export const SavedViewScalarFieldEnum = {
 } as const
 
 export type SavedViewScalarFieldEnum = (typeof SavedViewScalarFieldEnum)[keyof typeof SavedViewScalarFieldEnum]
+
+
+export const DocScalarFieldEnum = {
+  assetId: 'assetId',
+  organizationId: 'organizationId',
+  workspaceRole: 'workspaceRole',
+  wordCount: 'wordCount',
+  contentUpdatedAt: 'contentUpdatedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DocScalarFieldEnum = (typeof DocScalarFieldEnum)[keyof typeof DocScalarFieldEnum]
+
+
+export const DocMemberScalarFieldEnum = {
+  docId: 'docId',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  role: 'role',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DocMemberScalarFieldEnum = (typeof DocMemberScalarFieldEnum)[keyof typeof DocMemberScalarFieldEnum]
 
 
 export const InboxMessageScalarFieldEnum = {

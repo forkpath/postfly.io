@@ -145,6 +145,16 @@ export type Job = Prisma.JobModel
  */
 export type SavedView = Prisma.SavedViewModel
 /**
+ * Model Doc
+ * 
+ */
+export type Doc = Prisma.DocModel
+/**
+ * Model DocMember
+ * 
+ */
+export type DocMember = Prisma.DocMemberModel
+/**
  * Model InboxMessage
  * 
  */

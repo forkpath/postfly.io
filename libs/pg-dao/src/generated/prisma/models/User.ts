@@ -258,6 +258,7 @@ export type UserWhereInput = {
   assets?: Prisma.AssetListRelationFilter
   jobs?: Prisma.JobListRelationFilter
   savedViews?: Prisma.SavedViewListRelationFilter
+  docMemberships?: Prisma.DocMemberListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -286,6 +287,7 @@ export type UserOrderByWithRelationInput = {
   assets?: Prisma.AssetOrderByRelationAggregateInput
   jobs?: Prisma.JobOrderByRelationAggregateInput
   savedViews?: Prisma.SavedViewOrderByRelationAggregateInput
+  docMemberships?: Prisma.DocMemberOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -317,6 +319,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   assets?: Prisma.AssetListRelationFilter
   jobs?: Prisma.JobListRelationFilter
   savedViews?: Prisma.SavedViewListRelationFilter
+  docMemberships?: Prisma.DocMemberListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -383,6 +386,7 @@ export type UserCreateInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -411,6 +415,7 @@ export type UserUncheckedCreateInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -439,6 +444,7 @@ export type UserUpdateInput = {
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -467,6 +473,7 @@ export type UserUncheckedUpdateInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -769,6 +776,20 @@ export type UserUpdateOneRequiredWithoutSavedViewsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSavedViewsInput, Prisma.UserUpdateWithoutSavedViewsInput>, Prisma.UserUncheckedUpdateWithoutSavedViewsInput>
 }
 
+export type UserCreateNestedOneWithoutDocMembershipsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDocMembershipsInput, Prisma.UserUncheckedCreateWithoutDocMembershipsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDocMembershipsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutDocMembershipsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDocMembershipsInput, Prisma.UserUncheckedCreateWithoutDocMembershipsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDocMembershipsInput
+  upsert?: Prisma.UserUpsertWithoutDocMembershipsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDocMembershipsInput, Prisma.UserUpdateWithoutDocMembershipsInput>, Prisma.UserUncheckedUpdateWithoutDocMembershipsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id: string
   name: string
@@ -794,6 +815,7 @@ export type UserCreateWithoutSessionsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -821,6 +843,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -864,6 +887,7 @@ export type UserUpdateWithoutSessionsInput = {
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -891,6 +915,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAccountsInput = {
@@ -918,6 +943,7 @@ export type UserCreateWithoutAccountsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -945,6 +971,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -988,6 +1015,7 @@ export type UserUpdateWithoutAccountsInput = {
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -1015,6 +1043,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPasskeysInput = {
@@ -1042,6 +1071,7 @@ export type UserCreateWithoutPasskeysInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPasskeysInput = {
@@ -1069,6 +1099,7 @@ export type UserUncheckedCreateWithoutPasskeysInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPasskeysInput = {
@@ -1112,6 +1143,7 @@ export type UserUpdateWithoutPasskeysInput = {
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPasskeysInput = {
@@ -1139,6 +1171,7 @@ export type UserUncheckedUpdateWithoutPasskeysInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTwofactorsInput = {
@@ -1166,6 +1199,7 @@ export type UserCreateWithoutTwofactorsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTwofactorsInput = {
@@ -1193,6 +1227,7 @@ export type UserUncheckedCreateWithoutTwofactorsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTwofactorsInput = {
@@ -1236,6 +1271,7 @@ export type UserUpdateWithoutTwofactorsInput = {
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTwofactorsInput = {
@@ -1263,6 +1299,7 @@ export type UserUncheckedUpdateWithoutTwofactorsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutMembersInput = {
@@ -1290,6 +1327,7 @@ export type UserCreateWithoutMembersInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutMembersInput = {
@@ -1317,6 +1355,7 @@ export type UserUncheckedCreateWithoutMembersInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutMembersInput = {
@@ -1360,6 +1399,7 @@ export type UserUpdateWithoutMembersInput = {
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMembersInput = {
@@ -1387,6 +1427,7 @@ export type UserUncheckedUpdateWithoutMembersInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutInvitationsInput = {
@@ -1414,6 +1455,7 @@ export type UserCreateWithoutInvitationsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutInvitationsInput = {
@@ -1441,6 +1483,7 @@ export type UserUncheckedCreateWithoutInvitationsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutInvitationsInput = {
@@ -1484,6 +1527,7 @@ export type UserUpdateWithoutInvitationsInput = {
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInvitationsInput = {
@@ -1511,6 +1555,7 @@ export type UserUncheckedUpdateWithoutInvitationsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutBillingCustomersInput = {
@@ -1538,6 +1583,7 @@ export type UserCreateWithoutBillingCustomersInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutBillingCustomersInput = {
@@ -1565,6 +1611,7 @@ export type UserUncheckedCreateWithoutBillingCustomersInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutBillingCustomersInput = {
@@ -1608,6 +1655,7 @@ export type UserUpdateWithoutBillingCustomersInput = {
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBillingCustomersInput = {
@@ -1635,6 +1683,7 @@ export type UserUncheckedUpdateWithoutBillingCustomersInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutProjectsInput = {
@@ -1662,6 +1711,7 @@ export type UserCreateWithoutProjectsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProjectsInput = {
@@ -1689,6 +1739,7 @@ export type UserUncheckedCreateWithoutProjectsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProjectsInput = {
@@ -1732,6 +1783,7 @@ export type UserUpdateWithoutProjectsInput = {
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectsInput = {
@@ -1759,6 +1811,7 @@ export type UserUncheckedUpdateWithoutProjectsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTagsInput = {
@@ -1786,6 +1839,7 @@ export type UserCreateWithoutTagsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTagsInput = {
@@ -1813,6 +1867,7 @@ export type UserUncheckedCreateWithoutTagsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTagsInput = {
@@ -1856,6 +1911,7 @@ export type UserUpdateWithoutTagsInput = {
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTagsInput = {
@@ -1883,6 +1939,7 @@ export type UserUncheckedUpdateWithoutTagsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAssetsInput = {
@@ -1910,6 +1967,7 @@ export type UserCreateWithoutAssetsInput = {
   tags?: Prisma.TagCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAssetsInput = {
@@ -1937,6 +1995,7 @@ export type UserUncheckedCreateWithoutAssetsInput = {
   tags?: Prisma.TagUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAssetsInput = {
@@ -1980,6 +2039,7 @@ export type UserUpdateWithoutAssetsInput = {
   tags?: Prisma.TagUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAssetsInput = {
@@ -2007,6 +2067,7 @@ export type UserUncheckedUpdateWithoutAssetsInput = {
   tags?: Prisma.TagUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutJobsInput = {
@@ -2034,6 +2095,7 @@ export type UserCreateWithoutJobsInput = {
   tags?: Prisma.TagCreateNestedManyWithoutUserInput
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutJobsInput = {
@@ -2061,6 +2123,7 @@ export type UserUncheckedCreateWithoutJobsInput = {
   tags?: Prisma.TagUncheckedCreateNestedManyWithoutUserInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutJobsInput = {
@@ -2104,6 +2167,7 @@ export type UserUpdateWithoutJobsInput = {
   tags?: Prisma.TagUpdateManyWithoutUserNestedInput
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutJobsInput = {
@@ -2131,6 +2195,7 @@ export type UserUncheckedUpdateWithoutJobsInput = {
   tags?: Prisma.TagUncheckedUpdateManyWithoutUserNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSavedViewsInput = {
@@ -2158,6 +2223,7 @@ export type UserCreateWithoutSavedViewsInput = {
   tags?: Prisma.TagCreateNestedManyWithoutUserInput
   assets?: Prisma.AssetCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSavedViewsInput = {
@@ -2185,6 +2251,7 @@ export type UserUncheckedCreateWithoutSavedViewsInput = {
   tags?: Prisma.TagUncheckedCreateNestedManyWithoutUserInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
+  docMemberships?: Prisma.DocMemberUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSavedViewsInput = {
@@ -2228,6 +2295,7 @@ export type UserUpdateWithoutSavedViewsInput = {
   tags?: Prisma.TagUpdateManyWithoutUserNestedInput
   assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSavedViewsInput = {
@@ -2255,6 +2323,135 @@ export type UserUncheckedUpdateWithoutSavedViewsInput = {
   tags?: Prisma.TagUncheckedUpdateManyWithoutUserNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
+  docMemberships?: Prisma.DocMemberUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutDocMembershipsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  twoFactorEnabled?: boolean | null
+  isAnonymous?: boolean | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorCreateNestedManyWithoutUserInput
+  members?: Prisma.MemberCreateNestedManyWithoutUserInput
+  invitations?: Prisma.InvitationCreateNestedManyWithoutUserInput
+  billingCustomers?: Prisma.CustomerCreateNestedManyWithoutUserInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutUserInput
+  tags?: Prisma.TagCreateNestedManyWithoutUserInput
+  assets?: Prisma.AssetCreateNestedManyWithoutUserInput
+  jobs?: Prisma.JobCreateNestedManyWithoutUserInput
+  savedViews?: Prisma.SavedViewCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutDocMembershipsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  twoFactorEnabled?: boolean | null
+  isAnonymous?: boolean | null
+  role?: string | null
+  banned?: boolean | null
+  banReason?: string | null
+  banExpires?: Date | string | null
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  passkeys?: Prisma.PasskeyUncheckedCreateNestedManyWithoutUserInput
+  twofactors?: Prisma.TwoFactorUncheckedCreateNestedManyWithoutUserInput
+  members?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput
+  invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutUserInput
+  billingCustomers?: Prisma.CustomerUncheckedCreateNestedManyWithoutUserInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutUserInput
+  tags?: Prisma.TagUncheckedCreateNestedManyWithoutUserInput
+  assets?: Prisma.AssetUncheckedCreateNestedManyWithoutUserInput
+  jobs?: Prisma.JobUncheckedCreateNestedManyWithoutUserInput
+  savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutDocMembershipsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDocMembershipsInput, Prisma.UserUncheckedCreateWithoutDocMembershipsInput>
+}
+
+export type UserUpsertWithoutDocMembershipsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDocMembershipsInput, Prisma.UserUncheckedUpdateWithoutDocMembershipsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDocMembershipsInput, Prisma.UserUncheckedCreateWithoutDocMembershipsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDocMembershipsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDocMembershipsInput, Prisma.UserUncheckedUpdateWithoutDocMembershipsInput>
+}
+
+export type UserUpdateWithoutDocMembershipsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isAnonymous?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUpdateManyWithoutUserNestedInput
+  members?: Prisma.MemberUpdateManyWithoutUserNestedInput
+  invitations?: Prisma.InvitationUpdateManyWithoutUserNestedInput
+  billingCustomers?: Prisma.CustomerUpdateManyWithoutUserNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutUserNestedInput
+  tags?: Prisma.TagUpdateManyWithoutUserNestedInput
+  assets?: Prisma.AssetUpdateManyWithoutUserNestedInput
+  jobs?: Prisma.JobUpdateManyWithoutUserNestedInput
+  savedViews?: Prisma.SavedViewUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDocMembershipsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isAnonymous?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banned?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  banExpires?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  passkeys?: Prisma.PasskeyUncheckedUpdateManyWithoutUserNestedInput
+  twofactors?: Prisma.TwoFactorUncheckedUpdateManyWithoutUserNestedInput
+  members?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput
+  invitations?: Prisma.InvitationUncheckedUpdateManyWithoutUserNestedInput
+  billingCustomers?: Prisma.CustomerUncheckedUpdateManyWithoutUserNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutUserNestedInput
+  tags?: Prisma.TagUncheckedUpdateManyWithoutUserNestedInput
+  assets?: Prisma.AssetUncheckedUpdateManyWithoutUserNestedInput
+  jobs?: Prisma.JobUncheckedUpdateManyWithoutUserNestedInput
+  savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -2275,6 +2472,7 @@ export type UserCountOutputType = {
   assets: number
   jobs: number
   savedViews: number
+  docMemberships: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2290,6 +2488,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   assets?: boolean | UserCountOutputTypeCountAssetsArgs
   jobs?: boolean | UserCountOutputTypeCountJobsArgs
   savedViews?: boolean | UserCountOutputTypeCountSavedViewsArgs
+  docMemberships?: boolean | UserCountOutputTypeCountDocMembershipsArgs
 }
 
 /**
@@ -2386,6 +2585,13 @@ export type UserCountOutputTypeCountSavedViewsArgs<ExtArgs extends runtime.Types
   where?: Prisma.SavedViewWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountDocMembershipsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DocMemberWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2413,6 +2619,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   assets?: boolean | Prisma.User$assetsArgs<ExtArgs>
   jobs?: boolean | Prisma.User$jobsArgs<ExtArgs>
   savedViews?: boolean | Prisma.User$savedViewsArgs<ExtArgs>
+  docMemberships?: boolean | Prisma.User$docMembershipsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2478,6 +2685,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   assets?: boolean | Prisma.User$assetsArgs<ExtArgs>
   jobs?: boolean | Prisma.User$jobsArgs<ExtArgs>
   savedViews?: boolean | Prisma.User$savedViewsArgs<ExtArgs>
+  docMemberships?: boolean | Prisma.User$docMembershipsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2498,6 +2706,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     assets: Prisma.$AssetPayload<ExtArgs>[]
     jobs: Prisma.$JobPayload<ExtArgs>[]
     savedViews: Prisma.$SavedViewPayload<ExtArgs>[]
+    docMemberships: Prisma.$DocMemberPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2919,6 +3128,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   assets<T extends Prisma.User$assetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$assetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AssetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   jobs<T extends Prisma.User$jobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$jobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   savedViews<T extends Prisma.User$savedViewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$savedViewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SavedViewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  docMemberships<T extends Prisma.User$docMembershipsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$docMembershipsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DocMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3639,6 +3849,30 @@ export type User$savedViewsArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   distinct?: Prisma.SavedViewScalarFieldEnum | Prisma.SavedViewScalarFieldEnum[]
+}
+
+/**
+ * User.docMemberships
+ */
+export type User$docMembershipsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DocMember
+   */
+  select?: Prisma.DocMemberSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DocMember
+   */
+  omit?: Prisma.DocMemberOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DocMemberInclude<ExtArgs> | null
+  where?: Prisma.DocMemberWhereInput
+  orderBy?: Prisma.DocMemberOrderByWithRelationInput | Prisma.DocMemberOrderByWithRelationInput[]
+  cursor?: Prisma.DocMemberWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DocMemberScalarFieldEnum | Prisma.DocMemberScalarFieldEnum[]
 }
 
 /**

@@ -4,13 +4,25 @@ import { MongooseModule, MongooseModuleOptions } from '@nestjs/mongoose'
 
 import { Connection } from 'mongoose'
 
+import { DocContentDao } from './daos/doc-content.dao'
+import { DocSnapshotDao } from './daos/doc-snapshot.dao'
 import { InfographicDao } from './daos/infographic.dao'
 import { NotificationDao } from './daos/notification.dao'
 import { MongoConfig } from './mongo.config'
+import { DocContentDoc, DocContentSchema } from './schemas/doc-content.schema'
+import { DocSnapshotDoc, DocSnapshotSchema } from './schemas/doc-snapshot.schema'
 import { InfographicDoc, InfographicSchema } from './schemas/infographic.schema'
 import { NotificationDoc, NotificationSchema } from './schemas/notification.schema'
 
 const mongoFeatureSchemas = [
+  {
+    name: DocContentDoc.name,
+    schema: DocContentSchema
+  },
+  {
+    name: DocSnapshotDoc.name,
+    schema: DocSnapshotSchema
+  },
   {
     name: InfographicDoc.name,
     schema: InfographicSchema
@@ -21,7 +33,7 @@ const mongoFeatureSchemas = [
   }
 ]
 
-const mongoDaoProviders = [InfographicDao, NotificationDao]
+const mongoDaoProviders = [DocContentDao, DocSnapshotDao, InfographicDao, NotificationDao]
 
 function createMongoRootImport(): DynamicModule {
   return MongooseModule.forRootAsync({

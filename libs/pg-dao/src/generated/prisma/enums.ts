@@ -91,3 +91,20 @@ export const JobStatus = {
 } as const
 
 export type JobStatus = (typeof JobStatus)[keyof typeof JobStatus]
+
+
+export const DocRole = {
+  owner: 'owner',
+  editor: 'editor',
+  viewer: 'viewer'
+} as const
+
+export type DocRole = (typeof DocRole)[keyof typeof DocRole]
+
+
+export const DocWorkspaceRole = {
+  editor: 'editor',
+  viewer: 'viewer'
+} as const
+
+export type DocWorkspaceRole = (typeof DocWorkspaceRole)[keyof typeof DocWorkspaceRole]

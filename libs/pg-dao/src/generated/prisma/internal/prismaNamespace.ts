@@ -418,6 +418,8 @@ export const ModelName = {
   AssetTag: 'AssetTag',
   Job: 'Job',
   SavedView: 'SavedView',
+  Doc: 'Doc',
+  DocMember: 'DocMember',
   InboxMessage: 'InboxMessage',
   FeatureFlag: 'FeatureFlag'
 } as const
@@ -435,7 +437,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "passkey" | "twoFactor" | "organization" | "member" | "invitation" | "organizationRole" | "webhookEvent" | "customer" | "subscription" | "order" | "project" | "tag" | "asset" | "assetVersion" | "assetTag" | "job" | "savedView" | "inboxMessage" | "featureFlag"
+    modelProps: "user" | "session" | "account" | "verification" | "passkey" | "twoFactor" | "organization" | "member" | "invitation" | "organizationRole" | "webhookEvent" | "customer" | "subscription" | "order" | "project" | "tag" | "asset" | "assetVersion" | "assetTag" | "job" | "savedView" | "doc" | "docMember" | "inboxMessage" | "featureFlag"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1993,6 +1995,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Doc: {
+      payload: Prisma.$DocPayload<ExtArgs>
+      fields: Prisma.DocFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DocFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DocFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocPayload>
+        }
+        findFirst: {
+          args: Prisma.DocFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DocFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocPayload>
+        }
+        findMany: {
+          args: Prisma.DocFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocPayload>[]
+        }
+        create: {
+          args: Prisma.DocCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocPayload>
+        }
+        createMany: {
+          args: Prisma.DocCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DocCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocPayload>[]
+        }
+        delete: {
+          args: Prisma.DocDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocPayload>
+        }
+        update: {
+          args: Prisma.DocUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocPayload>
+        }
+        deleteMany: {
+          args: Prisma.DocDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DocUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DocUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocPayload>[]
+        }
+        upsert: {
+          args: Prisma.DocUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocPayload>
+        }
+        aggregate: {
+          args: Prisma.DocAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDoc>
+        }
+        groupBy: {
+          args: Prisma.DocGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DocGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DocCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DocCountAggregateOutputType> | number
+        }
+      }
+    }
+    DocMember: {
+      payload: Prisma.$DocMemberPayload<ExtArgs>
+      fields: Prisma.DocMemberFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DocMemberFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocMemberPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DocMemberFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocMemberPayload>
+        }
+        findFirst: {
+          args: Prisma.DocMemberFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocMemberPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DocMemberFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocMemberPayload>
+        }
+        findMany: {
+          args: Prisma.DocMemberFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocMemberPayload>[]
+        }
+        create: {
+          args: Prisma.DocMemberCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocMemberPayload>
+        }
+        createMany: {
+          args: Prisma.DocMemberCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DocMemberCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocMemberPayload>[]
+        }
+        delete: {
+          args: Prisma.DocMemberDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocMemberPayload>
+        }
+        update: {
+          args: Prisma.DocMemberUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocMemberPayload>
+        }
+        deleteMany: {
+          args: Prisma.DocMemberDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DocMemberUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DocMemberUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocMemberPayload>[]
+        }
+        upsert: {
+          args: Prisma.DocMemberUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocMemberPayload>
+        }
+        aggregate: {
+          args: Prisma.DocMemberAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDocMember>
+        }
+        groupBy: {
+          args: Prisma.DocMemberGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DocMemberGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DocMemberCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DocMemberCountAggregateOutputType> | number
+        }
+      }
+    }
     InboxMessage: {
       payload: Prisma.$InboxMessagePayload<ExtArgs>
       fields: Prisma.InboxMessageFieldRefs
@@ -2501,6 +2651,31 @@ export const SavedViewScalarFieldEnum = {
 export type SavedViewScalarFieldEnum = (typeof SavedViewScalarFieldEnum)[keyof typeof SavedViewScalarFieldEnum]
 
 
+export const DocScalarFieldEnum = {
+  assetId: 'assetId',
+  organizationId: 'organizationId',
+  workspaceRole: 'workspaceRole',
+  wordCount: 'wordCount',
+  contentUpdatedAt: 'contentUpdatedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DocScalarFieldEnum = (typeof DocScalarFieldEnum)[keyof typeof DocScalarFieldEnum]
+
+
+export const DocMemberScalarFieldEnum = {
+  docId: 'docId',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  role: 'role',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DocMemberScalarFieldEnum = (typeof DocMemberScalarFieldEnum)[keyof typeof DocMemberScalarFieldEnum]
+
+
 export const InboxMessageScalarFieldEnum = {
   id: 'id',
   consumer: 'consumer',
@@ -2773,6 +2948,34 @@ export type ListEnumJobStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Pr
 
 
 /**
+ * Reference to a field of type 'DocWorkspaceRole'
+ */
+export type EnumDocWorkspaceRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DocWorkspaceRole'>
+    
+
+
+/**
+ * Reference to a field of type 'DocWorkspaceRole[]'
+ */
+export type ListEnumDocWorkspaceRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DocWorkspaceRole[]'>
+    
+
+
+/**
+ * Reference to a field of type 'DocRole'
+ */
+export type EnumDocRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DocRole'>
+    
+
+
+/**
+ * Reference to a field of type 'DocRole[]'
+ */
+export type ListEnumDocRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DocRole[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -2957,6 +3160,8 @@ export type GlobalOmitConfig = {
   assetTag?: Prisma.AssetTagOmit
   job?: Prisma.JobOmit
   savedView?: Prisma.SavedViewOmit
+  doc?: Prisma.DocOmit
+  docMember?: Prisma.DocMemberOmit
   inboxMessage?: Prisma.InboxMessageOmit
   featureFlag?: Prisma.FeatureFlagOmit
 }

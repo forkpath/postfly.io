@@ -348,6 +348,7 @@ export type AssetWhereInput = {
   versions?: Prisma.AssetVersionListRelationFilter
   tags?: Prisma.AssetTagListRelationFilter
   jobs?: Prisma.JobListRelationFilter
+  doc?: Prisma.XOR<Prisma.DocNullableScalarRelationFilter, Prisma.DocWhereInput> | null
 }
 
 export type AssetOrderByWithRelationInput = {
@@ -378,6 +379,7 @@ export type AssetOrderByWithRelationInput = {
   versions?: Prisma.AssetVersionOrderByRelationAggregateInput
   tags?: Prisma.AssetTagOrderByRelationAggregateInput
   jobs?: Prisma.JobOrderByRelationAggregateInput
+  doc?: Prisma.DocOrderByWithRelationInput
 }
 
 export type AssetWhereUniqueInput = Prisma.AtLeast<{
@@ -411,6 +413,7 @@ export type AssetWhereUniqueInput = Prisma.AtLeast<{
   versions?: Prisma.AssetVersionListRelationFilter
   tags?: Prisma.AssetTagListRelationFilter
   jobs?: Prisma.JobListRelationFilter
+  doc?: Prisma.XOR<Prisma.DocNullableScalarRelationFilter, Prisma.DocWhereInput> | null
 }, "id">
 
 export type AssetOrderByWithAggregationInput = {
@@ -489,6 +492,7 @@ export type AssetCreateInput = {
   versions?: Prisma.AssetVersionCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateInput = {
@@ -515,6 +519,7 @@ export type AssetUncheckedCreateInput = {
   versions?: Prisma.AssetVersionUncheckedCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagUncheckedCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUpdateInput = {
@@ -541,6 +546,7 @@ export type AssetUpdateInput = {
   versions?: Prisma.AssetVersionUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateInput = {
@@ -567,6 +573,7 @@ export type AssetUncheckedUpdateInput = {
   versions?: Prisma.AssetVersionUncheckedUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUncheckedUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUncheckedUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetCreateManyInput = {
@@ -979,6 +986,20 @@ export type AssetUpdateOneWithoutJobsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.AssetUpdateToOneWithWhereWithoutJobsInput, Prisma.AssetUpdateWithoutJobsInput>, Prisma.AssetUncheckedUpdateWithoutJobsInput>
 }
 
+export type AssetCreateNestedOneWithoutDocInput = {
+  create?: Prisma.XOR<Prisma.AssetCreateWithoutDocInput, Prisma.AssetUncheckedCreateWithoutDocInput>
+  connectOrCreate?: Prisma.AssetCreateOrConnectWithoutDocInput
+  connect?: Prisma.AssetWhereUniqueInput
+}
+
+export type AssetUpdateOneRequiredWithoutDocNestedInput = {
+  create?: Prisma.XOR<Prisma.AssetCreateWithoutDocInput, Prisma.AssetUncheckedCreateWithoutDocInput>
+  connectOrCreate?: Prisma.AssetCreateOrConnectWithoutDocInput
+  upsert?: Prisma.AssetUpsertWithoutDocInput
+  connect?: Prisma.AssetWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AssetUpdateToOneWithWhereWithoutDocInput, Prisma.AssetUpdateWithoutDocInput>, Prisma.AssetUncheckedUpdateWithoutDocInput>
+}
+
 export type AssetCreateWithoutUserInput = {
   id?: string
   type: $Enums.AssetType
@@ -1002,6 +1023,7 @@ export type AssetCreateWithoutUserInput = {
   versions?: Prisma.AssetVersionCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutUserInput = {
@@ -1027,6 +1049,7 @@ export type AssetUncheckedCreateWithoutUserInput = {
   versions?: Prisma.AssetVersionUncheckedCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagUncheckedCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutUserInput = {
@@ -1103,6 +1126,7 @@ export type AssetCreateWithoutOrganizationInput = {
   versions?: Prisma.AssetVersionCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutOrganizationInput = {
@@ -1128,6 +1152,7 @@ export type AssetUncheckedCreateWithoutOrganizationInput = {
   versions?: Prisma.AssetVersionUncheckedCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagUncheckedCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutOrganizationInput = {
@@ -1179,6 +1204,7 @@ export type AssetCreateWithoutProjectInput = {
   versions?: Prisma.AssetVersionCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutProjectInput = {
@@ -1204,6 +1230,7 @@ export type AssetUncheckedCreateWithoutProjectInput = {
   versions?: Prisma.AssetVersionUncheckedCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagUncheckedCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutProjectInput = {
@@ -1255,6 +1282,7 @@ export type AssetCreateWithoutDuplicatesInput = {
   versions?: Prisma.AssetVersionCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutDuplicatesInput = {
@@ -1280,6 +1308,7 @@ export type AssetUncheckedCreateWithoutDuplicatesInput = {
   versions?: Prisma.AssetVersionUncheckedCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagUncheckedCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutDuplicatesInput = {
@@ -1310,6 +1339,7 @@ export type AssetCreateWithoutDuplicateOfInput = {
   versions?: Prisma.AssetVersionCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutDuplicateOfInput = {
@@ -1335,6 +1365,7 @@ export type AssetUncheckedCreateWithoutDuplicateOfInput = {
   versions?: Prisma.AssetVersionUncheckedCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagUncheckedCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutDuplicateOfInput = {
@@ -1381,6 +1412,7 @@ export type AssetUpdateWithoutDuplicatesInput = {
   versions?: Prisma.AssetVersionUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutDuplicatesInput = {
@@ -1406,6 +1438,7 @@ export type AssetUncheckedUpdateWithoutDuplicatesInput = {
   versions?: Prisma.AssetVersionUncheckedUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUncheckedUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUncheckedUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUpsertWithWhereUniqueWithoutDuplicateOfInput = {
@@ -1447,6 +1480,7 @@ export type AssetCreateWithoutVersionsInput = {
   duplicates?: Prisma.AssetCreateNestedManyWithoutDuplicateOfInput
   tags?: Prisma.AssetTagCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutVersionsInput = {
@@ -1472,6 +1506,7 @@ export type AssetUncheckedCreateWithoutVersionsInput = {
   duplicates?: Prisma.AssetUncheckedCreateNestedManyWithoutDuplicateOfInput
   tags?: Prisma.AssetTagUncheckedCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutVersionsInput = {
@@ -1513,6 +1548,7 @@ export type AssetUpdateWithoutVersionsInput = {
   duplicates?: Prisma.AssetUpdateManyWithoutDuplicateOfNestedInput
   tags?: Prisma.AssetTagUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutVersionsInput = {
@@ -1538,6 +1574,7 @@ export type AssetUncheckedUpdateWithoutVersionsInput = {
   duplicates?: Prisma.AssetUncheckedUpdateManyWithoutDuplicateOfNestedInput
   tags?: Prisma.AssetTagUncheckedUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUncheckedUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutTagsInput = {
@@ -1563,6 +1600,7 @@ export type AssetCreateWithoutTagsInput = {
   duplicates?: Prisma.AssetCreateNestedManyWithoutDuplicateOfInput
   versions?: Prisma.AssetVersionCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutTagsInput = {
@@ -1588,6 +1626,7 @@ export type AssetUncheckedCreateWithoutTagsInput = {
   duplicates?: Prisma.AssetUncheckedCreateNestedManyWithoutDuplicateOfInput
   versions?: Prisma.AssetVersionUncheckedCreateNestedManyWithoutAssetInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutTagsInput = {
@@ -1629,6 +1668,7 @@ export type AssetUpdateWithoutTagsInput = {
   duplicates?: Prisma.AssetUpdateManyWithoutDuplicateOfNestedInput
   versions?: Prisma.AssetVersionUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutTagsInput = {
@@ -1654,6 +1694,7 @@ export type AssetUncheckedUpdateWithoutTagsInput = {
   duplicates?: Prisma.AssetUncheckedUpdateManyWithoutDuplicateOfNestedInput
   versions?: Prisma.AssetVersionUncheckedUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUncheckedUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutJobsInput = {
@@ -1679,6 +1720,7 @@ export type AssetCreateWithoutJobsInput = {
   duplicates?: Prisma.AssetCreateNestedManyWithoutDuplicateOfInput
   versions?: Prisma.AssetVersionCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutJobsInput = {
@@ -1704,6 +1746,7 @@ export type AssetUncheckedCreateWithoutJobsInput = {
   duplicates?: Prisma.AssetUncheckedCreateNestedManyWithoutDuplicateOfInput
   versions?: Prisma.AssetVersionUncheckedCreateNestedManyWithoutAssetInput
   tags?: Prisma.AssetTagUncheckedCreateNestedManyWithoutAssetInput
+  doc?: Prisma.DocUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutJobsInput = {
@@ -1745,6 +1788,7 @@ export type AssetUpdateWithoutJobsInput = {
   duplicates?: Prisma.AssetUpdateManyWithoutDuplicateOfNestedInput
   versions?: Prisma.AssetVersionUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutJobsInput = {
@@ -1770,6 +1814,127 @@ export type AssetUncheckedUpdateWithoutJobsInput = {
   duplicates?: Prisma.AssetUncheckedUpdateManyWithoutDuplicateOfNestedInput
   versions?: Prisma.AssetVersionUncheckedUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUncheckedUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUncheckedUpdateOneWithoutAssetNestedInput
+}
+
+export type AssetCreateWithoutDocInput = {
+  id?: string
+  type: $Enums.AssetType
+  title: string
+  source?: $Enums.AssetSource
+  sourceUrl?: string | null
+  status?: $Enums.AssetStatus
+  mime: string
+  sizeBytes: bigint | number
+  durationMs?: number | null
+  width?: number | null
+  height?: number | null
+  contentHash?: string | null
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutAssetsInput
+  user: Prisma.UserCreateNestedOneWithoutAssetsInput
+  project?: Prisma.ProjectCreateNestedOneWithoutAssetsInput
+  duplicateOf?: Prisma.AssetCreateNestedOneWithoutDuplicatesInput
+  duplicates?: Prisma.AssetCreateNestedManyWithoutDuplicateOfInput
+  versions?: Prisma.AssetVersionCreateNestedManyWithoutAssetInput
+  tags?: Prisma.AssetTagCreateNestedManyWithoutAssetInput
+  jobs?: Prisma.JobCreateNestedManyWithoutAssetInput
+}
+
+export type AssetUncheckedCreateWithoutDocInput = {
+  id?: string
+  organizationId: string
+  userId: string
+  type: $Enums.AssetType
+  title: string
+  projectId?: string | null
+  source?: $Enums.AssetSource
+  sourceUrl?: string | null
+  status?: $Enums.AssetStatus
+  mime: string
+  sizeBytes: bigint | number
+  durationMs?: number | null
+  width?: number | null
+  height?: number | null
+  contentHash?: string | null
+  duplicateOfId?: string | null
+  deletedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  duplicates?: Prisma.AssetUncheckedCreateNestedManyWithoutDuplicateOfInput
+  versions?: Prisma.AssetVersionUncheckedCreateNestedManyWithoutAssetInput
+  tags?: Prisma.AssetTagUncheckedCreateNestedManyWithoutAssetInput
+  jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssetInput
+}
+
+export type AssetCreateOrConnectWithoutDocInput = {
+  where: Prisma.AssetWhereUniqueInput
+  create: Prisma.XOR<Prisma.AssetCreateWithoutDocInput, Prisma.AssetUncheckedCreateWithoutDocInput>
+}
+
+export type AssetUpsertWithoutDocInput = {
+  update: Prisma.XOR<Prisma.AssetUpdateWithoutDocInput, Prisma.AssetUncheckedUpdateWithoutDocInput>
+  create: Prisma.XOR<Prisma.AssetCreateWithoutDocInput, Prisma.AssetUncheckedCreateWithoutDocInput>
+  where?: Prisma.AssetWhereInput
+}
+
+export type AssetUpdateToOneWithWhereWithoutDocInput = {
+  where?: Prisma.AssetWhereInput
+  data: Prisma.XOR<Prisma.AssetUpdateWithoutDocInput, Prisma.AssetUncheckedUpdateWithoutDocInput>
+}
+
+export type AssetUpdateWithoutDocInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumAssetTypeFieldUpdateOperationsInput | $Enums.AssetType
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
+  mime?: Prisma.StringFieldUpdateOperationsInput | string
+  sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  contentHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutAssetsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutAssetsNestedInput
+  project?: Prisma.ProjectUpdateOneWithoutAssetsNestedInput
+  duplicateOf?: Prisma.AssetUpdateOneWithoutDuplicatesNestedInput
+  duplicates?: Prisma.AssetUpdateManyWithoutDuplicateOfNestedInput
+  versions?: Prisma.AssetVersionUpdateManyWithoutAssetNestedInput
+  tags?: Prisma.AssetTagUpdateManyWithoutAssetNestedInput
+  jobs?: Prisma.JobUpdateManyWithoutAssetNestedInput
+}
+
+export type AssetUncheckedUpdateWithoutDocInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumAssetTypeFieldUpdateOperationsInput | $Enums.AssetType
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
+  mime?: Prisma.StringFieldUpdateOperationsInput | string
+  sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  contentHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duplicateOfId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duplicates?: Prisma.AssetUncheckedUpdateManyWithoutDuplicateOfNestedInput
+  versions?: Prisma.AssetVersionUncheckedUpdateManyWithoutAssetNestedInput
+  tags?: Prisma.AssetTagUncheckedUpdateManyWithoutAssetNestedInput
+  jobs?: Prisma.JobUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateManyUserInput = {
@@ -1816,6 +1981,7 @@ export type AssetUpdateWithoutUserInput = {
   versions?: Prisma.AssetVersionUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutUserInput = {
@@ -1841,6 +2007,7 @@ export type AssetUncheckedUpdateWithoutUserInput = {
   versions?: Prisma.AssetVersionUncheckedUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUncheckedUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUncheckedUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateManyWithoutUserInput = {
@@ -1908,6 +2075,7 @@ export type AssetUpdateWithoutOrganizationInput = {
   versions?: Prisma.AssetVersionUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutOrganizationInput = {
@@ -1933,6 +2101,7 @@ export type AssetUncheckedUpdateWithoutOrganizationInput = {
   versions?: Prisma.AssetVersionUncheckedUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUncheckedUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUncheckedUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateManyWithoutOrganizationInput = {
@@ -2000,6 +2169,7 @@ export type AssetUpdateWithoutProjectInput = {
   versions?: Prisma.AssetVersionUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutProjectInput = {
@@ -2025,6 +2195,7 @@ export type AssetUncheckedUpdateWithoutProjectInput = {
   versions?: Prisma.AssetVersionUncheckedUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUncheckedUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUncheckedUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateManyWithoutProjectInput = {
@@ -2092,6 +2263,7 @@ export type AssetUpdateWithoutDuplicateOfInput = {
   versions?: Prisma.AssetVersionUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutDuplicateOfInput = {
@@ -2117,6 +2289,7 @@ export type AssetUncheckedUpdateWithoutDuplicateOfInput = {
   versions?: Prisma.AssetVersionUncheckedUpdateManyWithoutAssetNestedInput
   tags?: Prisma.AssetTagUncheckedUpdateManyWithoutAssetNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutAssetNestedInput
+  doc?: Prisma.DocUncheckedUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateManyWithoutDuplicateOfInput = {
@@ -2226,6 +2399,7 @@ export type AssetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   versions?: boolean | Prisma.Asset$versionsArgs<ExtArgs>
   tags?: boolean | Prisma.Asset$tagsArgs<ExtArgs>
   jobs?: boolean | Prisma.Asset$jobsArgs<ExtArgs>
+  doc?: boolean | Prisma.Asset$docArgs<ExtArgs>
   _count?: boolean | Prisma.AssetCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["asset"]>
 
@@ -2313,6 +2487,7 @@ export type AssetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   versions?: boolean | Prisma.Asset$versionsArgs<ExtArgs>
   tags?: boolean | Prisma.Asset$tagsArgs<ExtArgs>
   jobs?: boolean | Prisma.Asset$jobsArgs<ExtArgs>
+  doc?: boolean | Prisma.Asset$docArgs<ExtArgs>
   _count?: boolean | Prisma.AssetCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type AssetIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2339,6 +2514,7 @@ export type $AssetPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     versions: Prisma.$AssetVersionPayload<ExtArgs>[]
     tags: Prisma.$AssetTagPayload<ExtArgs>[]
     jobs: Prisma.$JobPayload<ExtArgs>[]
+    doc: Prisma.$DocPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2762,6 +2938,7 @@ export interface Prisma__AssetClient<T, Null = never, ExtArgs extends runtime.Ty
   versions<T extends Prisma.Asset$versionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$versionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AssetVersionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tags<T extends Prisma.Asset$tagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$tagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AssetTagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   jobs<T extends Prisma.Asset$jobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$jobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  doc<T extends Prisma.Asset$docArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$docArgs<ExtArgs>>): Prisma.Prisma__DocClient<runtime.Types.Result.GetResult<Prisma.$DocPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3342,6 +3519,25 @@ export type Asset$jobsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
   take?: number
   skip?: number
   distinct?: Prisma.JobScalarFieldEnum | Prisma.JobScalarFieldEnum[]
+}
+
+/**
+ * Asset.doc
+ */
+export type Asset$docArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Doc
+   */
+  select?: Prisma.DocSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Doc
+   */
+  omit?: Prisma.DocOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DocInclude<ExtArgs> | null
+  where?: Prisma.DocWhereInput
 }
 
 /**

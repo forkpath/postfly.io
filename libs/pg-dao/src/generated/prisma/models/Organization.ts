@@ -198,6 +198,8 @@ export type OrganizationWhereInput = {
   assets?: Prisma.AssetListRelationFilter
   jobs?: Prisma.JobListRelationFilter
   savedViews?: Prisma.SavedViewListRelationFilter
+  docs?: Prisma.DocListRelationFilter
+  docMembers?: Prisma.DocMemberListRelationFilter
   organizationroles?: Prisma.OrganizationRoleListRelationFilter
 }
 
@@ -216,6 +218,8 @@ export type OrganizationOrderByWithRelationInput = {
   assets?: Prisma.AssetOrderByRelationAggregateInput
   jobs?: Prisma.JobOrderByRelationAggregateInput
   savedViews?: Prisma.SavedViewOrderByRelationAggregateInput
+  docs?: Prisma.DocOrderByRelationAggregateInput
+  docMembers?: Prisma.DocMemberOrderByRelationAggregateInput
   organizationroles?: Prisma.OrganizationRoleOrderByRelationAggregateInput
 }
 
@@ -237,6 +241,8 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   assets?: Prisma.AssetListRelationFilter
   jobs?: Prisma.JobListRelationFilter
   savedViews?: Prisma.SavedViewListRelationFilter
+  docs?: Prisma.DocListRelationFilter
+  docMembers?: Prisma.DocMemberListRelationFilter
   organizationroles?: Prisma.OrganizationRoleListRelationFilter
 }, "id" | "slug">
 
@@ -279,6 +285,8 @@ export type OrganizationCreateInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleCreateNestedManyWithoutOrganizationInput
 }
 
@@ -297,6 +305,8 @@ export type OrganizationUncheckedCreateInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocUncheckedCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberUncheckedCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
@@ -315,6 +325,8 @@ export type OrganizationUpdateInput = {
   assets?: Prisma.AssetUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -333,6 +345,8 @@ export type OrganizationUncheckedUpdateInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUncheckedUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUncheckedUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -528,6 +542,34 @@ export type OrganizationUpdateOneRequiredWithoutSavedViewsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutSavedViewsInput, Prisma.OrganizationUpdateWithoutSavedViewsInput>, Prisma.OrganizationUncheckedUpdateWithoutSavedViewsInput>
 }
 
+export type OrganizationCreateNestedOneWithoutDocsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutDocsInput, Prisma.OrganizationUncheckedCreateWithoutDocsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutDocsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutDocsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutDocsInput, Prisma.OrganizationUncheckedCreateWithoutDocsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutDocsInput
+  upsert?: Prisma.OrganizationUpsertWithoutDocsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutDocsInput, Prisma.OrganizationUpdateWithoutDocsInput>, Prisma.OrganizationUncheckedUpdateWithoutDocsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutDocMembersInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutDocMembersInput, Prisma.OrganizationUncheckedCreateWithoutDocMembersInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutDocMembersInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutDocMembersNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutDocMembersInput, Prisma.OrganizationUncheckedCreateWithoutDocMembersInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutDocMembersInput
+  upsert?: Prisma.OrganizationUpsertWithoutDocMembersInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutDocMembersInput, Prisma.OrganizationUpdateWithoutDocMembersInput>, Prisma.OrganizationUncheckedUpdateWithoutDocMembersInput>
+}
+
 export type OrganizationCreateWithoutMembersInput = {
   id: string
   name: string
@@ -542,6 +584,8 @@ export type OrganizationCreateWithoutMembersInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleCreateNestedManyWithoutOrganizationInput
 }
 
@@ -559,6 +603,8 @@ export type OrganizationUncheckedCreateWithoutMembersInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocUncheckedCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberUncheckedCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
@@ -592,6 +638,8 @@ export type OrganizationUpdateWithoutMembersInput = {
   assets?: Prisma.AssetUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -609,6 +657,8 @@ export type OrganizationUncheckedUpdateWithoutMembersInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUncheckedUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUncheckedUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -626,6 +676,8 @@ export type OrganizationCreateWithoutInvitationsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleCreateNestedManyWithoutOrganizationInput
 }
 
@@ -643,6 +695,8 @@ export type OrganizationUncheckedCreateWithoutInvitationsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocUncheckedCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberUncheckedCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
@@ -676,6 +730,8 @@ export type OrganizationUpdateWithoutInvitationsInput = {
   assets?: Prisma.AssetUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -693,6 +749,8 @@ export type OrganizationUncheckedUpdateWithoutInvitationsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUncheckedUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUncheckedUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -711,6 +769,8 @@ export type OrganizationCreateWithoutOrganizationrolesInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutOrganizationrolesInput = {
@@ -728,6 +788,8 @@ export type OrganizationUncheckedCreateWithoutOrganizationrolesInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocUncheckedCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutOrganizationrolesInput = {
@@ -761,6 +823,8 @@ export type OrganizationUpdateWithoutOrganizationrolesInput = {
   assets?: Prisma.AssetUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutOrganizationrolesInput = {
@@ -778,6 +842,8 @@ export type OrganizationUncheckedUpdateWithoutOrganizationrolesInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUncheckedUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutBillingCustomersInput = {
@@ -794,6 +860,8 @@ export type OrganizationCreateWithoutBillingCustomersInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleCreateNestedManyWithoutOrganizationInput
 }
 
@@ -811,6 +879,8 @@ export type OrganizationUncheckedCreateWithoutBillingCustomersInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocUncheckedCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberUncheckedCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
@@ -844,6 +914,8 @@ export type OrganizationUpdateWithoutBillingCustomersInput = {
   assets?: Prisma.AssetUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -861,6 +933,8 @@ export type OrganizationUncheckedUpdateWithoutBillingCustomersInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUncheckedUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUncheckedUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -878,6 +952,8 @@ export type OrganizationCreateWithoutProjectsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleCreateNestedManyWithoutOrganizationInput
 }
 
@@ -895,6 +971,8 @@ export type OrganizationUncheckedCreateWithoutProjectsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocUncheckedCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberUncheckedCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
@@ -928,6 +1006,8 @@ export type OrganizationUpdateWithoutProjectsInput = {
   assets?: Prisma.AssetUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -945,6 +1025,8 @@ export type OrganizationUncheckedUpdateWithoutProjectsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUncheckedUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUncheckedUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -962,6 +1044,8 @@ export type OrganizationCreateWithoutTagsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleCreateNestedManyWithoutOrganizationInput
 }
 
@@ -979,6 +1063,8 @@ export type OrganizationUncheckedCreateWithoutTagsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocUncheckedCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberUncheckedCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
@@ -1012,6 +1098,8 @@ export type OrganizationUpdateWithoutTagsInput = {
   assets?: Prisma.AssetUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -1029,6 +1117,8 @@ export type OrganizationUncheckedUpdateWithoutTagsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUncheckedUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUncheckedUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -1046,6 +1136,8 @@ export type OrganizationCreateWithoutAssetsInput = {
   tags?: Prisma.TagCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleCreateNestedManyWithoutOrganizationInput
 }
 
@@ -1063,6 +1155,8 @@ export type OrganizationUncheckedCreateWithoutAssetsInput = {
   tags?: Prisma.TagUncheckedCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocUncheckedCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberUncheckedCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
@@ -1096,6 +1190,8 @@ export type OrganizationUpdateWithoutAssetsInput = {
   tags?: Prisma.TagUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -1113,6 +1209,8 @@ export type OrganizationUncheckedUpdateWithoutAssetsInput = {
   tags?: Prisma.TagUncheckedUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUncheckedUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUncheckedUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -1130,6 +1228,8 @@ export type OrganizationCreateWithoutJobsInput = {
   tags?: Prisma.TagCreateNestedManyWithoutOrganizationInput
   assets?: Prisma.AssetCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleCreateNestedManyWithoutOrganizationInput
 }
 
@@ -1147,6 +1247,8 @@ export type OrganizationUncheckedCreateWithoutJobsInput = {
   tags?: Prisma.TagUncheckedCreateNestedManyWithoutOrganizationInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOrganizationInput
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocUncheckedCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberUncheckedCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
@@ -1180,6 +1282,8 @@ export type OrganizationUpdateWithoutJobsInput = {
   tags?: Prisma.TagUpdateManyWithoutOrganizationNestedInput
   assets?: Prisma.AssetUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -1197,6 +1301,8 @@ export type OrganizationUncheckedUpdateWithoutJobsInput = {
   tags?: Prisma.TagUncheckedUpdateManyWithoutOrganizationNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOrganizationNestedInput
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUncheckedUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUncheckedUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -1214,6 +1320,8 @@ export type OrganizationCreateWithoutSavedViewsInput = {
   tags?: Prisma.TagCreateNestedManyWithoutOrganizationInput
   assets?: Prisma.AssetCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleCreateNestedManyWithoutOrganizationInput
 }
 
@@ -1231,6 +1339,8 @@ export type OrganizationUncheckedCreateWithoutSavedViewsInput = {
   tags?: Prisma.TagUncheckedCreateNestedManyWithoutOrganizationInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOrganizationInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocUncheckedCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberUncheckedCreateNestedManyWithoutOrganizationInput
   organizationroles?: Prisma.OrganizationRoleUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
@@ -1264,6 +1374,8 @@ export type OrganizationUpdateWithoutSavedViewsInput = {
   tags?: Prisma.TagUpdateManyWithoutOrganizationNestedInput
   assets?: Prisma.AssetUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -1281,6 +1393,192 @@ export type OrganizationUncheckedUpdateWithoutSavedViewsInput = {
   tags?: Prisma.TagUncheckedUpdateManyWithoutOrganizationNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOrganizationNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUncheckedUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUncheckedUpdateManyWithoutOrganizationNestedInput
+  organizationroles?: Prisma.OrganizationRoleUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutDocsInput = {
+  id: string
+  name: string
+  slug: string
+  logo?: string | null
+  createdAt: Date | string
+  metadata?: string | null
+  members?: Prisma.MemberCreateNestedManyWithoutOrganizationInput
+  invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput
+  billingCustomers?: Prisma.CustomerCreateNestedManyWithoutOrganizationInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput
+  tags?: Prisma.TagCreateNestedManyWithoutOrganizationInput
+  assets?: Prisma.AssetCreateNestedManyWithoutOrganizationInput
+  jobs?: Prisma.JobCreateNestedManyWithoutOrganizationInput
+  savedViews?: Prisma.SavedViewCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberCreateNestedManyWithoutOrganizationInput
+  organizationroles?: Prisma.OrganizationRoleCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutDocsInput = {
+  id: string
+  name: string
+  slug: string
+  logo?: string | null
+  createdAt: Date | string
+  metadata?: string | null
+  members?: Prisma.MemberUncheckedCreateNestedManyWithoutOrganizationInput
+  invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomers?: Prisma.CustomerUncheckedCreateNestedManyWithoutOrganizationInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput
+  tags?: Prisma.TagUncheckedCreateNestedManyWithoutOrganizationInput
+  assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOrganizationInput
+  jobs?: Prisma.JobUncheckedCreateNestedManyWithoutOrganizationInput
+  savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutOrganizationInput
+  docMembers?: Prisma.DocMemberUncheckedCreateNestedManyWithoutOrganizationInput
+  organizationroles?: Prisma.OrganizationRoleUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutDocsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutDocsInput, Prisma.OrganizationUncheckedCreateWithoutDocsInput>
+}
+
+export type OrganizationUpsertWithoutDocsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutDocsInput, Prisma.OrganizationUncheckedUpdateWithoutDocsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutDocsInput, Prisma.OrganizationUncheckedCreateWithoutDocsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutDocsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutDocsInput, Prisma.OrganizationUncheckedUpdateWithoutDocsInput>
+}
+
+export type OrganizationUpdateWithoutDocsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  members?: Prisma.MemberUpdateManyWithoutOrganizationNestedInput
+  invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput
+  billingCustomers?: Prisma.CustomerUpdateManyWithoutOrganizationNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput
+  tags?: Prisma.TagUpdateManyWithoutOrganizationNestedInput
+  assets?: Prisma.AssetUpdateManyWithoutOrganizationNestedInput
+  jobs?: Prisma.JobUpdateManyWithoutOrganizationNestedInput
+  savedViews?: Prisma.SavedViewUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUpdateManyWithoutOrganizationNestedInput
+  organizationroles?: Prisma.OrganizationRoleUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutDocsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  members?: Prisma.MemberUncheckedUpdateManyWithoutOrganizationNestedInput
+  invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomers?: Prisma.CustomerUncheckedUpdateManyWithoutOrganizationNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput
+  tags?: Prisma.TagUncheckedUpdateManyWithoutOrganizationNestedInput
+  assets?: Prisma.AssetUncheckedUpdateManyWithoutOrganizationNestedInput
+  jobs?: Prisma.JobUncheckedUpdateManyWithoutOrganizationNestedInput
+  savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutOrganizationNestedInput
+  docMembers?: Prisma.DocMemberUncheckedUpdateManyWithoutOrganizationNestedInput
+  organizationroles?: Prisma.OrganizationRoleUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutDocMembersInput = {
+  id: string
+  name: string
+  slug: string
+  logo?: string | null
+  createdAt: Date | string
+  metadata?: string | null
+  members?: Prisma.MemberCreateNestedManyWithoutOrganizationInput
+  invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput
+  billingCustomers?: Prisma.CustomerCreateNestedManyWithoutOrganizationInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput
+  tags?: Prisma.TagCreateNestedManyWithoutOrganizationInput
+  assets?: Prisma.AssetCreateNestedManyWithoutOrganizationInput
+  jobs?: Prisma.JobCreateNestedManyWithoutOrganizationInput
+  savedViews?: Prisma.SavedViewCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocCreateNestedManyWithoutOrganizationInput
+  organizationroles?: Prisma.OrganizationRoleCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutDocMembersInput = {
+  id: string
+  name: string
+  slug: string
+  logo?: string | null
+  createdAt: Date | string
+  metadata?: string | null
+  members?: Prisma.MemberUncheckedCreateNestedManyWithoutOrganizationInput
+  invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomers?: Prisma.CustomerUncheckedCreateNestedManyWithoutOrganizationInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput
+  tags?: Prisma.TagUncheckedCreateNestedManyWithoutOrganizationInput
+  assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOrganizationInput
+  jobs?: Prisma.JobUncheckedCreateNestedManyWithoutOrganizationInput
+  savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutOrganizationInput
+  docs?: Prisma.DocUncheckedCreateNestedManyWithoutOrganizationInput
+  organizationroles?: Prisma.OrganizationRoleUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutDocMembersInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutDocMembersInput, Prisma.OrganizationUncheckedCreateWithoutDocMembersInput>
+}
+
+export type OrganizationUpsertWithoutDocMembersInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutDocMembersInput, Prisma.OrganizationUncheckedUpdateWithoutDocMembersInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutDocMembersInput, Prisma.OrganizationUncheckedCreateWithoutDocMembersInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutDocMembersInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutDocMembersInput, Prisma.OrganizationUncheckedUpdateWithoutDocMembersInput>
+}
+
+export type OrganizationUpdateWithoutDocMembersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  members?: Prisma.MemberUpdateManyWithoutOrganizationNestedInput
+  invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput
+  billingCustomers?: Prisma.CustomerUpdateManyWithoutOrganizationNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput
+  tags?: Prisma.TagUpdateManyWithoutOrganizationNestedInput
+  assets?: Prisma.AssetUpdateManyWithoutOrganizationNestedInput
+  jobs?: Prisma.JobUpdateManyWithoutOrganizationNestedInput
+  savedViews?: Prisma.SavedViewUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUpdateManyWithoutOrganizationNestedInput
+  organizationroles?: Prisma.OrganizationRoleUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutDocMembersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  members?: Prisma.MemberUncheckedUpdateManyWithoutOrganizationNestedInput
+  invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomers?: Prisma.CustomerUncheckedUpdateManyWithoutOrganizationNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput
+  tags?: Prisma.TagUncheckedUpdateManyWithoutOrganizationNestedInput
+  assets?: Prisma.AssetUncheckedUpdateManyWithoutOrganizationNestedInput
+  jobs?: Prisma.JobUncheckedUpdateManyWithoutOrganizationNestedInput
+  savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutOrganizationNestedInput
+  docs?: Prisma.DocUncheckedUpdateManyWithoutOrganizationNestedInput
   organizationroles?: Prisma.OrganizationRoleUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -1298,6 +1596,8 @@ export type OrganizationCountOutputType = {
   assets: number
   jobs: number
   savedViews: number
+  docs: number
+  docMembers: number
   organizationroles: number
 }
 
@@ -1310,6 +1610,8 @@ export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Exte
   assets?: boolean | OrganizationCountOutputTypeCountAssetsArgs
   jobs?: boolean | OrganizationCountOutputTypeCountJobsArgs
   savedViews?: boolean | OrganizationCountOutputTypeCountSavedViewsArgs
+  docs?: boolean | OrganizationCountOutputTypeCountDocsArgs
+  docMembers?: boolean | OrganizationCountOutputTypeCountDocMembersArgs
   organizationroles?: boolean | OrganizationCountOutputTypeCountOrganizationrolesArgs
 }
 
@@ -1382,6 +1684,20 @@ export type OrganizationCountOutputTypeCountSavedViewsArgs<ExtArgs extends runti
 /**
  * OrganizationCountOutputType without action
  */
+export type OrganizationCountOutputTypeCountDocsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DocWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountDocMembersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DocMemberWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
 export type OrganizationCountOutputTypeCountOrganizationrolesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.OrganizationRoleWhereInput
 }
@@ -1402,6 +1718,8 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   assets?: boolean | Prisma.Organization$assetsArgs<ExtArgs>
   jobs?: boolean | Prisma.Organization$jobsArgs<ExtArgs>
   savedViews?: boolean | Prisma.Organization$savedViewsArgs<ExtArgs>
+  docs?: boolean | Prisma.Organization$docsArgs<ExtArgs>
+  docMembers?: boolean | Prisma.Organization$docMembersArgs<ExtArgs>
   organizationroles?: boolean | Prisma.Organization$organizationrolesArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["organization"]>
@@ -1443,6 +1761,8 @@ export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.Interna
   assets?: boolean | Prisma.Organization$assetsArgs<ExtArgs>
   jobs?: boolean | Prisma.Organization$jobsArgs<ExtArgs>
   savedViews?: boolean | Prisma.Organization$savedViewsArgs<ExtArgs>
+  docs?: boolean | Prisma.Organization$docsArgs<ExtArgs>
+  docMembers?: boolean | Prisma.Organization$docMembersArgs<ExtArgs>
   organizationroles?: boolean | Prisma.Organization$organizationrolesArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -1460,6 +1780,8 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     assets: Prisma.$AssetPayload<ExtArgs>[]
     jobs: Prisma.$JobPayload<ExtArgs>[]
     savedViews: Prisma.$SavedViewPayload<ExtArgs>[]
+    docs: Prisma.$DocPayload<ExtArgs>[]
+    docMembers: Prisma.$DocMemberPayload<ExtArgs>[]
     organizationroles: Prisma.$OrganizationRolePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1871,6 +2193,8 @@ export interface Prisma__OrganizationClient<T, Null = never, ExtArgs extends run
   assets<T extends Prisma.Organization$assetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$assetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AssetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   jobs<T extends Prisma.Organization$jobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$jobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   savedViews<T extends Prisma.Organization$savedViewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$savedViewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SavedViewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  docs<T extends Prisma.Organization$docsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$docsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DocPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  docMembers<T extends Prisma.Organization$docMembersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$docMembersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DocMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   organizationroles<T extends Prisma.Organization$organizationrolesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$organizationrolesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrganizationRolePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -2489,6 +2813,54 @@ export type Organization$savedViewsArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.SavedViewScalarFieldEnum | Prisma.SavedViewScalarFieldEnum[]
+}
+
+/**
+ * Organization.docs
+ */
+export type Organization$docsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Doc
+   */
+  select?: Prisma.DocSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Doc
+   */
+  omit?: Prisma.DocOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DocInclude<ExtArgs> | null
+  where?: Prisma.DocWhereInput
+  orderBy?: Prisma.DocOrderByWithRelationInput | Prisma.DocOrderByWithRelationInput[]
+  cursor?: Prisma.DocWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DocScalarFieldEnum | Prisma.DocScalarFieldEnum[]
+}
+
+/**
+ * Organization.docMembers
+ */
+export type Organization$docMembersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DocMember
+   */
+  select?: Prisma.DocMemberSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DocMember
+   */
+  omit?: Prisma.DocMemberOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DocMemberInclude<ExtArgs> | null
+  where?: Prisma.DocMemberWhereInput
+  orderBy?: Prisma.DocMemberOrderByWithRelationInput | Prisma.DocMemberOrderByWithRelationInput[]
+  cursor?: Prisma.DocMemberWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DocMemberScalarFieldEnum | Prisma.DocMemberScalarFieldEnum[]
 }
 
 /**
