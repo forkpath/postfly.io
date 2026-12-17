@@ -212,4 +212,64 @@ test.describe('@m1.1 library', () => {
     await expect(savedView).toHaveCount(0)
     await page.screenshot({ path: test.info().outputPath('library-organized.png') })
   })
+
+  // M1.1-A5/D8：⌘K 与资产库搜索走搜索索引，词序不限、每个词可以只打开头；选中结果直接打开详情。
+  test('finds an asset from anywhere with the command palette, by words in any order', async ({ page }) => {
+    test.slow()
+    const run = Date.now()
+    const title = `srch-${run}-harbor`
+    const png = solidPng((run + 7) % 256, Math.floor(run / 256) % 256, Math.floor(run / 65536) % 256)
+
+    await signIn(page.request)
+    await page.goto('/library')
+    await upload(page, `${title}.png`, png)
+    await expect(card(page, title)).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+
+    // 从别的页面打开面板。标题里没有「harbor srch」这个连续片段，只有搜索索引能按乱序的词找到它；
+    // 索引比入库晚几秒，所以反复输入直到结果出现。
+    await page.goto('/home')
+    await page.getByRole('button', { name: /Search or jump to/ }).click()
+    const palette = page.getByRole('dialog', { name: 'Search' })
+    const input = palette.getByPlaceholder('Search assets, projects, tags…')
+    const result = palette.getByRole('option', { name: title })
+    await expect(async () => {
+      await input.fill('')
+      await input.fill(`harb srch ${run}`)
+      await expect(result).toBeVisible({ timeout: 2000 })
+    }).toPass({ timeout: 30_000 })
+    await result.click()
+    await expect(page).toHaveURL(/\/library$/)
+    const detail = page.getByTestId('asset-detail')
+    await expect(detail.getByRole('heading', { name: title })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(detail).toBeHidden()
+
+    // 快捷键同样能打开面板；「在资产库中搜索」把这些词变成资产库的筛选。
+    await page.keyboard.press('ControlOrMeta+k')
+    await input.fill(`harbor ${run}`)
+    await palette.getByRole('option', { name: /Search the Library for/ }).click()
+    await expect(page.getByRole('searchbox', { name: 'Search by name' })).toHaveValue(`harbor ${run}`)
+    await expect(page.getByRole('article')).toHaveCount(1)
+    await expect(card(page, title)).toBeVisible()
+
+    // 面板也能跳转页面。
+    await page.keyboard.press('ControlOrMeta+k')
+    await input.fill('publ')
+    await palette.getByRole('option', { name: 'Publish' }).click()
+    await expect(page).toHaveURL(/\/publish$/)
+
+    // 收尾：彻底删除这次上传的资产。
+    await page.goto('/library')
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill(title)
+    await card(page, title).getByRole('checkbox').click()
+    const bar = page.getByRole('toolbar', { name: 'Selection actions' })
+    await bar.getByRole('button', { name: 'Move to trash' }).click()
+    await expect(page.getByRole('article')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Trash', exact: true }).click()
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill(title)
+    await card(page, title).getByRole('checkbox').click()
+    await bar.getByRole('button', { name: 'Delete forever' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete forever' }).click()
+    await expect(page.getByRole('article')).toHaveCount(0)
+  })
 })

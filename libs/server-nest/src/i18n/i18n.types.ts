@@ -1698,6 +1698,18 @@ export type I18nTranslations = {
             "admin": string;
             "signOut": string;
         };
+        "command": {
+            "title": string;
+            "description": string;
+            "placeholder": string;
+            "empty": string;
+            "searching": string;
+            "assets": string;
+            "projects": string;
+            "tags": string;
+            "goTo": string;
+            "searchLibrary": string;
+        };
         "workspace": {
             "defaultName": string;
             "fallbackName": string;

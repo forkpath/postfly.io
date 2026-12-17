@@ -14,6 +14,7 @@ import { ProductPage } from '../product-shell'
 import { AssetCard, AssetRow } from './asset-card'
 import { AssetDetail } from './asset-detail'
 import { BatchBar } from './batch-bar'
+import { useLibraryIntent } from './library-intent'
 import {
   EMPTY_FILTER,
   EMPTY_SELECTION,
@@ -62,6 +63,20 @@ export function LibraryPage() {
       // 隐私模式下写不进去，只影响下次打开时的默认布局。
     }
   }
+
+  // ⌘K 等外部入口发来的请求：打开某个资产的详情，或把筛选换成指定的条件。
+  const { intent, clear: clearIntent } = useLibraryIntent()
+  useEffect(() => {
+    if (!intent) return
+    setTrashed(false)
+    if (intent.kind === 'asset') {
+      setOpenId(intent.assetId)
+    } else {
+      setFilter({ ...EMPTY_FILTER, ...intent.filter })
+      setSelection(EMPTY_SELECTION)
+    }
+    clearIntent()
+  }, [intent, clearIntent])
 
   const references = useLibraryReferences()
   const referenceActions = useReferenceActions()
