@@ -27,6 +27,8 @@ export interface AssetFilter {
   createdTo?: Date
   /** Case-insensitive match on the title. */
   q?: string
+  /** Ids the search index matched for `q`; an asset then qualifies by id or by title. */
+  searchIds?: string[]
   /** true lists the trash; otherwise trashed assets are left out. */
   trashed?: boolean
 }
@@ -69,16 +71,23 @@ export interface ProjectRepository {
   create(project: ProjectSnapshot): Promise<boolean>
   find(organizationId: string, id: string): Promise<ProjectSnapshot | null>
   list(organizationId: string): Promise<ProjectSnapshot[]>
+  /** Changing or removing a project or tag also stamps its assets as changed at `now`: search reads names from them. */
   update(organizationId: string, project: ProjectSnapshot): Promise<'updated' | 'missing' | 'duplicate'>
-  remove(organizationId: string, id: string): Promise<boolean>
+  remove(organizationId: string, id: string, now: Date): Promise<boolean>
 }
 
 export interface TagRepository {
   create(tag: TagSnapshot): Promise<boolean>
   find(organizationId: string, id: string): Promise<TagSnapshot | null>
   list(organizationId: string): Promise<TagSnapshot[]>
-  update(organizationId: string, tag: TagSnapshot): Promise<'updated' | 'missing' | 'duplicate'>
-  remove(organizationId: string, id: string): Promise<boolean>
+  update(organizationId: string, tag: TagSnapshot, now: Date): Promise<'updated' | 'missing' | 'duplicate'>
+  remove(organizationId: string, id: string, now: Date): Promise<boolean>
+}
+
+/** Full-text search over an organization's assets, backed by an index that may lag or be away. */
+export interface AssetSearch {
+  /** Matching asset ids, best first; null when the index cannot answer and the caller must do without. */
+  matchingIds(organizationId: string, q: string): Promise<string[] | null>
 }
 
 export interface SavedViewRepository {
@@ -136,6 +145,7 @@ export const ASSET_REPOSITORY = Symbol('AssetRepository')
 export const JOB_REPOSITORY = Symbol('JobRepository')
 export const PROJECT_REPOSITORY = Symbol('ProjectRepository')
 export const TAG_REPOSITORY = Symbol('TagRepository')
+export const ASSET_SEARCH = Symbol('AssetSearch')
 export const SAVED_VIEW_REPOSITORY = Symbol('SavedViewRepository')
 export const UPLOAD_SESSION_STORE = Symbol('UploadSessionStore')
 export const MULTIPART_STORAGE = Symbol('MultipartStorage')

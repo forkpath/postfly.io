@@ -27,7 +27,7 @@
 | 产品壳         | Web / Desktop 共用 `libs/studio/src/modules/product`（侧栏、空状态、Library）；移动端五个标签页在 `apps/mobile/src/modules/product`；插件弹窗显示登录态与「最近收集」                |
 | 功能开关       | 注册表在 `@libs/platform-contract`，覆盖值在 `feature_flag` 表，`GET /api/v1/flags` 下发                                                                                             |
 | 请求追踪       | Kong 为每个请求生成 `X-Request-Id`，engine 写入日志与事件 `correlationId`，客户端报错带 `requestId`                                                                                  |
-| 本地对象与搜索 | 开发 Compose 内置 MinIO 与 Elasticsearch，`pnpm bootstrap` 一并启动                                                                                                                  |
+| 本地对象与搜索 | 开发 Compose 内置 MinIO 与 Elasticsearch，`pnpm bootstrap` 一并启动；部署 Compose 也带 Elasticsearch                                                                                 |
 
 ## 已知限制
 

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { ContentAccess } from '~/application/use-cases/content/content-access'
 import type {
   AssetRepository,
+  AssetSearch,
   ContentEventPublisher,
   JobRepository,
   MultipartStorage,
@@ -14,6 +15,8 @@ import type {
 import { Logger, Module } from '@nestjs/common'
 import { CqrsModule } from '@nestjs/cqrs'
 
+import { assetSearchIndexFromEnvironment } from '@libs/server-elasticsearch'
+
 import { CONTENT_COMMAND_HANDLERS } from '~/application/commands/content/content.commands'
 import { CONTENT_QUERY_HANDLERS } from '~/application/queries/content/content.queries'
 import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
@@ -23,6 +26,7 @@ import { SavedViewUseCases } from '~/application/use-cases/content/saved-view.us
 import { UploadUseCases } from '~/application/use-cases/content/upload.use-cases'
 import {
   ASSET_REPOSITORY,
+  ASSET_SEARCH,
   CONTENT_EVENT_PUBLISHER,
   JOB_REPOSITORY,
   MULTIPART_STORAGE,
@@ -32,6 +36,7 @@ import {
   UPLOAD_SESSION_STORE
 } from '~/domain/content/content.ports'
 import { ContentAccessPolicy } from '~/infrastructure/content/content-access.policy'
+import { ElasticsearchAssetSearch } from '~/infrastructure/content/elasticsearch-asset-search'
 import { PrismaAssetRepository, PrismaJobRepository } from '~/infrastructure/content/prisma-asset.repository'
 import { PrismaProjectRepository, PrismaTagRepository } from '~/infrastructure/content/prisma-project.repository'
 import { PrismaSavedViewRepository } from '~/infrastructure/content/prisma-saved-view.repository'
@@ -67,6 +72,10 @@ const now = () => new Date()
     { provide: CONTENT_EVENT_PUBLISHER, useClass: RabbitmqContentEventPublisher },
     { provide: CONTENT_ACCESS, useClass: ContentAccessPolicy },
     {
+      provide: ASSET_SEARCH,
+      useFactory: () => new ElasticsearchAssetSearch(assetSearchIndexFromEnvironment(process.env))
+    },
+    {
       provide: UploadUseCases,
       useFactory: (
         sessions: UploadSessionStore,
@@ -79,9 +88,9 @@ const now = () => new Date()
     },
     {
       provide: AssetUseCases,
-      useFactory: (assets: AssetRepository, storage: MultipartStorage, access: ContentAccess) =>
-        new AssetUseCases(assets, storage, access, now),
-      inject: [ASSET_REPOSITORY, MULTIPART_STORAGE, CONTENT_ACCESS]
+      useFactory: (assets: AssetRepository, storage: MultipartStorage, access: ContentAccess, search: AssetSearch) =>
+        new AssetUseCases(assets, storage, access, now, search),
+      inject: [ASSET_REPOSITORY, MULTIPART_STORAGE, CONTENT_ACCESS, ASSET_SEARCH]
     },
     {
       provide: JobUseCases,

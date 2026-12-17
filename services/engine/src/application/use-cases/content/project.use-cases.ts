@@ -39,7 +39,7 @@ export class ProjectUseCases {
   /** Assets keep existing; they only lose the project reference. */
   async remove(scope: ContentScope, id: string): Promise<{ id: string }> {
     await this.access.authorize(scope, 'write')
-    if (!(await this.projects.remove(scope.organizationId, id))) throw new ContentError('not_found')
+    if (!(await this.projects.remove(scope.organizationId, id, this.now()))) throw new ContentError('not_found')
     return { id }
   }
 }
@@ -69,7 +69,7 @@ export class TagUseCases {
     const current = await this.tags.find(scope.organizationId, id)
     if (!current) throw new ContentError('not_found')
     const next = Tag.restore(current).revise(changes).snapshot()
-    const result = await this.tags.update(scope.organizationId, next)
+    const result = await this.tags.update(scope.organizationId, next, this.now())
     if (result === 'missing') throw new ContentError('not_found')
     if (result === 'duplicate') throw new ContentError('conflict', 'duplicate_name')
     return next
@@ -77,7 +77,7 @@ export class TagUseCases {
 
   async remove(scope: ContentScope, id: string): Promise<{ id: string }> {
     await this.access.authorize(scope, 'write')
-    if (!(await this.tags.remove(scope.organizationId, id))) throw new ContentError('not_found')
+    if (!(await this.tags.remove(scope.organizationId, id, this.now()))) throw new ContentError('not_found')
     return { id }
   }
 }

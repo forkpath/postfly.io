@@ -113,6 +113,8 @@ describe.each(['project', 'tag'] as const)('%s use cases', kind => {
     const h = harness()
     const created = await h[kind].create(scope, { name: 'Temporary' })
     await expect(h[kind].remove(scope, created.id)).resolves.toEqual({ id: created.id })
+    // The time goes along so the repository can stamp the assets that carried the name.
+    expect(h[`${kind}s`].remove).toHaveBeenLastCalledWith(scope.organizationId, created.id, now)
     expect(await reason(() => h[kind].remove(scope, created.id))).toBe('not_found:not_found')
   })
 
