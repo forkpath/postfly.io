@@ -1,6 +1,7 @@
-import type { SavedViewFilter } from '@libs/asset-contract'
+import type { DocAssignableRole, DocWorkspaceRole, SavedViewFilter } from '@libs/asset-contract'
 import type { AssetBatchAction, AssetView } from '~/application/use-cases/content/asset.use-cases'
 import type { ContentScope } from '~/application/use-cases/content/content-access'
+import type { CollabTokenView, DocView } from '~/application/use-cases/content/doc.use-cases'
 import type { BeginUploadInput, CompletedUpload, UploadView } from '~/application/use-cases/content/upload.use-cases'
 import type { AssetChanges } from '~/domain/content/asset.entity'
 import type { JobView } from '~/domain/content/content.ports'
@@ -11,6 +12,7 @@ import { Inject } from '@nestjs/common'
 import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs'
 
 import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
+import { DocUseCases } from '~/application/use-cases/content/doc.use-cases'
 import { ProjectUseCases, TagUseCases } from '~/application/use-cases/content/project.use-cases'
 import { SavedViewUseCases } from '~/application/use-cases/content/saved-view.use-cases'
 import { UploadUseCases } from '~/application/use-cases/content/upload.use-cases'
@@ -168,6 +170,51 @@ export class DeleteTagCommand extends Command<{ id: string }> {
   }
 }
 
+export class CreateDocCommand extends Command<DocView> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly input: { title?: string; projectId?: string | null; tagIds?: string[] }
+  ) {
+    super()
+  }
+}
+export class ShareDocCommand extends Command<DocView> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string,
+    readonly workspaceRole: DocWorkspaceRole
+  ) {
+    super()
+  }
+}
+export class SetDocMemberCommand extends Command<DocView> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string,
+    readonly userId: string,
+    readonly role: DocAssignableRole
+  ) {
+    super()
+  }
+}
+export class RemoveDocMemberCommand extends Command<DocView> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string,
+    readonly userId: string
+  ) {
+    super()
+  }
+}
+export class IssueCollabTokenCommand extends Command<CollabTokenView> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string
+  ) {
+    super()
+  }
+}
+
 @CommandHandler(BeginUploadCommand)
 export class BeginUploadHandler implements ICommandHandler<BeginUploadCommand> {
   constructor(@Inject(UploadUseCases) private readonly useCases: UploadUseCases) {}
@@ -295,6 +342,42 @@ export class DeleteTagHandler implements ICommandHandler<DeleteTagCommand> {
   }
 }
 
+@CommandHandler(CreateDocCommand)
+export class CreateDocHandler implements ICommandHandler<CreateDocCommand> {
+  constructor(@Inject(DocUseCases) private readonly useCases: DocUseCases) {}
+  execute(command: CreateDocCommand) {
+    return this.useCases.create(command.scope, command.input)
+  }
+}
+@CommandHandler(ShareDocCommand)
+export class ShareDocHandler implements ICommandHandler<ShareDocCommand> {
+  constructor(@Inject(DocUseCases) private readonly useCases: DocUseCases) {}
+  execute(command: ShareDocCommand) {
+    return this.useCases.shareWithWorkspace(command.scope, command.id, command.workspaceRole)
+  }
+}
+@CommandHandler(SetDocMemberCommand)
+export class SetDocMemberHandler implements ICommandHandler<SetDocMemberCommand> {
+  constructor(@Inject(DocUseCases) private readonly useCases: DocUseCases) {}
+  execute(command: SetDocMemberCommand) {
+    return this.useCases.setMember(command.scope, command.id, command.userId, command.role)
+  }
+}
+@CommandHandler(RemoveDocMemberCommand)
+export class RemoveDocMemberHandler implements ICommandHandler<RemoveDocMemberCommand> {
+  constructor(@Inject(DocUseCases) private readonly useCases: DocUseCases) {}
+  execute(command: RemoveDocMemberCommand) {
+    return this.useCases.removeMember(command.scope, command.id, command.userId)
+  }
+}
+@CommandHandler(IssueCollabTokenCommand)
+export class IssueCollabTokenHandler implements ICommandHandler<IssueCollabTokenCommand> {
+  constructor(@Inject(DocUseCases) private readonly useCases: DocUseCases) {}
+  execute(command: IssueCollabTokenCommand) {
+    return this.useCases.issueCollabToken(command.scope, command.id)
+  }
+}
+
 export const CONTENT_COMMAND_HANDLERS = [
   BeginUploadHandler,
   SignUploadPartsHandler,
@@ -308,6 +391,11 @@ export const CONTENT_COMMAND_HANDLERS = [
   CreateSavedViewHandler,
   UpdateSavedViewHandler,
   DeleteSavedViewHandler,
+  CreateDocHandler,
+  ShareDocHandler,
+  SetDocMemberHandler,
+  RemoveDocMemberHandler,
+  IssueCollabTokenHandler,
   CreateProjectHandler,
   UpdateProjectHandler,
   DeleteProjectHandler,

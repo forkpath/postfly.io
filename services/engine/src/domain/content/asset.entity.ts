@@ -1,6 +1,6 @@
 import type { AssetSource, AssetStatus, AssetType, AssetVersionKind } from '@libs/asset-contract'
 
-import { ASSET_TITLE_MAX_LENGTH, assetTypeFromMime } from '@libs/asset-contract'
+import { ASSET_TITLE_MAX_LENGTH, assetTypeFromMime, DOC_MIME } from '@libs/asset-contract'
 
 import { ContentName } from './content-name.vo'
 import { ContentError } from './content.error'
@@ -124,6 +124,43 @@ export class Asset {
         createdAt: input.now
       }
     }
+  }
+
+  /**
+   * A new rich-text document. It has no file: its text lives in the collaboration store, so it is
+   * ready at once and takes no storage here.
+   */
+  static newDocument(input: {
+    id: string
+    organizationId: string
+    userId: string
+    title: string
+    projectId: string | null
+    tagIds: string[]
+    now: Date
+  }): Asset {
+    return new Asset({
+      id: input.id,
+      organizationId: input.organizationId,
+      userId: input.userId,
+      type: 'doc',
+      title: ContentName.create(input.title, ASSET_TITLE_MAX_LENGTH).value,
+      projectId: input.projectId,
+      source: 'upload',
+      sourceUrl: null,
+      status: 'ready',
+      mime: DOC_MIME,
+      sizeBytes: 0,
+      durationMs: null,
+      width: null,
+      height: null,
+      tagIds: [...new Set(input.tagIds)],
+      duplicateOfId: null,
+      thumbnailKey: null,
+      deletedAt: null,
+      createdAt: input.now,
+      updatedAt: input.now
+    })
   }
 
   /** An asset in the trash is frozen until it is restored. */
