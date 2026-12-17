@@ -1710,6 +1710,20 @@ export type I18nTranslations = {
             "goTo": string;
             "searchLibrary": string;
         };
+        "upload": {
+            "files": string;
+            "folder": string;
+            "title_one": string;
+            "title_other": string;
+            "description": string;
+            "project": string;
+            "tags": string;
+            "rejected_one": string;
+            "rejected_other": string;
+            "cancel": string;
+            "confirm_one": string;
+            "confirm_other": string;
+        };
         "workspace": {
             "defaultName": string;
             "fallbackName": string;
@@ -1754,6 +1768,10 @@ export type I18nTranslations = {
             "uploadFailed": string;
             "uploadRetry": string;
             "uploadDismiss": string;
+            "uploadQueued": string;
+            "uploadWaiting": string;
+            "uploadCancel": string;
+            "uploadSummary": string;
             "uploadUnsupported": string;
             "uploadTooLarge": string;
             "dropHint": string;

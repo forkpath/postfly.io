@@ -2,7 +2,7 @@ import type { WorkspaceClient } from '../workspace'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { rejectUpload } from '../upload-queue'
+import { rejectUpload } from '../upload-scheduler'
 import { resolveWorkspace, workspaceSlug } from '../workspace'
 
 function client(organizations: string[], active: string | null) {
