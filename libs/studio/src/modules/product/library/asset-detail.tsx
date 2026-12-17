@@ -1,6 +1,6 @@
 import type { AssetDetail as AssetDetailData, AssetVersion, Project, Tag } from '@libs/asset-contract'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { ASSET_TITLE_MAX_LENGTH, assetMeta, formatBytes, TRASH_RETENTION_DAYS } from '@libs/asset-contract'
 import { useTranslation } from '@libs/i18n'
@@ -28,17 +28,57 @@ import { useAssetActions, useAssetDetail, useDownloadVersion, useVersionUrl } fr
 
 const NONE = 'none'
 
-function isThumbnail(version: AssetVersion): boolean {
-  return version.kind === 'rendition' && version.params?.['role'] === 'thumbnail'
+const roleOf = (version: AssetVersion) => (version.kind === 'rendition' ? version.params?.['role'] : undefined)
+
+/** 缩略图和预览版本是给界面自己用的，不出现在「文件」列表里。 */
+function isInternal(version: AssetVersion): boolean {
+  const role = roleOf(version)
+  return role === 'thumbnail' || role === 'preview'
 }
 
-/** 预览原始文件：图片、视频、音频直接用限时链接播放；文档在 M1.2 的编辑器里打开。 */
-function Preview({ asset }: { asset: AssetDetailData }) {
+/** 预览版本转出来之前，每隔这么久看一次；最多等这么久。 */
+export const PREVIEW_POLL_MS = 4000
+export const PREVIEW_WAIT_MS = 10 * 60 * 1000
+
+/**
+ * 预览：图片用原图；视频、音频优先用入库后转出的预览版本（各种浏览器都能播、能拖动），
+ * 还没转出来时先播原始文件。原始文件播不了就提示正在准备，并等预览版本出现；文档在 M1.2 的编辑器里打开。
+ */
+function Preview({ asset, onRefresh }: { asset: AssetDetailData; onRefresh(): void }) {
   const { t } = useTranslation(['product'])
   const original = asset.versions.find(version => version.kind === 'original') ?? null
+  const media = asset.type === 'video' || asset.type === 'audio'
+  const previews = media ? asset.versions.filter(candidate => roleOf(candidate) === 'preview') : []
+  const preview = previews[previews.length - 1] ?? null
+  // 已经开始播放的版本不中途换掉：预览版本这时才转好的话，下次打开再用。
+  const [playing, setPlaying] = useState<string | null>(null)
+  const version = (playing === original?.id ? original : null) ?? preview ?? original
   const playable = asset.status !== 'failed' && asset.type !== 'doc'
-  const source = useVersionUrl(playable ? asset.id : null, playable ? (original?.id ?? null) : null)
-  const url = source.data?.url
+  const source = useVersionUrl(playable ? asset.id : null, playable ? (version?.id ?? null) : null)
+  // 记下播不了的是哪个版本：换成预览版本后自动重新尝试。
+  const [broken, setBroken] = useState<string | null>(null)
+  const failed = version !== null && broken === version.id
+  const url = failed ? undefined : source.data?.url
+  const waiting = failed && media && preview === null
+  // 视频入库后都会转一个预览版本：刚入库的视频、或原始文件播不了时，隔几秒看一次它转好了没有。
+  const fresh = asset.type === 'video' && Date.now() - Date.parse(asset.createdAt) < PREVIEW_WAIT_MS
+  const expecting = playable && media && preview === null && (waiting || fresh)
+  useEffect(() => {
+    if (!expecting) return
+    const started = Date.now()
+    const timer = setInterval(() => {
+      if (Date.now() - started > PREVIEW_WAIT_MS) clearInterval(timer)
+      else onRefresh()
+    }, PREVIEW_POLL_MS)
+    return () => clearInterval(timer)
+  }, [expecting, onRefresh])
+  const onError = () => setBroken(version?.id ?? null)
+  const label = t('product:library.detail.preview', { title: asset.title })
+  const notice = failed && (
+    <p role="status" className="text-muted-foreground px-4 text-center text-sm">
+      {t(waiting ? 'product:library.detail.previewPending' : 'product:library.detail.previewUnavailable')}
+    </p>
+  )
   return (
     <div className="glass flex aspect-video items-center justify-center overflow-hidden rounded-[20px]">
       {asset.type === 'image' && url && (
@@ -46,14 +86,18 @@ function Preview({ asset }: { asset: AssetDetailData }) {
       )}
       {asset.type === 'video' && url && (
         <video
+          key={version?.id}
           src={url}
           poster={asset.thumbnailUrl ?? undefined}
           controls
           playsInline
           preload="metadata"
+          onError={onError}
+          onPlaying={() => setPlaying(version?.id ?? null)}
           className="size-full bg-black"
           data-testid="asset-preview"
-          aria-label={t('product:library.detail.preview', { title: asset.title })}
+          data-version={version === original ? 'original' : 'preview'}
+          aria-label={label}
         />
       )}
       {asset.type === 'audio' && (
@@ -63,17 +107,30 @@ function Preview({ asset }: { asset: AssetDetailData }) {
           </div>
           {url && (
             <audio
+              key={version?.id}
               src={url}
               controls
               preload="metadata"
+              onError={onError}
               className="w-full"
               data-testid="asset-preview"
-              aria-label={t('product:library.detail.preview', { title: asset.title })}
+              data-version={version === original ? 'original' : 'preview'}
+              aria-label={label}
             />
           )}
+          {notice}
         </div>
       )}
-      {(asset.type === 'doc' || (!url && asset.type !== 'audio')) && <AssetThumbnail asset={asset} />}
+      {asset.type === 'video' && failed && (
+        <div className="flex size-full flex-col items-center justify-center gap-3 p-4">
+          <div className="flex min-h-0 flex-1 items-center justify-center">
+            <AssetThumbnail asset={asset} className="object-contain" />
+          </div>
+          {notice}
+        </div>
+      )}
+      {(asset.type === 'doc' || (!url && !media)) && <AssetThumbnail asset={asset} />}
+      {asset.type === 'video' && !url && !failed && <AssetThumbnail asset={asset} />}
     </div>
   )
 }
@@ -91,6 +148,8 @@ export interface AssetDetailProps {
 export function AssetDetail({ assetId, projects, tags, onClose, onOpen }: AssetDetailProps) {
   const { t, i18n } = useTranslation(['product'])
   const detail = useAssetDetail(assetId)
+  const { refetch } = detail
+  const refresh = useCallback(() => void refetch(), [refetch])
   const actions = useAssetActions()
   const download = useDownloadVersion()
   const asset = detail.data
@@ -126,7 +185,7 @@ export function AssetDetail({ assetId, projects, tags, onClose, onOpen }: AssetD
 
         {asset && (
           <>
-            <Preview asset={asset} />
+            <Preview key={asset.id} asset={asset} onRefresh={refresh} />
 
             {trashed && (
               <p role="status" className="glass-thin text-muted-foreground rounded-[14px] px-4 py-3 text-sm">
@@ -221,7 +280,7 @@ export function AssetDetail({ assetId, projects, tags, onClose, onOpen }: AssetD
               <h3 className="text-foreground text-sm font-semibold">{t('product:library.detail.files')}</h3>
               <ul className="flex flex-col gap-1.5">
                 {asset.versions
-                  .filter(version => !isThumbnail(version))
+                  .filter(version => !isInternal(version))
                   .map(version => (
                     <li
                       key={version.id}

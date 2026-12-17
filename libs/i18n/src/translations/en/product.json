@@ -209,7 +209,9 @@
       "files": "Files",
       "download": "Download",
       "downloadVersion": "Download {{kind}}",
-      "preview": "Preview of {{title}}"
+      "preview": "Preview of {{title}}",
+      "previewPending": "Preparing a version that plays here. This can take a few minutes.",
+      "previewUnavailable": "This file can't be played here. Download it to open it."
     },
     "source": {
       "upload": "Upload",

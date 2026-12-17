@@ -209,7 +209,9 @@
       "files": "文件",
       "download": "下载",
       "downloadVersion": "下载{{kind}}",
-      "preview": "{{title}} 的预览"
+      "preview": "{{title}} 的预览",
+      "previewPending": "正在准备可以在这里播放的版本，可能需要几分钟。",
+      "previewUnavailable": "这个文件无法在这里播放，可以下载后打开。"
     },
     "source": {
       "upload": "上传",
