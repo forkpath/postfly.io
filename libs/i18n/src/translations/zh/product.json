@@ -21,6 +21,32 @@
     "admin": "管理后台",
     "signOut": "退出登录"
   },
+  "activity": {
+    "title": "任务",
+    "empty": "还没有处理过任何内容。",
+    "loading": "加载中…",
+    "loadFailed": "任务列表加载失败。",
+    "deletedAsset": "已删除的资产",
+    "retry": "重试",
+    "retryFailed": "重试失败，请刷新后再试。",
+    "type": {
+      "extractMetadata": "读取文件信息",
+      "makePreview": "生成预览"
+    },
+    "status": {
+      "queued": "等待中",
+      "running": "进行中",
+      "succeeded": "已完成",
+      "failed": "失败",
+      "canceled": "已取消"
+    },
+    "reason": {
+      "unreadableMedia": "文件已损坏，或不是 Postfly 能读取的格式。",
+      "conversionFailed": "文件转换失败。",
+      "assetMissing": "资产已不存在。",
+      "unknown": "处理时出了点问题。"
+    }
+  },
   "command": {
     "title": "搜索",
     "description": "搜索资产、项目和标签，或跳转到某个页面。",

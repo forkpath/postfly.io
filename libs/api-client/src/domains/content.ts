@@ -224,6 +224,11 @@ export const contentMutations = {
         await api.post<unknown>(`${base(organizationId)}/assets/batch`, assetBatchReqSchema.parse(data))
       )
   ),
+  /** 把一个失败的任务重新排队；只有 failed 状态可以重试。 */
+  retryJob: createMutationWithParamsFactory<Job, Error, { id: string }, OrganizationScope>(
+    async (api, { id }, { organizationId }) =>
+      jobSchema.parse(await api.post<unknown>(`${base(organizationId)}/jobs/${id}/retry`))
+  ),
   createSavedView: createMutationWithParamsFactory<SavedView, Error, CreateSavedViewReq, OrganizationScope>(
     async (api, data, { organizationId }) =>
       savedViewSchema.parse(

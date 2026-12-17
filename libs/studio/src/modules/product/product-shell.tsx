@@ -27,12 +27,13 @@ import { GoLink } from '../../common/components/go-link'
 import { pathsConfig } from '../../config/paths'
 import { authClient } from '../../lib/auth/client'
 import { useTheme } from '../../lib/privider/theme'
+import { ActivityButton } from './activity'
 import { CommandPalette } from './command/command-palette'
 import { useFeatureFlags } from './flags'
 import { LibraryIntentProvider } from './library/library-intent'
 import { activeProductSection, PRODUCT_NAV } from './nav'
 import { DropZone, UploadDialog, UploadMenu, UploadTray } from './upload-ui'
-import { UploadsProvider, useUploads } from './uploads'
+import { UploadsProvider } from './uploads'
 
 const WorkspaceContext = createContext<string | null>(null)
 
@@ -300,7 +301,6 @@ export interface ProductPageProps {
 /** 页面骨架：玻璃顶栏（标题 + Activity、通知、New）和可滚动的内容区。 */
 export function ProductPage({ title, subtitle, actions, children }: ProductPageProps) {
   const { t } = useTranslation(['product'])
-  const uploads = useUploads()
   return (
     <>
       <header className="glass flex h-15 shrink-0 items-center gap-3 rounded-[20px] px-5 max-md:px-4">
@@ -308,15 +308,7 @@ export function ProductPage({ title, subtitle, actions, children }: ProductPageP
         {subtitle ? <span className="text-muted-foreground text-sm">{subtitle}</span> : null}
         <div className="flex-1" />
         {actions}
-        {uploads.active > 0 && (
-          <span
-            className="glass-thin text-foreground flex h-9 items-center gap-2 rounded-full px-3 text-sm"
-            role="status"
-          >
-            <Icons.Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
-            {t('product:topbar.activityRunning', { count: uploads.active })}
-          </span>
-        )}
+        <ActivityButton />
         <Button
           variant="ghost"
           size="icon-sm"
