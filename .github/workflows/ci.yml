@@ -55,6 +55,7 @@ jobs:
       extension: ${{ steps.suites.outputs.extension }}
       desktop: ${{ steps.suites.outputs.desktop }}
       web: ${{ steps.suites.outputs.web }}
+      product: ${{ steps.suites.outputs.product }}
       generator: ${{ steps.suites.outputs.generator }}
       bootstrap: ${{ steps.suites.outputs.bootstrap }}
       mobile: ${{ steps.suites.outputs.mobile }}
@@ -370,6 +371,40 @@ jobs:
             dist/test-results/web-e2e
           if-no-files-found: warn
 
+  product-e2e:
+    needs: select
+    if: needs.select.outputs.product == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NX_NO_CLOUD: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24.14.1
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install FFmpeg for media metadata and thumbnails
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Start the full stack and drive the signed-in product in Chromium
+        run: bash scripts/ci/product-e2e.sh dist/test-results/product-e2e
+      - name: Stop development infrastructure
+        if: always()
+        run: test ! -f .env || pnpm docker:dev:down
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: product-e2e
+          path: |
+            dist/test-results/product-e2e
+            dist/test-results/web-e2e
+          if-no-files-found: warn
+
   mobile:
     needs: select
     if: needs.select.outputs.mobileEnabled == 'true'
@@ -518,7 +553,20 @@ jobs:
     name: Required checks
     if: always()
     needs:
-      [select, security, main, database-contract, backend, generator, bootstrap, extension, web, mobile, desktop-checks]
+      [
+        select,
+        security,
+        main,
+        database-contract,
+        backend,
+        generator,
+        bootstrap,
+        extension,
+        web,
+        product-e2e,
+        mobile,
+        desktop-checks
+      ]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

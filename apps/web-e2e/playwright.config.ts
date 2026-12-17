@@ -25,6 +25,8 @@ export default defineConfig({
     ['junit', { outputFile: '../../dist/test-results/web-e2e/junit.xml' }],
     ['html', { outputFolder: '../../dist/test-results/web-e2e/html', open: 'never' }]
   ],
+  // The development server compiles pages on first request; suites that run against it raise this.
+  expect: { timeout: Number(process.env['E2E_EXPECT_TIMEOUT_MS'] || 5000) },
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     baseURL,

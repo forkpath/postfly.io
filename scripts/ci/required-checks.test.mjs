@@ -13,6 +13,7 @@ function successfulRun() {
         bootstrap: 'false',
         extension: 'false',
         web: 'true',
+        product: 'true',
         mobileEnabled: 'false',
         desktop: 'false'
       }
@@ -25,6 +26,7 @@ function successfulRun() {
     bootstrap: { result: 'skipped' },
     extension: { result: 'skipped' },
     web: { result: 'success' },
+    'product-e2e': { result: 'success' },
     mobile: { result: 'skipped' },
     'desktop-checks': { result: 'skipped' }
   }
