@@ -33,6 +33,20 @@
     "goTo": "Go to",
     "searchLibrary": "Search the Library for “{{query}}”"
   },
+  "upload": {
+    "files": "Upload files",
+    "folder": "Upload folder",
+    "title_one": "Add {{count}} file",
+    "title_other": "Add {{count}} files",
+    "description": "Choose where these files go. You can change this later.",
+    "project": "Project",
+    "tags": "Tags",
+    "rejected_one": "{{count}} file can't be added: unsupported type or too large.",
+    "rejected_other": "{{count}} files can't be added: unsupported type or too large.",
+    "cancel": "Cancel",
+    "confirm_one": "Upload {{count}} file",
+    "confirm_other": "Upload {{count}} files"
+  },
   "workspace": {
     "defaultName": "{{name}}'s workspace",
     "fallbackName": "My workspace",
@@ -77,6 +91,10 @@
     "uploadFailed": "Couldn't upload {{name}}",
     "uploadRetry": "Resume",
     "uploadDismiss": "Dismiss",
+    "uploadQueued": "Waiting to upload {{name}}",
+    "uploadWaiting": "Paused, will resume {{name}}",
+    "uploadCancel": "Cancel upload of {{name}}",
+    "uploadSummary": "{{done}} of {{total}} uploaded",
     "uploadUnsupported": "{{name}} isn't a supported file type",
     "uploadTooLarge": "{{name}} is larger than the 5 GB limit",
     "dropHint": "Drop files to add them to your library",

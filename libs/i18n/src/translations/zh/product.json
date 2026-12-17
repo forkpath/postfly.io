@@ -33,6 +33,20 @@
     "goTo": "前往",
     "searchLibrary": "在资产库中搜索“{{query}}”"
   },
+  "upload": {
+    "files": "上传文件",
+    "folder": "上传文件夹",
+    "title_one": "添加 {{count}} 个文件",
+    "title_other": "添加 {{count}} 个文件",
+    "description": "选择这些文件归入的项目和标签，之后可以再改。",
+    "project": "项目",
+    "tags": "标签",
+    "rejected_one": "有 {{count}} 个文件无法添加：格式不支持或文件过大。",
+    "rejected_other": "有 {{count}} 个文件无法添加：格式不支持或文件过大。",
+    "cancel": "取消",
+    "confirm_one": "上传 {{count}} 个文件",
+    "confirm_other": "上传 {{count}} 个文件"
+  },
   "workspace": {
     "defaultName": "{{name}}的工作区",
     "fallbackName": "我的工作区",
@@ -77,6 +91,10 @@
     "uploadFailed": "{{name}} 上传失败",
     "uploadRetry": "继续上传",
     "uploadDismiss": "关闭",
+    "uploadQueued": "等待上传 {{name}}",
+    "uploadWaiting": "已暂停，稍后继续上传 {{name}}",
+    "uploadCancel": "取消上传 {{name}}",
+    "uploadSummary": "已上传 {{done}} / {{total}}",
     "uploadUnsupported": "不支持 {{name}} 的文件类型",
     "uploadTooLarge": "{{name}} 超过 5 GB 的上限",
     "dropHint": "把文件拖到这里，添加到资产库",

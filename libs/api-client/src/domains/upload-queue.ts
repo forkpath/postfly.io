@@ -1,125 +1,101 @@
 import type { ApiClient } from '../lib/client'
-import type { UploadSource } from './content'
+import type { UploadCandidate, UploadDestination, UploadItem, UploadNetwork } from './upload-scheduler'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { assetTypeFromMime, UPLOAD_MAX_FILE_SIZE } from '@libs/asset-contract'
-
-import { contentKeys, uploadAsset, UploadPartError } from './content'
-
-export type UploadState = 'uploading' | 'done' | 'failed' | 'rejected'
-export type UploadRejection = 'unsupported' | 'tooLarge'
-
-/** 一个待上传的文件。Web 直接给 File；移动端相册只有 uri，用 open 延迟取出 Blob。 */
-export interface UploadCandidate {
-  name: string
-  mime: string
-  size: number
-  open(): UploadSource | Promise<UploadSource>
-}
-
-export interface UploadItem {
-  key: string
-  name: string
-  state: UploadState
-  /** 0–100 */
-  percent: number
-  rejection?: UploadRejection
-  /** 失败后可以续传时保留，重试只补缺的分片。 */
-  resumeUploadId?: string
-}
+import { contentKeys, uploadAsset } from './content'
+import { UploadScheduler } from './upload-scheduler'
 
 export interface UploadQueue {
   items: UploadItem[]
+  /** 还没结束的文件数：排队、上传中、等待重试。 */
   active: number
-  start(candidates: Iterable<UploadCandidate>): void
+  /** 开始上传一批文件，可指定入库的项目与标签；返回被本地拒绝的个数。 */
+  start(candidates: Iterable<UploadCandidate>, destination?: UploadDestination): number
   retry(key: string): void
+  /** 移除一个条目；还没传完的会被取消。 */
   dismiss(key: string): void
+  /** 移除所有已经结束的条目。 */
+  clearFinished(): void
 }
 
-/** 本地就能判断出的拒绝原因；通过后服务端还会再校验一次。 */
-export function rejectUpload(file: Pick<UploadCandidate, 'mime' | 'size'>): UploadRejection | null {
-  if (assetTypeFromMime(file.mime) === null) return 'unsupported'
-  if (file.size > UPLOAD_MAX_FILE_SIZE || file.size <= 0) return 'tooLarge'
-  return null
+/** 浏览器的在线状态；没有 window 事件的环境（React Native、服务端渲染）当作一直在线。 */
+export function browserNetwork(): UploadNetwork | undefined {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined
+  return {
+    isOnline: () => window.navigator?.onLine !== false,
+    subscribe: listener => {
+      window.addEventListener('online', listener)
+      return () => window.removeEventListener('online', listener)
+    }
+  }
 }
+
+const NO_ITEMS: UploadItem[] = []
+const noItems = () => NO_ITEMS
+const subscribeToNothing = () => () => undefined
 
 /**
- * 各端共用的上传队列：逐个文件走分片直传，暴露进度、失败后续传和移除。
- * 上传完成后让该工作区的资产列表失效，Library 随即刷新。
+ * 各端共用的上传队列：分片直传，最多同时传 3 个文件，出错或断网后自动续传。
+ * 每传完一个文件就让该工作区的资产列表失效，Library 随即刷新。
  */
 export function useUploadQueue(api: ApiClient, organizationId: string): UploadQueue {
   const queryClient = useQueryClient()
-  const [items, setItems] = useState<UploadItem[]>([])
-  const candidates = useRef(new Map<string, UploadCandidate>())
-  const sequence = useRef(0)
-
-  const patch = useCallback((key: string, value: Partial<UploadItem>) => {
-    setItems(current => current.map(item => (item.key === key ? { ...item, ...value } : item)))
-  }, [])
-
-  const run = useCallback(
-    async (key: string, candidate: UploadCandidate, resumeUploadId?: string) => {
-      patch(key, { state: 'uploading' })
-      try {
-        await uploadAsset(api, {
+  // 调度器跟着 effect 走：卸载、换工作区时取消还在进行的上传，下一次挂载拿到全新的一个。
+  // 不能放在 useMemo 里再由 effect 销毁：开发模式（StrictMode）会把 effect 清理后重跑一遍，
+  // 那样留下的是一个已经销毁、永远不会开始上传的调度器。
+  const [scheduler, setScheduler] = useState<UploadScheduler | null>(null)
+  useEffect(() => {
+    const created = new UploadScheduler({
+      network: browserNetwork(),
+      onDone: () => void queryClient.invalidateQueries({ queryKey: contentKeys.assets(organizationId) }),
+      upload: async ({ candidate, destination, resumeUploadId, signal, onProgress }) =>
+        uploadAsset(api, {
           organizationId,
           source: await candidate.open(),
           resumeUploadId,
-          request: { filename: candidate.name, mime: candidate.mime },
-          onProgress: progress =>
-            patch(key, {
-              resumeUploadId: progress.uploadId,
-              percent: Math.floor((progress.uploadedBytes / progress.totalBytes) * 100)
-            })
+          signal,
+          request: {
+            filename: candidate.name,
+            mime: candidate.mime,
+            ...(destination.projectId ? { projectId: destination.projectId } : {}),
+            ...(destination.tagIds?.length ? { tagIds: destination.tagIds } : {})
+          },
+          onProgress
         })
-        candidates.current.delete(key)
-        patch(key, { state: 'done', percent: 100 })
-        await queryClient.invalidateQueries({ queryKey: contentKeys.assets(organizationId) })
-      } catch (error) {
-        patch(key, {
-          state: 'failed',
-          ...(error instanceof UploadPartError ? { resumeUploadId: error.uploadId } : {})
-        })
-      }
-    },
-    [api, organizationId, patch, queryClient]
-  )
+    })
+    setScheduler(created)
+    return () => {
+      created.dispose()
+      setScheduler(current => (current === created ? null : current))
+    }
+  }, [api, organizationId, queryClient])
 
+  const items = useSyncExternalStore(
+    scheduler?.subscribe ?? subscribeToNothing,
+    scheduler?.getSnapshot ?? noItems,
+    noItems
+  )
   const start = useCallback(
-    (selected: Iterable<UploadCandidate>) => {
-      for (const candidate of selected) {
-        const key = `upload-${++sequence.current}`
-        const rejection = rejectUpload(candidate)
-        if (rejection) {
-          setItems(current => [...current, { key, name: candidate.name, state: 'rejected', percent: 0, rejection }])
-          continue
-        }
-        candidates.current.set(key, candidate)
-        setItems(current => [...current, { key, name: candidate.name, state: 'uploading', percent: 0 }])
-        void run(key, candidate)
-      }
-    },
-    [run]
+    (candidates: Iterable<UploadCandidate>, destination?: UploadDestination) =>
+      scheduler?.start(candidates, destination) ?? 0,
+    [scheduler]
   )
-
-  const retry = useCallback(
-    (key: string) => {
-      const candidate = candidates.current.get(key)
-      const item = items.find(entry => entry.key === key)
-      if (candidate && item) void run(key, candidate, item.resumeUploadId)
-    },
-    [items, run]
-  )
-
-  const dismiss = useCallback((key: string) => {
-    candidates.current.delete(key)
-    setItems(current => current.filter(item => item.key !== key))
-  }, [])
+  const retry = useCallback((key: string) => scheduler?.retry(key), [scheduler])
+  const dismiss = useCallback((key: string) => scheduler?.dismiss(key), [scheduler])
+  const clearFinished = useCallback(() => scheduler?.clearFinished(), [scheduler])
 
   return useMemo<UploadQueue>(
-    () => ({ items, active: items.filter(item => item.state === 'uploading').length, start, retry, dismiss }),
-    [dismiss, items, retry, start]
+    () => ({
+      items,
+      active: items.filter(item => item.state === 'queued' || item.state === 'uploading' || item.state === 'waiting')
+        .length,
+      start,
+      retry,
+      dismiss,
+      clearFinished
+    }),
+    [clearFinished, dismiss, items, retry, start]
   )
 }
