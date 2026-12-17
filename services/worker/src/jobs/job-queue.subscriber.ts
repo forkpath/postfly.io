@@ -22,6 +22,7 @@ import { enabledJobQueues } from './job-queues'
 import { JobRunner } from './job-runner'
 import { PermanentJobError } from './job.error'
 import { MediaMetadataJob } from './media-metadata.job'
+import { MediaPreviewJob } from './media-preview.job'
 
 /**
  * One durable queue per queue group (jobs.media, jobs.ai, ...). Each receives the business events
@@ -36,9 +37,11 @@ export class JobQueueSubscriber implements OnApplicationBootstrap {
     private readonly consumer: PlatformEventConsumer,
     registry: PlatformHandlerRegistry,
     runner: JobRunner,
-    mediaMetadata: MediaMetadataJob
+    mediaMetadata: MediaMetadataJob,
+    mediaPreview: MediaPreviewJob
   ) {
     runner.register('media.extract-metadata', mediaMetadata)
+    runner.register('media.make-preview', mediaPreview)
 
     registry.register<unknown>(ASSET_CREATED_EVENT, 1, (envelope, context) => {
       const payload = assetCreatedPayloadSchema.safeParse(envelope.payload)

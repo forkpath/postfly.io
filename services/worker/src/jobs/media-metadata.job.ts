@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import type { JobHandler } from './job-runner'
 import type { JobRow } from './job.store'
 import type { MediaProbe } from './media-probe'
@@ -6,17 +5,20 @@ import type { MediaThumbnailer } from './media-thumbnail'
 
 import { Inject, Injectable, Logger } from '@nestjs/common'
 
-import { assetStorageKey } from '@libs/asset-contract'
 import { PrismaService } from '@libs/pg-dao'
 
+import { JobDispatcher } from './job-dispatch'
 import { PermanentJobError } from './job.error'
+import { needsPreview } from './media-preview'
 import { MEDIA_PROBE } from './media-probe'
 import { MEDIA_THUMBNAILER, THUMBNAIL_FILENAME, THUMBNAIL_MIME } from './media-thumbnail'
 import { ObjectStorage } from './object-storage'
+import { saveRendition } from './rendition'
 
 /**
  * media.extract-metadata, the ingest job of an upload: reads dimensions and duration, fingerprints
- * the original to spot duplicates, draws a thumbnail and marks the asset ready.
+ * the original to spot duplicates, draws a thumbnail and marks the asset ready. Video, and audio
+ * browsers do not play, then get a preview from a follow-up job.
  */
 @Injectable()
 export class MediaMetadataJob implements JobHandler {
@@ -26,7 +28,8 @@ export class MediaMetadataJob implements JobHandler {
     private readonly prisma: PrismaService,
     private readonly storage: ObjectStorage,
     @Inject(MEDIA_PROBE) private readonly probe: MediaProbe,
-    @Inject(MEDIA_THUMBNAILER) private readonly thumbnailer: MediaThumbnailer
+    @Inject(MEDIA_THUMBNAILER) private readonly thumbnailer: MediaThumbnailer,
+    private readonly dispatcher: JobDispatcher
   ) {}
 
   async run(job: JobRow, report: (progress: number) => Promise<void>): Promise<void> {
@@ -36,6 +39,7 @@ export class MediaMetadataJob implements JobHandler {
       select: {
         id: true,
         type: true,
+        mime: true,
         userId: true,
         createdAt: true,
         versions: { where: { kind: 'original' }, take: 1, select: { storageKey: true } }
@@ -73,6 +77,9 @@ export class MediaMetadataJob implements JobHandler {
       where: { id: asset.id, organizationId: job.organizationId },
       data: { ...metadata, contentHash, duplicateOfId: earlier?.id ?? null, status: 'ready' }
     })
+
+    // The asset is usable now; a playable preview is made by a job of its own so it holds nothing up.
+    if (needsPreview(asset.type, asset.mime)) await this.dispatcher.followUp(job, asset.id, 'media.make-preview')
   }
 
   /**
@@ -92,37 +99,13 @@ export class MediaMetadataJob implements JobHandler {
         asset.type,
         durationMs
       )
-      const existing = await this.prisma.assetVersion.findFirst({
-        where: { assetId: asset.id, organizationId: job.organizationId, kind: 'rendition', createdByJobId: job.id },
-        select: { id: true, storageKey: true }
+      await saveRendition(this.prisma, job, asset, {
+        role: 'thumbnail',
+        filename: THUMBNAIL_FILENAME,
+        mime: THUMBNAIL_MIME,
+        sizeBytes: image.length,
+        write: storageKey => this.storage.put(storageKey, image, THUMBNAIL_MIME)
       })
-      const versionId = existing?.id ?? randomUUID()
-      const storageKey =
-        existing?.storageKey ??
-        assetStorageKey({
-          organizationId: job.organizationId,
-          assetId: asset.id,
-          versionId,
-          filename: THUMBNAIL_FILENAME
-        })
-      await this.storage.put(storageKey, image, THUMBNAIL_MIME)
-      const data = { mime: THUMBNAIL_MIME, sizeBytes: BigInt(image.length), params: { role: 'thumbnail' } }
-      if (existing) {
-        await this.prisma.assetVersion.update({ where: { id: existing.id }, data })
-      } else {
-        await this.prisma.assetVersion.create({
-          data: {
-            ...data,
-            id: versionId,
-            assetId: asset.id,
-            organizationId: job.organizationId,
-            userId: asset.userId,
-            kind: 'rendition',
-            storageKey,
-            createdByJobId: job.id
-          }
-        })
-      }
     } catch (error) {
       this.logger.warn(`No thumbnail for asset ${asset.id}: ${error instanceof Error ? error.message : String(error)}`)
     }

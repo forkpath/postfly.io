@@ -8,12 +8,15 @@ import { ASSET_SEARCH_INDEX, assetSearchIndexFromEnvironment } from '@libs/serve
 import { RabbitmqModule } from '@libs/server-rabbitmq'
 import { RedisModule } from '@libs/server-redis'
 
+import { JobDispatcher } from '~/jobs/job-dispatch'
 import { JobEventsPublisher } from '~/jobs/job-events.publisher'
 import { JobQueueSubscriber } from '~/jobs/job-queue.subscriber'
 import { JobRunner } from '~/jobs/job-runner'
 import { JobScheduler } from '~/jobs/job-scheduler'
 import { JobStore } from '~/jobs/job.store'
 import { MediaMetadataJob } from '~/jobs/media-metadata.job'
+import { FfmpegMediaPreviewer, MEDIA_PREVIEWER } from '~/jobs/media-preview'
+import { MediaPreviewJob } from '~/jobs/media-preview.job'
 import { FfprobeMediaProbe, MEDIA_PROBE } from '~/jobs/media-probe'
 import { FfmpegMediaThumbnailer, MEDIA_THUMBNAILER } from '~/jobs/media-thumbnail'
 import { ObjectStorage } from '~/jobs/object-storage'
@@ -77,7 +80,10 @@ const workerConfig = () => ({
     ObjectStorage,
     { provide: MEDIA_PROBE, useClass: FfprobeMediaProbe },
     { provide: MEDIA_THUMBNAILER, useClass: FfmpegMediaThumbnailer },
+    { provide: MEDIA_PREVIEWER, useClass: FfmpegMediaPreviewer },
+    JobDispatcher,
     MediaMetadataJob,
+    MediaPreviewJob,
     JobQueueSubscriber,
     JobScheduler,
     TrashPurger,

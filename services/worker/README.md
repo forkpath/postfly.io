@@ -13,6 +13,7 @@ Nest 后台 RabbitMQ 消费应用，提供版本化 handler registry、PG Inbox 
 - 重试共用一组延迟队列 `jobs.retry.<毫秒>`：重试消息发到 `platform.jobs.retry.v1`，路由键为 `<毫秒>.<队列名>`，到期后带着原路由键回到事件交换机，再进入原队列。
 - scheduler 每 30 秒扫描停在 queued 超过 60 秒的任务并重新投递（engine 先写任务行再发消息，两步之间崩溃会留下没人处理的任务）。重投消息的 id 仍是任务 id，原消息如果其实已处理，Inbox 会忽略这条。
 - `media.extract-metadata` 用 ffprobe 读取尺寸和时长。ffprobe 只允许打开白名单内的容器格式，播放列表类格式（HLS、DASH、concat）被排除，避免用户上传的文件让它去访问别的地址。
+- `media.make-preview` 在入库任务成功后由 worker 自己排队（每个资产只排一次）：视频转成不超过 720p 的 H.264 MP4，浏览器播不了的音频转成 AAC，存为资产的 `preview` 版本。转码写到临时目录再上传，结束后删除；时限为片长的 4 倍，最少 10 分钟、最多 3 小时。失败不影响资产本身。决策见 `docs/plan/decisions.md` D-016。
 
 ## Tags、使用者与场景
 
