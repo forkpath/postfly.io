@@ -27,13 +27,14 @@ import {
   jobQueueName,
   jobUpdatedPayloadSchema
 } from '@libs/asset-contract'
-import { prisma } from '@libs/pg-dao'
+import { Prisma, prisma } from '@libs/pg-dao'
 import { isEventEnvelopeV1, PLATFORM_EVENT_EXCHANGE, PULSE_ORGANIZATION_EVENTS_CHANNEL } from '@libs/platform-contract'
 import { ASSET_SEARCH_INDEX, AssetSearchIndex } from '@libs/server-elasticsearch'
 import { RedisService } from '@libs/server-redis'
 import { createIdentity, createOrganization } from '@libs/testing-server'
 
 import { AppModule } from '~/app/app.module'
+import { jobDispatchMessage } from '~/jobs/job-dispatch'
 import { JobScheduler } from '~/jobs/job-scheduler'
 import { SearchIndexer } from '~/jobs/search-indexer'
 import { TrashPurger } from '~/jobs/trash-purger'
@@ -124,7 +125,7 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
 
   beforeAll(async () => {
     storage = new S3Client({
-      region: process.env['STORAGE_REGION'],
+      region: process.env['STORAGE_REGION'] || 'us-east-1',
       endpoint: process.env['STORAGE_END_POINT'],
       forcePathStyle: true,
       credentials: {
@@ -330,6 +331,67 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     await expect.poll(async () => (await job(lost.jobId)).status).toBe('succeeded')
     expect(await asset(lost.assetId)).toMatchObject({ status: 'ready', width: 64, height: 48 })
     expect(await job(fresh.jobId)).toMatchObject({ status: 'queued', attempts: 0 })
+  })
+
+  it('@m1.1 P-7.2 runs a failed job again once it is retried, and not before', async () => {
+    // What is left when storage stayed unreachable until the job gave up: a failed job, a failed asset, a handled message.
+    const target = await uploaded({ type: 'image', mime: 'image/png', filename: 'again.png' })
+    await prisma.job.update({
+      where: { id: target.jobId },
+      data: {
+        status: 'failed',
+        attempts: 5,
+        finishedAt: new Date(),
+        error: { code: 'ffprobe_failed', message: 'The file could not be read' }
+      }
+    })
+    await prisma.asset.update({ where: { id: target.assetId }, data: { status: 'failed' } })
+    await prisma.inboxMessage.create({
+      data: {
+        id: randomUUID(),
+        consumer: 'worker.jobs.media.v1',
+        messageId: target.jobId,
+        eventType: ASSET_CREATED_EVENT,
+        version: 1,
+        status: 'processed',
+        attemptCount: 5,
+        processedAt: new Date()
+      }
+    })
+    // Storage is back.
+    const version = await prisma.assetVersion.findUniqueOrThrow({ where: { id: target.versionId } })
+    await storage.send(
+      new PutObjectCommand({ Bucket: bucket, Key: version.storageKey, Body: readFileSync(join(fixtures, 'cover.png')) })
+    )
+    const row = await job(target.jobId)
+    const dispatch = () => {
+      const message = jobDispatchMessage(row, 'media.extract-metadata', new Date())
+      return amqp.publish(PLATFORM_EVENT_EXCHANGE, message.routingKey, message.envelope, message.options)
+    }
+
+    // A stray copy of the message changes nothing while the job is failed.
+    await dispatch()
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    expect(await job(target.jobId)).toMatchObject({ status: 'failed', attempts: 5 })
+    expect((await asset(target.assetId)).status).toBe('failed')
+
+    // The retry, as engine does it: back in the queue, the handled-message record gone, the job announced again.
+    await prisma.$transaction([
+      prisma.job.update({
+        where: { id: target.jobId },
+        data: { status: 'queued', progress: 0, error: Prisma.DbNull, finishedAt: null }
+      }),
+      prisma.inboxMessage.deleteMany({ where: { messageId: target.jobId } }),
+      prisma.asset.update({ where: { id: target.assetId }, data: { status: 'processing' } })
+    ])
+    await dispatch()
+
+    await expect.poll(async () => (await job(target.jobId)).status, { timeout: 15_000 }).toBe('succeeded')
+    expect(await job(target.jobId)).toMatchObject({ attempts: 6, error: null, progress: 100 })
+    expect(await asset(target.assetId)).toMatchObject({ status: 'ready', width: 64, height: 48 })
+    // Nothing was announced for the stray copy; the retry is announced from its start to its end.
+    await expect.poll(() => statusesOf(target.jobId).slice(-1)[0]).toBe('succeeded')
+    expect(new Set(statusesOf(target.jobId))).toEqual(new Set(['running', 'succeeded']))
   })
 
   it('@m1.1 P-4.5 purges assets trashed more than 30 days ago, rows and stored files, and nothing else', async () => {
