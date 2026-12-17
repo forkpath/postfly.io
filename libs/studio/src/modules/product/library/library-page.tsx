@@ -1,5 +1,5 @@
 import type { LibraryLayout } from './library-toolbar'
-import type { AssetBatchAction, SavedView } from '@libs/asset-contract'
+import type { Asset, AssetBatchAction, SavedView } from '@libs/asset-contract'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -31,9 +31,11 @@ import {
 import { LibraryToolbar } from './library-toolbar'
 import { ManageDialog, SaveViewDialog } from './manage-dialog'
 import { useAssetActions, useAssetList, useLibraryReferences, useReferenceActions } from './use-library'
+import { VirtualGrid } from './virtual-grid'
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-4'
 const LAYOUT_KEY = 'postfly.library.layout'
+const assetKey = (asset: Asset) => asset.id
 
 function storedLayout(): LibraryLayout {
   try {
@@ -253,35 +255,31 @@ export function LibraryPage() {
         )}
 
         {items.length > 0 && layout === 'grid' && (
-          <ul className={GRID} data-testid="library-grid">
-            {items.map(asset => (
-              <li key={asset.id}>
-                <AssetCard
-                  asset={asset}
-                  selected={selection.ids.has(asset.id)}
-                  selecting={selecting}
-                  onOpen={onOpen}
-                  onSelect={onSelect}
-                />
-              </li>
-            ))}
-          </ul>
+          <VirtualGrid items={items} itemKey={assetKey} className={GRID} data-testid="library-grid">
+            {asset => (
+              <AssetCard
+                asset={asset}
+                selected={selection.ids.has(asset.id)}
+                selecting={selecting}
+                onOpen={onOpen}
+                onSelect={onSelect}
+              />
+            )}
+          </VirtualGrid>
         )}
         {items.length > 0 && layout === 'list' && (
-          <ul className="flex flex-col gap-2" data-testid="library-list">
-            {items.map(asset => (
-              <li key={asset.id}>
-                <AssetRow
-                  asset={asset}
-                  selected={selection.ids.has(asset.id)}
-                  selecting={selecting}
-                  onOpen={onOpen}
-                  onSelect={onSelect}
-                  projectName={asset.projectId ? (projectNames.get(asset.projectId) ?? null) : null}
-                />
-              </li>
-            ))}
-          </ul>
+          <VirtualGrid items={items} itemKey={assetKey} className="grid grid-cols-1 gap-2" data-testid="library-list">
+            {asset => (
+              <AssetRow
+                asset={asset}
+                selected={selection.ids.has(asset.id)}
+                selecting={selecting}
+                onOpen={onOpen}
+                onSelect={onSelect}
+                projectName={asset.projectId ? (projectNames.get(asset.projectId) ?? null) : null}
+              />
+            )}
+          </VirtualGrid>
         )}
 
         <div ref={sentinel} aria-hidden />

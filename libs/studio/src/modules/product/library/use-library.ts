@@ -7,7 +7,7 @@ import { contentKeys, contentMutations, contentQueries, contentRequests, useApiC
 
 import { useWorkspaceId } from '../product-shell'
 
-export const LIBRARY_PAGE_SIZE = 60
+export const LIBRARY_PAGE_SIZE = 100
 /** 实时推送接入 Library 之前，列表里有处理中的资产时每 2 秒刷新一次。 */
 const PROCESSING_REFETCH_MS = 2000
 
