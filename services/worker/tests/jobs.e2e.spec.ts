@@ -29,11 +29,13 @@ import {
 } from '@libs/asset-contract'
 import { prisma } from '@libs/pg-dao'
 import { isEventEnvelopeV1, PLATFORM_EVENT_EXCHANGE, PULSE_ORGANIZATION_EVENTS_CHANNEL } from '@libs/platform-contract'
+import { ASSET_SEARCH_INDEX, AssetSearchIndex } from '@libs/server-elasticsearch'
 import { RedisService } from '@libs/server-redis'
 import { createIdentity, createOrganization } from '@libs/testing-server'
 
 import { AppModule } from '~/app/app.module'
 import { JobScheduler } from '~/jobs/job-scheduler'
+import { SearchIndexer } from '~/jobs/search-indexer'
 import { TrashPurger } from '~/jobs/trash-purger'
 
 describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storage and ffprobe', () => {
@@ -367,6 +369,56 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     expect(await purger.purge(new Date(now.getTime() + 2 * day))).toBe(1)
     expect(await stored(recent.key)).toBe(false)
     expect(await stored(live.key)).toBe(true)
+  })
+
+  it('@m1.1 P-4.2 keeps the search index in step with assets: names, changes, removals, one organization at a time', async () => {
+    const indexer = app.get(SearchIndexer)
+    const index = app.get<AssetSearchIndex>(ASSET_SEARCH_INDEX)
+    const word = `needle${randomUUID().replace(/-/g, '').slice(0, 10)}`
+    const find = async (q: string, owner = organizationId) => {
+      await index.refresh()
+      return index.matchingIds(owner, q)
+    }
+    const make = async (filename: string, owner = organizationId) =>
+      (await uploaded({ type: 'doc', mime: 'text/plain', filename, owner })).assetId
+
+    const project = await prisma.project.create({
+      data: { organizationId, userId, name: `Trip ${word}`, sortOrder: 0 }
+    })
+    const tag = await prisma.tag.create({ data: { organizationId, userId, name: `风景${word}` } })
+    const byTitle = await make(`${word}-skyline.final.txt`)
+    const byNames = await make('plain.txt')
+    const elsewhere = await make(`${word}-skyline.final.txt`, otherOrganizationId)
+    await prisma.asset.update({
+      where: { id: byNames },
+      data: { projectId: project.id, tags: { create: { tagId: tag.id, organizationId, userId } } }
+    })
+
+    await indexer.sync(new Date())
+    // Title words in any order and unfinished, the file name, the project name and the tag name all find it.
+    expect(await find(`final ${word} sky`)).toEqual([byTitle])
+    expect(await find(`trip ${word}`)).toEqual([byNames])
+    expect(await find(`风景${word}`)).toEqual([byNames])
+    expect((await find(word)).sort()).toEqual([byTitle, byNames].sort())
+    // The other organization only ever sees its own asset.
+    expect(await find(word, otherOrganizationId)).toEqual([elsewhere])
+
+    // A second pass over the same rows changes nothing.
+    await indexer.sync(new Date())
+    expect((await find(word)).sort()).toEqual([byTitle, byNames].sort())
+
+    // A change is picked up by the next pass through updated_at alone.
+    await prisma.asset.update({ where: { id: byTitle }, data: { title: 'renamed entirely' } })
+    await indexer.sync(new Date())
+    expect(await find(`${word} skyline`)).toEqual([byTitle]) // still found by its file name
+    expect(await find('renamed entirely')).toContain(byTitle)
+
+    // An asset that no longer exists leaves the index on the next full pass.
+    await prisma.asset.delete({ where: { id: byNames } })
+    await indexer.sync(new Date(Date.now() + 10 * 60 * 1000), true)
+    expect(await find(`trip ${word}`)).toEqual([])
+    expect(await find(word)).toEqual([byTitle])
+    expect(await find(word, otherOrganizationId)).toEqual([elsewhere])
   })
 
   it('@m1.1 draws a WebP thumbnail for pictures and video and a waveform for audio, stored as a rendition', async () => {
