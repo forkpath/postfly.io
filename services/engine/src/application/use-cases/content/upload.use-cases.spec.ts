@@ -77,7 +77,7 @@ function harness() {
     }),
     ownsReferences: vi.fn(async () => state.references)
   }
-  const events = { assetCreated: vi.fn(async () => undefined) }
+  const events = { assetCreated: vi.fn(async () => undefined), jobQueued: vi.fn(async () => undefined) }
   const access = {
     authorize: vi.fn(async () => {
       if (!state.member) throw new ContentError('forbidden')

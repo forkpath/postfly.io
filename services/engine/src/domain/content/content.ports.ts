@@ -3,7 +3,7 @@ import type { JobSnapshot } from './job.entity'
 import type { ProjectSnapshot, TagSnapshot } from './project.entity'
 import type { SavedViewSnapshot } from './saved-view.entity'
 import type { UploadSession } from './upload-session'
-import type { AssetCreatedPayload } from '@libs/asset-contract'
+import type { AssetCreatedPayload, JobType } from '@libs/asset-contract'
 
 export interface Page<TItem> {
   items: TItem[]
@@ -62,9 +62,17 @@ export interface JobFilter {
   assetId?: string
 }
 
+/** A job as lists show it: with the title of the asset it works on. */
+export type JobView = JobSnapshot & { assetTitle: string | null }
+
 export interface JobRepository {
-  find(organizationId: string, id: string): Promise<JobSnapshot | null>
-  list(organizationId: string, filter: JobFilter, page: PageRequest): Promise<Page<JobSnapshot>>
+  find(organizationId: string, id: string): Promise<JobView | null>
+  list(organizationId: string, filter: JobFilter, page: PageRequest): Promise<Page<JobView>>
+  /**
+   * Puts a failed job back in the queue, as given. False when it is no longer failed. The worker
+   * forgets it has seen the job's message, and an asset the job had marked failed is processing again.
+   */
+  requeue(job: JobSnapshot): Promise<boolean>
 }
 
 export interface ProjectRepository {
@@ -139,6 +147,8 @@ export interface ContentEventContext {
 
 export interface ContentEventPublisher {
   assetCreated(context: ContentEventContext, payload: AssetCreatedPayload): Promise<void>
+  /** Tells the job's queue group to run it. Carries the job's id, so repeats of it are recognised. */
+  jobQueued(context: ContentEventContext, job: { id: string; type: JobType }): Promise<void>
 }
 
 export const ASSET_REPOSITORY = Symbol('AssetRepository')

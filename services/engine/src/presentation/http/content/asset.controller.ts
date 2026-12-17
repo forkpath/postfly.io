@@ -19,6 +19,7 @@ import {
   DeleteAssetCommand,
   PurgeAssetCommand,
   RestoreAssetCommand,
+  RetryJobCommand,
   UpdateAssetCommand
 } from '~/application/commands/content/content.commands'
 import {
@@ -129,7 +130,10 @@ export class AssetController {
 @Controller('organizations/:organizationId/jobs')
 @UseFilters(ContentFilter)
 export class JobController {
-  constructor(@Inject(QueryBus) private readonly queries: QueryBus) {}
+  constructor(
+    @Inject(QueryBus) private readonly queries: QueryBus,
+    @Inject(CommandBus) private readonly commands: CommandBus
+  ) {}
 
   @Get()
   async list(
@@ -145,5 +149,12 @@ export class JobController {
   @Get(':id')
   async get(@Session() session: AuthenticatedSession, @Param() params: EntityParamsDto): Promise<Job> {
     return presentJob(await this.queries.execute(new GetJobQuery(contentScope(session, params), params.id)))
+  }
+
+  /** Runs a failed job again. 409 when the job is not failed. */
+  @Post(':id/retry')
+  @HttpCode(200)
+  async retry(@Session() session: AuthenticatedSession, @Param() params: EntityParamsDto): Promise<Job> {
+    return presentJob(await this.commands.execute(new RetryJobCommand(contentScope(session, params), params.id)))
   }
 }
