@@ -71,6 +71,7 @@ Vitest 的 `coverage.include` 与 `coverage.thresholds` 行为依据
 | `libs/monitoring-web`        | 60 / 15.78 / 20 / 60          | 54.0 / 14.2 / 18.0 / 54.0 |
 | `libs/payload`               | 67.9 / 50 / 85.71 / 67.5      | 61.1 / 45.0 / 77.1 / 60.7 |
 | `libs/platform-contract`     | 85.71 / 91.66 / 100 / 85.71   | 77.1 / 82.4 / 90.0 / 77.1 |
+| `libs/server-collab`         | 100 / 90 / 100 / 100          | 90.0 / 80.0 / 90.0 / 90.0 |
 | `libs/server-elasticsearch`  | 100 / 100 / 100 / 100         | 90.0 / 90.0 / 90.0 / 90.0 |
 | `libs/server-email`          | 84.61 / 100 / 75 / 81.81      | 76.1 / 90.0 / 67.5 / 73.6 |
 | `libs/server-kernel`         | 100 / 100 / 100 / 100         | 90.0 / 90.0 / 90.0 / 90.0 |

@@ -20,6 +20,7 @@
       "@libs/platform-contract": ["libs/platform-contract/src/index.ts"],
       "@libs/server-kernel": ["libs/server-kernel/src/index.ts"],
       "@libs/server-nest": ["libs/server-nest/src/index.ts"],
+      "@libs/server-collab": ["libs/server-collab/src/index.ts"],
       "@libs/server-redis": ["libs/server-redis/src/index.ts"],
       "@libs/server-rabbitmq": ["libs/server-rabbitmq/src/index.ts"],
       "@libs/server-elasticsearch": ["libs/server-elasticsearch/src/index.ts"],
