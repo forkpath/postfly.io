@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config'
 import { JOB_QUEUES, jobQueueName } from '@libs/asset-contract'
 import { MongoDaoModule } from '@libs/mongo-dao'
 import { PgDaoModule } from '@libs/pg-dao'
+import { ASSET_SEARCH_INDEX, assetSearchIndexFromEnvironment } from '@libs/server-elasticsearch'
 import { RabbitmqModule } from '@libs/server-rabbitmq'
 import { RedisModule } from '@libs/server-redis'
 
@@ -16,6 +17,7 @@ import { MediaMetadataJob } from '~/jobs/media-metadata.job'
 import { FfprobeMediaProbe, MEDIA_PROBE } from '~/jobs/media-probe'
 import { FfmpegMediaThumbnailer, MEDIA_THUMBNAILER } from '~/jobs/media-thumbnail'
 import { ObjectStorage } from '~/jobs/object-storage'
+import { SearchIndexer } from '~/jobs/search-indexer'
 import { TrashPurger } from '~/jobs/trash-purger'
 
 import { InboxService } from './inbox.service'
@@ -78,7 +80,10 @@ const workerConfig = () => ({
     MediaMetadataJob,
     JobQueueSubscriber,
     JobScheduler,
-    TrashPurger
+    TrashPurger,
+    // No Elasticsearch host configured: nothing is indexed and search matches titles only.
+    { provide: ASSET_SEARCH_INDEX, useFactory: () => assetSearchIndexFromEnvironment(process.env) },
+    SearchIndexer
   ]
 })
 export class AppModule {}
