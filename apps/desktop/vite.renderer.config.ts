@@ -5,16 +5,14 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite'
 
 import tailwindcss from '@tailwindcss/vite'
 import viteReact from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig } from 'vite'
 import svgr from 'vite-plugin-svgr'
 
-export default defineConfig(({ mode, command }) => {
-  const env = loadEnv(mode, path.resolve(import.meta.dirname, '../..'), 'VITE_')
-  // Packaged file:// pages have no HTTP origin for Better Auth's default URL.
-  const apiEndpoint = env.VITE_API_ENDPOINT || env.VITE_API_BASE_URL || 'http://localhost:8000'
-  if (!/^https?:\/\//.test(apiEndpoint)) throw new Error('Desktop API endpoint must be an absolute HTTP(S) URL')
+export default defineConfig(({ command }) => {
   return {
-    define: command === 'build' ? { 'import.meta.env.VITE_API_ENDPOINT': JSON.stringify(apiEndpoint) } : {},
+    // 打包后的界面在 app://postfly 下，/api 由主进程转发，所以界面里一律用同源的相对地址；
+    // 服务端地址只编进主进程（vite.main.config.ts）。
+    define: command === 'build' ? { 'import.meta.env.VITE_API_ENDPOINT': JSON.stringify('') } : {},
     root: path.resolve(import.meta.dirname, 'src/renderer'),
     envDir: path.resolve(import.meta.dirname, '../..'),
     base: './',

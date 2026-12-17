@@ -15,6 +15,15 @@ function updateUrl(base, platform, arch, test = false) {
   return `${url.href.replace(/\/$/, '')}/stable/${platform}/${arch}/`
 }
 
+// 端到端测试把测试包指向本机的服务端替身；只接受回环地址，且只对测试包生效。
+function testApiEndpoint(value) {
+  if (!value) return undefined
+  const url = new URL(value)
+  if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(url.hostname))
+    throw new Error('DESKTOP_TEST_API_ENDPOINT must be a loopback HTTP URL')
+  return url.origin
+}
+
 function validateRelease(env, platform, version) {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Only stable semver releases are supported')
   if (env.GITHUB_REF !== `refs/tags/desktop-v${version}`) throw new Error(`Release requires tag desktop-v${version}`)
@@ -54,6 +63,9 @@ function createConfig(env = process.env, platform = process.platform, arch = env
     extraMetadata: {
       version,
       desktopUpdatesEnabled: Boolean(feed),
+      ...(profile === 'test' && env.DESKTOP_TEST_API_ENDPOINT
+        ? { desktopTestApiEndpoint: testApiEndpoint(env.DESKTOP_TEST_API_ENDPOINT) }
+        : {}),
       ...(profile === 'test' && env.DESKTOP_TEST_CACHE ? { name: env.DESKTOP_TEST_CACHE } : {})
     },
     files: ['.vite/main/**', '.vite/renderer/**', 'package.json', '!**/*.map'],

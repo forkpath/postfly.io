@@ -1,19 +1,27 @@
 import './instrument'
 
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
 
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, net, protocol, session } from 'electron'
 
 import { registerAllHandlers } from '~/main/handlers/index'
 
+import { resolveApiEndpoint } from './api-endpoint'
+import { APP_ENTRY, APP_ORIGIN, APP_SCHEME, createAppProtocolHandler, decideNavigation } from './app-protocol'
 import { registerSmokeReport } from './smoke'
 import { registerUpdateHandlers } from './updates/ipc'
 import { createUpdateService } from './updates/runtime'
+import { installWebOriginBridge } from './web-origin'
 
 let updates: ReturnType<typeof createUpdateService>
 
 let mainWindow: BrowserWindow | null = null
+
+// 必须在 app ready 之前声明：标准、安全的协议才有 origin、本地存储和 fetch。
+protocol.registerSchemesAsPrivileged([
+  { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
+])
 
 const createWindow = () => {
   mainWindow = new BrowserWindow({
@@ -44,12 +52,14 @@ const createWindow = () => {
   registerAllHandlers(mainWindow)
   registerSmokeReport(mainWindow)
 
-  const entry = path.join(__dirname, '../renderer/index.html')
   const devUrl = !app.isPackaged ? process.env.DESKTOP_DEV_URL : undefined
-  const trustedUrl = devUrl || pathToFileURL(entry).href
+  const trustedUrl = devUrl || APP_ENTRY
   registerUpdateHandlers(mainWindow, updates.service, trustedUrl)
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (url.split('#')[0] !== trustedUrl.split('#')[0]) event.preventDefault()
+    const decision = decideNavigation(url, trustedUrl)
+    if (decision.kind === 'allow') return
+    event.preventDefault()
+    if (decision.kind === 'redirect') void mainWindow?.loadURL(decision.url)
   })
   // Use the same encoding for loading and trust checks (for example Windows ~ paths).
   void mainWindow.loadURL(trustedUrl)
@@ -61,6 +71,19 @@ const createWindow = () => {
 
 app.whenReady().then(() => {
   updates = createUpdateService()
+  const metadata = JSON.parse(readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as {
+    desktopTestApiEndpoint?: unknown
+  }
+  const apiEndpoint = resolveApiEndpoint(process.env.VITE_API_ENDPOINT as string, metadata)
+  installWebOriginBridge(session.defaultSession, APP_ORIGIN, new URL(apiEndpoint).origin)
+  protocol.handle(
+    APP_SCHEME,
+    createAppProtocolHandler({
+      apiEndpoint,
+      rendererRoot: path.join(__dirname, '../renderer'),
+      fetch: (input, init) => net.fetch(input, init)
+    })
+  )
   createWindow()
 
   app.on('activate', () => {
