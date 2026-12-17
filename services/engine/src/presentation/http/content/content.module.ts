@@ -44,7 +44,7 @@ import { RabbitmqContentEventPublisher } from '~/infrastructure/content/rabbitmq
 import { RedisUploadSessionStore } from '~/infrastructure/content/redis-upload-session.store'
 import { S3MultipartStorage } from '~/infrastructure/content/s3-multipart.storage'
 
-import { AssetController, JobController } from './asset.controller'
+import { AssetController, JobController, UsageController } from './asset.controller'
 import { ProjectController, TagController } from './project.controller'
 import { SavedViewController } from './saved-view.controller'
 import { UploadController } from './upload.controller'
@@ -57,6 +57,7 @@ const now = () => new Date()
     UploadController,
     AssetController,
     JobController,
+    UsageController,
     ProjectController,
     TagController,
     SavedViewController

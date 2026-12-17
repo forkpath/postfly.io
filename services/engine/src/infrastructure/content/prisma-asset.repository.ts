@@ -7,7 +7,8 @@ import type {
   JobRepository,
   JobView,
   Page,
-  PageRequest
+  PageRequest,
+  UsageRow
 } from '~/domain/content/content.ports'
 import type { JobSnapshot } from '~/domain/content/job.entity'
 
@@ -192,6 +193,32 @@ export class PrismaAssetRepository implements AssetRepository {
   async find(organizationId: string, id: string): Promise<AssetSnapshot | null> {
     const row = await prisma.asset.findFirst({ where: { id, organizationId }, include: withTags })
     return row ? toAsset(row) : null
+  }
+
+  async usage(organizationId: string): Promise<UsageRow[]> {
+    // One pass over the organization's assets; versions are summed per asset first so the join cannot multiply counts.
+    const rows = await prisma.$queryRaw<
+      Array<{ type: UsageRow['type']; count: bigint; trashed: bigint; bytes: bigint }>
+    >`
+      SELECT a."type"::text AS "type",
+             COUNT(*) FILTER (WHERE a."deleted_at" IS NULL) AS "count",
+             COUNT(*) FILTER (WHERE a."deleted_at" IS NOT NULL) AS "trashed",
+             COALESCE(SUM(v."bytes"), 0)::bigint AS "bytes"
+      FROM "content"."asset" a
+      LEFT JOIN (
+        SELECT "asset_id", SUM("size_bytes") AS "bytes"
+        FROM "content"."asset_version"
+        WHERE "organization_id" = ${organizationId}
+        GROUP BY "asset_id"
+      ) v ON v."asset_id" = a."id"
+      WHERE a."organization_id" = ${organizationId}
+      GROUP BY a."type"`
+    return rows.map(row => ({
+      type: row.type,
+      count: Number(row.count),
+      trashed: Number(row.trashed),
+      bytes: Number(row.bytes)
+    }))
   }
 
   async listVersions(organizationId: string, assetId: string): Promise<AssetVersionSnapshot[]> {

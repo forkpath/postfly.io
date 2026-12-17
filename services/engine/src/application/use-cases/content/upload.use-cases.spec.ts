@@ -1,6 +1,6 @@
 import type { ContentScope } from './content-access'
 import type { AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
-import type { SignReadOptions, StoredPart } from '~/domain/content/content.ports'
+import type { SignReadOptions, StoredPart, UsageRow } from '~/domain/content/content.ports'
 import type { JobSnapshot } from '~/domain/content/job.entity'
 import type { UploadSession } from '~/domain/content/upload-session'
 
@@ -31,7 +31,13 @@ function harness() {
   let counter = 0
   const sessions = new Map<string, UploadSession>()
   const rows: { asset: AssetSnapshot; original: AssetVersionSnapshot; job: JobSnapshot }[] = []
-  const state = { parts: [] as StoredPart[], objectSize: SIZE as number | null, member: true, references: true }
+  const state = {
+    parts: [] as StoredPart[],
+    objectSize: SIZE as number | null,
+    member: true,
+    references: true,
+    usage: [] as UsageRow[]
+  }
   const storage = {
     begin: vi.fn(async () => ({ storageUploadId: 'storage-upload-1' })),
     signPart: vi.fn(
@@ -75,7 +81,8 @@ function harness() {
       const found = rows.filter(row => ids.includes(row.asset.id))
       return { ids: found.map(row => row.asset.id), versions: found.map(row => row.original) }
     }),
-    ownsReferences: vi.fn(async () => state.references)
+    ownsReferences: vi.fn(async () => state.references),
+    usage: vi.fn(async (): Promise<UsageRow[]> => state.usage)
   }
   const events = { assetCreated: vi.fn(async () => undefined), jobQueued: vi.fn(async () => undefined) }
   const access = {
@@ -331,6 +338,31 @@ describe('@m1.1 AssetUseCases', () => {
     expect(h.storage.remove).toHaveBeenCalledWith([h.rows[0].original.storageKey])
     expect(h.assets.purge.mock.invocationCallOrder[0]).toBeLessThan(h.storage.remove.mock.invocationCallOrder[0])
     expect(await reason(() => h.assetUseCases.purge(scope, 'missing'))).toBe('not_found:not_found')
+  })
+
+  it('P-7.1 adds up what is kept per type, lists every type, and counts the trash in storage only', async () => {
+    const { assetUseCases, state, assets } = harness()
+    state.usage = [
+      { type: 'video', count: 2, trashed: 1, bytes: 5000 },
+      { type: 'image', count: 3, trashed: 0, bytes: 700 },
+      // Everything of this type is in the trash: no assets to show, but the files still take room.
+      { type: 'audio', count: 0, trashed: 4, bytes: 90 }
+    ]
+    expect(await assetUseCases.usage(scope)).toEqual({
+      assetCount: 5,
+      trashedCount: 5,
+      storageBytes: 5790,
+      byType: [
+        { type: 'image', count: 3, bytes: 700 },
+        { type: 'video', count: 2, bytes: 5000 },
+        { type: 'audio', count: 0, bytes: 90 },
+        { type: 'doc', count: 0, bytes: 0 }
+      ]
+    })
+    expect(assets.usage).toHaveBeenCalledWith(scope.organizationId)
+
+    state.member = false
+    await expect(assetUseCases.usage(scope)).rejects.toMatchObject({ code: 'forbidden' })
   })
 
   it('refuses to edit an asset that sits in the trash', async () => {

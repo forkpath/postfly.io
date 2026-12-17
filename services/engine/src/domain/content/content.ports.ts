@@ -55,6 +55,15 @@ export interface AssetRepository {
   purge(organizationId: string, ids: string[]): Promise<{ ids: string[]; versions: AssetVersionSnapshot[] }>
   /** True when the project and all tags exist in the organization. */
   ownsReferences(organizationId: string, projectId: string | null, tagIds: string[]): Promise<boolean>
+  /** Counts and stored bytes per asset type. Bytes include every version and the trash; counts leave the trash out. */
+  usage(organizationId: string): Promise<UsageRow[]>
+}
+
+export interface UsageRow {
+  type: AssetSnapshot['type']
+  count: number
+  trashed: number
+  bytes: number
 }
 
 export interface JobFilter {
