@@ -80,7 +80,7 @@ function Preview({ asset, onRefresh }: { asset: AssetDetailData; onRefresh(): vo
     </p>
   )
   return (
-    <div className="glass flex aspect-video items-center justify-center overflow-hidden rounded-[20px]">
+    <div className="glass flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-[20px]">
       {asset.type === 'image' && url && (
         <img src={url} alt={asset.title} className="size-full object-contain" data-testid="asset-preview" />
       )}
