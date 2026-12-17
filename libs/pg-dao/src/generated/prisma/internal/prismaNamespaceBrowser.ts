@@ -71,6 +71,7 @@ export const ModelName = {
   AssetVersion: 'AssetVersion',
   AssetTag: 'AssetTag',
   Job: 'Job',
+  SavedView: 'SavedView',
   InboxMessage: 'InboxMessage',
   FeatureFlag: 'FeatureFlag'
 } as const
@@ -338,6 +339,8 @@ export const AssetScalarFieldEnum = {
   durationMs: 'durationMs',
   width: 'width',
   height: 'height',
+  contentHash: 'contentHash',
+  deletedAt: 'deletedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -395,6 +398,20 @@ export const JobScalarFieldEnum = {
 export type JobScalarFieldEnum = (typeof JobScalarFieldEnum)[keyof typeof JobScalarFieldEnum]
 
 
+export const SavedViewScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  name: 'name',
+  filter: 'filter',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SavedViewScalarFieldEnum = (typeof SavedViewScalarFieldEnum)[keyof typeof SavedViewScalarFieldEnum]
+
+
 export const InboxMessageScalarFieldEnum = {
   id: 'id',
   consumer: 'consumer',
@@ -437,6 +454,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {

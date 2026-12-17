@@ -11,12 +11,28 @@ import type {
 } from '~/domain/content/content.ports'
 import type { JobSnapshot } from '~/domain/content/job.entity'
 
+import { ASSET_BATCH_MAX } from '@libs/asset-contract'
+
 import { Asset } from '~/domain/content/asset.entity'
 import { ContentError } from '~/domain/content/content.error'
 
 function checkPage(page: PageRequest) {
   if (!Number.isInteger(page.limit) || page.limit < 1 || page.limit > 100)
     throw new ContentError('invalid', 'invalid_limit')
+}
+
+export type AssetBatchAction =
+  | { type: 'move'; projectId: string | null }
+  | { type: 'addTags'; tagIds: string[] }
+  | { type: 'removeTags'; tagIds: string[] }
+  | { type: 'trash' }
+  | { type: 'restore' }
+  | { type: 'purge' }
+
+function checkFilter(filter: AssetFilter) {
+  if (filter.createdFrom && filter.createdTo && filter.createdFrom >= filter.createdTo) {
+    throw new ContentError('invalid', 'invalid_range')
+  }
 }
 
 export class AssetUseCases {
@@ -30,6 +46,7 @@ export class AssetUseCases {
   async list(scope: ContentScope, filter: AssetFilter, page: PageRequest): Promise<Page<AssetSnapshot>> {
     await this.access.authorize(scope, 'read')
     checkPage(page)
+    checkFilter(filter)
     return this.assets.list(scope.organizationId, filter, page)
   }
 
@@ -53,13 +70,64 @@ export class AssetUseCases {
     return next
   }
 
+  /** Deleting moves the asset to the trash; its files stay until it is purged. */
   async remove(scope: ContentScope, id: string): Promise<{ id: string }> {
     await this.access.authorize(scope, 'write')
-    const versions = await this.assets.remove(scope.organizationId, id)
-    if (!versions) throw new ContentError('not_found')
-    // Rows go first: a leftover object is invisible, a row without its object is a broken asset.
-    await this.storage.remove(versions.map(version => version.storageKey))
+    const [trashed] = await this.assets.trash(scope.organizationId, [id], this.now())
+    if (!trashed) throw new ContentError('not_found')
     return { id }
+  }
+
+  async restore(scope: ContentScope, id: string): Promise<AssetSnapshot> {
+    await this.access.authorize(scope, 'write')
+    const [restored] = await this.assets.restore(scope.organizationId, [id], this.now())
+    if (!restored) throw new ContentError('not_found')
+    return this.require(scope.organizationId, id)
+  }
+
+  /** Only an asset already in the trash can be removed for good. */
+  async purge(scope: ContentScope, id: string): Promise<{ id: string }> {
+    await this.access.authorize(scope, 'write')
+    const [purged] = await this.purgeMany(scope.organizationId, [id])
+    if (!purged) throw new ContentError('not_found')
+    return { id }
+  }
+
+  /** Applies one action to many assets and returns the ids it applied to. */
+  async batch(scope: ContentScope, ids: string[], action: AssetBatchAction): Promise<string[]> {
+    await this.access.authorize(scope, 'write')
+    const unique = [...new Set(ids)]
+    if (unique.length === 0 || unique.length > ASSET_BATCH_MAX) throw new ContentError('invalid', 'invalid_batch')
+    const { organizationId } = scope
+    switch (action.type) {
+      case 'move':
+        await this.requireReferences(organizationId, action.projectId, [])
+        return this.assets.move(organizationId, unique, action.projectId, this.now())
+      case 'addTags':
+        await this.requireReferences(organizationId, null, action.tagIds)
+        return this.assets.addTags(organizationId, scope.userId, unique, [...new Set(action.tagIds)], this.now())
+      case 'removeTags':
+        return this.assets.removeTags(organizationId, unique, [...new Set(action.tagIds)], this.now())
+      case 'trash':
+        return this.assets.trash(organizationId, unique, this.now())
+      case 'restore':
+        return this.assets.restore(organizationId, unique, this.now())
+      case 'purge':
+        return this.purgeMany(organizationId, unique)
+    }
+  }
+
+  private async purgeMany(organizationId: string, ids: string[]): Promise<string[]> {
+    const purged = await this.assets.purge(organizationId, ids)
+    // Rows go first: a leftover object is invisible, a row without its object is a broken asset.
+    await this.storage.remove(purged.versions.map(version => version.storageKey))
+    return purged.ids
+  }
+
+  private async requireReferences(organizationId: string, projectId: string | null, tagIds: string[]) {
+    if (!(await this.assets.ownsReferences(organizationId, projectId, tagIds))) {
+      throw new ContentError('invalid', 'unknown_project_or_tag')
+    }
   }
 
   private async require(organizationId: string, id: string): Promise<AssetSnapshot> {

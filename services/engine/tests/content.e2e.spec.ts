@@ -8,6 +8,7 @@ import { z } from 'zod'
 
 import {
   ASSET_CREATED_EVENT,
+  assetBatchResSchema,
   assetDetailSchema,
   assetSchema,
   completeUploadResSchema,
@@ -15,8 +16,10 @@ import {
   listAssetsResSchema,
   listJobsResSchema,
   listProjectsResSchema,
+  listSavedViewsResSchema,
   listTagsResSchema,
   projectSchema,
+  savedViewSchema,
   signUploadPartsResSchema,
   tagSchema,
   UPLOAD_DEFAULT_PART_SIZE,
@@ -359,13 +362,43 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
     expect(edited).toMatchObject({ title: 'Teaser v2', projectId: null, tagIds: [], createdBy: owner.id })
     expect(await prisma.assetTag.count({ where: { assetId: done.asset.id } })).toBe(0)
 
-    // Deleting removes rows and the stored object.
+    // Deleting moves the asset to the trash: it leaves the library, keeps its file and can come back.
+    const objectKey = { Bucket: bucket, Key: row.versions[0].storageKey }
+    expect((await request(assetRoute + '/permanent', 'DELETE')).status).toBe(404)
     expect((await request(assetRoute, 'DELETE')).status).toBe(200)
+    expect((await request(assetRoute, 'DELETE')).status).toBe(404)
+    expect((await data(await request(route('/assets')), listAssetsResSchema)).items).toEqual([])
+    const trash = await data(await request(route('/assets?trashed=true')), listAssetsResSchema)
+    expect(trash.items.map(item => item.id)).toEqual([done.asset.id])
+    expect(trash.items[0].deletedAt).not.toBeNull()
+    expect((await request(assetRoute, 'PATCH', { title: 'Late edit' })).status).toBe(409)
+    await storage.send(new HeadObjectCommand(objectKey))
+    expect(
+      (await request(route('/assets/' + done.asset.id + '/restore', otherOrgId), 'POST', undefined, stranger.cookie))
+        .status
+    ).toBe(404)
+    const restored = await data(await request(assetRoute + '/restore', 'POST'), assetSchema)
+    expect(restored).toMatchObject({ id: done.asset.id, deletedAt: null })
+    expect((await request(assetRoute + '/restore', 'POST')).status).toBe(404)
+
+    // Only a purge from the trash removes rows and the stored object.
+    expect((await request(assetRoute, 'DELETE')).status).toBe(200)
+    expect(
+      (
+        await request(
+          route('/assets/' + done.asset.id + '/permanent', otherOrgId),
+          'DELETE',
+          undefined,
+          stranger.cookie
+        )
+      ).status
+    ).toBe(404)
+    expect((await request(assetRoute + '/permanent', 'DELETE')).status).toBe(200)
     expect(await prisma.asset.findUnique({ where: { id: done.asset.id } })).toBeNull()
     expect(await prisma.assetVersion.count({ where: { assetId: done.asset.id } })).toBe(0)
-    await expect(
-      storage.send(new HeadObjectCommand({ Bucket: bucket, Key: row.versions[0].storageKey }))
-    ).rejects.toMatchObject({ $metadata: { httpStatusCode: 404 } })
+    await expect(storage.send(new HeadObjectCommand(objectKey))).rejects.toMatchObject({
+      $metadata: { httpStatusCode: 404 }
+    })
     expect((await request(assetRoute)).status).toBe(404)
     expect((await request(assetRoute, 'DELETE')).status).toBe(404)
   })
@@ -409,5 +442,226 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
     expect((await request(route('/tags/' + tag.id), 'DELETE')).status).toBe(200)
     expect((await request(route('/projects/' + project.id), 'DELETE')).status).toBe(404)
     expect(await prisma.project.count({ where: { id: foreignProject.id } })).toBe(1)
+  })
+
+  it('@m1.1 P-4.1 P-4.3 P-4.5 filters the library by type, time, project and tags, edits in batches and keeps a trash', async () => {
+    const project = await data(await request(route('/projects'), 'POST', { name: 'Library' }), projectSchema, 201)
+    const hero = await data(await request(route('/tags'), 'POST', { name: 'lib-hero' }), tagSchema, 201)
+    const draft = await data(await request(route('/tags'), 'POST', { name: 'lib-draft' }), tagSchema, 201)
+    const foreign = (path: string, method = 'GET', body?: unknown) =>
+      request(route(path, otherOrgId), method, body, stranger.cookie)
+
+    // Five assets across three days; the newest is listed first.
+    const day = (n: number) => new Date(Date.UTC(2026, 10, n, 12))
+    const seed = [
+      {
+        title: 'Coast video',
+        type: 'video' as const,
+        mime: 'video/mp4',
+        at: day(10),
+        projectId: project.id,
+        tags: [hero.id, draft.id]
+      },
+      {
+        title: 'Coast still',
+        type: 'image' as const,
+        mime: 'image/png',
+        at: day(11),
+        projectId: project.id,
+        tags: [hero.id]
+      },
+      { title: 'Voice memo', type: 'audio' as const, mime: 'audio/mpeg', at: day(12), projectId: null, tags: [] },
+      {
+        title: 'City video',
+        type: 'video' as const,
+        mime: 'video/mp4',
+        at: day(12),
+        projectId: null,
+        tags: [draft.id]
+      },
+      { title: 'Notes', type: 'doc' as const, mime: 'text/markdown', at: day(13), projectId: null, tags: [] }
+    ].map(item => ({ ...item, id: randomUUID() }))
+    for (const item of seed) {
+      await prisma.asset.create({
+        data: {
+          id: item.id,
+          organizationId: orgId,
+          userId: owner.id,
+          type: item.type,
+          title: item.title,
+          projectId: item.projectId,
+          status: 'ready',
+          mime: item.mime,
+          sizeBytes: 10n,
+          createdAt: item.at,
+          updatedAt: item.at,
+          tags: { create: item.tags.map(tagId => ({ tagId, organizationId: orgId, userId: owner.id })) }
+        }
+      })
+    }
+    const [coastVideo, coastStill, memo, cityVideo, notes] = seed
+    const outsider = await prisma.asset.create({
+      data: {
+        id: randomUUID(),
+        organizationId: otherOrgId,
+        userId: stranger.id,
+        type: 'video',
+        title: 'Coast video',
+        status: 'ready',
+        mime: 'video/mp4',
+        sizeBytes: 10n
+      }
+    })
+    const titles = async (query: string, session = owner.cookie) =>
+      (await data(await request(route('/assets' + query), 'GET', undefined, session), listAssetsResSchema)).items.map(
+        item => item.title
+      )
+
+    expect(await titles('')).toEqual(['Notes', 'City video', 'Voice memo', 'Coast still', 'Coast video'])
+    expect(await titles('?types=video')).toEqual(['City video', 'Coast video'])
+    expect(await titles('?types=video,audio', member.cookie)).toEqual(['City video', 'Voice memo', 'Coast video'])
+    expect(await titles(`?projectId=${project.id}`)).toEqual(['Coast still', 'Coast video'])
+    expect(await titles('?projectId=none')).toEqual(['Notes', 'City video', 'Voice memo'])
+    expect(await titles(`?tagIds=${hero.id}`)).toEqual(['Coast still', 'Coast video'])
+    // Several tags mean "has all of them".
+    expect(await titles(`?tagIds=${hero.id},${draft.id}`)).toEqual(['Coast video'])
+    // From is inclusive, to is exclusive.
+    expect(await titles(`?createdFrom=${day(11).toISOString()}&createdTo=${day(13).toISOString()}`)).toEqual([
+      'City video',
+      'Voice memo',
+      'Coast still'
+    ])
+    expect(await titles('?q=coast')).toEqual(['Coast still', 'Coast video'])
+    // The acceptance combination: type + time window + project + tag; dropping one condition widens the result.
+    const combined = `?types=video&createdFrom=${day(9).toISOString()}&projectId=${project.id}&tagIds=${hero.id}`
+    expect(await titles(combined)).toEqual(['Coast video'])
+    expect(await titles(combined.replace('types=video&', ''))).toEqual(['Coast still', 'Coast video'])
+    // Filters and paging compose.
+    const firstPage = await data(await request(route('/assets?types=video,audio&limit=2')), listAssetsResSchema)
+    expect(firstPage.items.map(item => item.title)).toEqual(['City video', 'Voice memo'])
+    expect(await titles(`?types=video,audio&limit=2&cursor=${firstPage.nextCursor}`)).toEqual(['Coast video'])
+    for (const bad of [
+      '?types=pdf',
+      '?tagIds=x',
+      '?createdFrom=yesterday',
+      '?trashed=1',
+      '?organizationId=' + otherOrgId
+    ]) {
+      expect((await request(route('/assets' + bad))).status, bad).toBe(400)
+    }
+    expect(
+      (await request(route(`/assets?createdFrom=${day(12).toISOString()}&createdTo=${day(11).toISOString()}`))).status
+    ).toBe(400)
+    // Another organization cannot filter by this organization's project or tag into its rows.
+    expect((await data(await foreign(`/assets?projectId=${project.id}`), listAssetsResSchema)).items).toEqual([])
+    expect((await data(await foreign(`/assets?tagIds=${hero.id}`), listAssetsResSchema)).items).toEqual([])
+
+    // Batch edits answer with the ids they applied to and skip ids they may not touch.
+    const batch = async (ids: string[], action: unknown, session = owner.cookie) =>
+      (
+        await data(await request(route('/assets/batch'), 'POST', { ids, action }, session), assetBatchResSchema)
+      ).ids.sort()
+    const all = [memo.id, cityVideo.id, outsider.id, randomUUID()]
+    expect(await batch(all, { type: 'move', projectId: project.id })).toEqual([memo.id, cityVideo.id].sort())
+    expect(await titles(`?projectId=${project.id}`)).toEqual(['City video', 'Voice memo', 'Coast still', 'Coast video'])
+    expect(
+      await batch([memo.id, coastStill.id], { type: 'addTags', tagIds: [draft.id, hero.id] }, member.cookie)
+    ).toHaveLength(2)
+    expect(await titles(`?tagIds=${hero.id},${draft.id}`)).toEqual(['Voice memo', 'Coast still', 'Coast video'])
+    expect(await prisma.assetTag.count({ where: { assetId: coastStill.id } })).toBe(2)
+    expect(await batch([memo.id], { type: 'removeTags', tagIds: [hero.id, draft.id] })).toEqual([memo.id])
+    expect(await prisma.assetTag.count({ where: { assetId: memo.id } })).toBe(0)
+    expect(await batch([memo.id], { type: 'move', projectId: null })).toEqual([memo.id])
+    expect((await prisma.asset.findUniqueOrThrow({ where: { id: outsider.id } })).projectId).toBeNull()
+    for (const [ids, action] of [
+      [[memo.id], { type: 'move', projectId: randomUUID() }],
+      [[memo.id], { type: 'addTags', tagIds: [randomUUID()] }],
+      [[], { type: 'trash' }],
+      [[memo.id], { type: 'shred' }],
+      [['nope'], { type: 'trash' }]
+    ] as const) {
+      expect((await request(route('/assets/batch'), 'POST', { ids, action })).status, JSON.stringify(action)).toBe(400)
+    }
+    expect(
+      (await request(route('/assets/batch'), 'POST', { ids: [memo.id], action: { type: 'trash' } }, '')).status
+    ).toBe(401)
+    expect(
+      (await request(route('/assets/batch'), 'POST', { ids: [memo.id], action: { type: 'trash' } }, stranger.cookie))
+        .status
+    ).toBe(403)
+    expect(
+      (
+        await data(
+          await foreign('/assets/batch', 'POST', { ids: [memo.id], action: { type: 'trash' } }),
+          assetBatchResSchema
+        )
+      ).ids
+    ).toEqual([])
+
+    // Trash, restore and purge in batches; a purge only takes what is already in the trash.
+    expect(await batch([memo.id, notes.id, outsider.id], { type: 'trash' })).toEqual([memo.id, notes.id].sort())
+    expect(await batch([memo.id], { type: 'trash' })).toEqual([])
+    expect(await titles('')).toEqual(['City video', 'Coast still', 'Coast video'])
+    expect(await titles('?trashed=true')).toEqual(['Notes', 'Voice memo'])
+    expect(await titles('?trashed=true&types=doc')).toEqual(['Notes'])
+    expect(await batch([memo.id, cityVideo.id], { type: 'move', projectId: project.id })).toEqual([cityVideo.id])
+    expect(await batch([memo.id, cityVideo.id], { type: 'restore' })).toEqual([memo.id])
+    expect(await batch([notes.id, coastVideo.id], { type: 'purge' })).toEqual([notes.id])
+    expect(await prisma.asset.count({ where: { id: { in: [notes.id, coastVideo.id] } } })).toBe(1)
+    expect(await prisma.asset.count({ where: { id: outsider.id, deletedAt: null } })).toBe(1)
+
+    // Saved views are private to their owner and may only point at this organization's projects and tags.
+    const filter = { types: ['video'], projectId: project.id, tagIds: [hero.id], range: 'last7d' }
+    const view = await data(
+      await request(route('/views'), 'POST', { name: ' Launch videos ', filter }),
+      savedViewSchema,
+      201
+    )
+    expect(view).toMatchObject({ name: 'Launch videos', filter, sortOrder: 0 })
+    expect((await request(route('/views'), 'POST', { name: 'Launch videos', filter })).status).toBe(409)
+    for (const body of [
+      { name: 'A', filter: {} },
+      { name: 'A', filter: { range: 'today', createdFrom: day(10).toISOString() } },
+      { name: 'A', filter: { projectId: randomUUID() } },
+      { name: 'A', filter: { tagIds: [randomUUID()] } },
+      { name: '', filter },
+      { name: 'A', filter, organizationId: otherOrgId }
+    ]) {
+      expect((await request(route('/views'), 'POST', body)).status, JSON.stringify(body)).toBe(400)
+    }
+    const second = await data(
+      await request(route('/views'), 'POST', { name: 'Loose', filter: { projectId: 'none' } }),
+      savedViewSchema,
+      201
+    )
+    expect(second.sortOrder).toBe(1)
+    expect((await data(await request(route('/views')), listSavedViewsResSchema)).items.map(item => item.name)).toEqual([
+      'Launch videos',
+      'Loose'
+    ])
+    expect(
+      (await data(await request(route('/views'), 'GET', undefined, member.cookie), listSavedViewsResSchema)).items
+    ).toEqual([])
+    expect((await request(route('/views/' + view.id), 'PATCH', { name: 'Mine now' }, member.cookie)).status).toBe(404)
+    expect((await request(route('/views/' + view.id), 'DELETE', undefined, member.cookie)).status).toBe(404)
+    expect((await foreign('/views/' + view.id, 'PATCH', { name: 'Stolen' })).status).toBe(404)
+    expect((await foreign('/views', 'POST', { name: 'Borrowed', filter: { projectId: project.id } })).status).toBe(400)
+    expect((await request(route('/views'), 'GET', undefined, stranger.cookie)).status).toBe(403)
+    const renamed = await data(
+      await request(route('/views/' + view.id), 'PATCH', {
+        name: 'Images',
+        filter: { types: ['image'] },
+        sortOrder: 5
+      }),
+      savedViewSchema
+    )
+    expect(renamed).toMatchObject({ id: view.id, name: 'Images', filter: { types: ['image'] }, sortOrder: 5 })
+    expect((await request(route('/views/' + view.id), 'PATCH', { name: 'Loose' })).status).toBe(409)
+    expect(await prisma.savedView.findUniqueOrThrow({ where: { id: view.id } })).toMatchObject({
+      organizationId: orgId,
+      userId: owner.id
+    })
+    expect((await request(route('/views/' + view.id), 'DELETE')).status).toBe(200)
+    expect((await request(route('/views/' + view.id), 'DELETE')).status).toBe(404)
   })
 })

@@ -40,6 +40,7 @@ function toAsset(row: AssetRow): AssetSnapshot {
     width: row.width,
     height: row.height,
     tagIds: row.tags.map(tag => tag.tagId),
+    deletedAt: row.deletedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
   }
@@ -81,6 +82,37 @@ export function toJob(row: JobRow): JobSnapshot {
     startedAt: row.startedAt,
     finishedAt: row.finishedAt
   }
+}
+
+function matching(organizationId: string, filter: AssetFilter): Prisma.AssetWhereInput {
+  return {
+    organizationId,
+    deletedAt: filter.trashed ? { not: null } : null,
+    ...(filter.types ? { type: { in: filter.types } } : {}),
+    ...(filter.projectId === undefined ? {} : { projectId: filter.projectId }),
+    ...(filter.createdFrom || filter.createdTo
+      ? {
+          createdAt: {
+            ...(filter.createdFrom ? { gte: filter.createdFrom } : {}),
+            ...(filter.createdTo ? { lt: filter.createdTo } : {})
+          }
+        }
+      : {}),
+    ...(filter.q ? { title: { contains: filter.q, mode: 'insensitive' } } : {}),
+    // One condition per tag: the asset must carry every one of them.
+    AND: (filter.tagIds ?? []).map(tagId => ({ tags: { some: { tagId, organizationId } } }))
+  }
+}
+
+type Tx = Prisma.TransactionClient
+
+/** Ids among `ids` that belong to the organization and are live (or trashed, when asked). */
+async function idsIn(tx: Tx, organizationId: string, ids: string[], trashed: boolean): Promise<string[]> {
+  const rows = await tx.asset.findMany({
+    where: { id: { in: ids }, organizationId, deletedAt: trashed ? { not: null } : null },
+    select: { id: true }
+  })
+  return rows.map(row => row.id)
 }
 
 @Injectable()
@@ -155,14 +187,9 @@ export class PrismaAssetRepository implements AssetRepository {
   }
 
   async list(organizationId: string, filter: AssetFilter, page: PageRequest): Promise<Page<AssetSnapshot>> {
+    const where = matching(organizationId, filter)
     const rows = await prisma.asset.findMany({
-      where: {
-        organizationId,
-        ...(filter.type ? { type: filter.type } : {}),
-        ...(filter.projectId ? { projectId: filter.projectId } : {}),
-        ...(filter.tagId ? { tags: { some: { tagId: filter.tagId, organizationId } } } : {}),
-        ...afterCursor(decodeCursor(page.cursor))
-      },
+      where: { ...where, AND: [...(where.AND as Prisma.AssetWhereInput[]), afterCursor(decodeCursor(page.cursor))] },
       include: withTags,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: page.limit + 1
@@ -173,7 +200,7 @@ export class PrismaAssetRepository implements AssetRepository {
   async update(organizationId: string, asset: AssetSnapshot): Promise<boolean> {
     return prisma.$transaction(async tx => {
       const result = await tx.asset.updateMany({
-        where: { id: asset.id, organizationId },
+        where: { id: asset.id, organizationId, deletedAt: null },
         data: { title: asset.title, projectId: asset.projectId, updatedAt: asset.updatedAt }
       })
       if (result.count !== 1) return false
@@ -186,11 +213,66 @@ export class PrismaAssetRepository implements AssetRepository {
     })
   }
 
-  async remove(organizationId: string, id: string): Promise<AssetVersionSnapshot[] | null> {
+  async move(organizationId: string, ids: string[], projectId: string | null, now: Date): Promise<string[]> {
     return prisma.$transaction(async tx => {
-      const versions = await tx.assetVersion.findMany({ where: { assetId: id, organizationId } })
-      const result = await tx.asset.deleteMany({ where: { id, organizationId } })
-      return result.count === 1 ? versions.map(toVersion) : null
+      const live = await idsIn(tx, organizationId, ids, false)
+      await tx.asset.updateMany({
+        where: { id: { in: live }, organizationId },
+        data: { projectId, updatedAt: now }
+      })
+      return live
+    })
+  }
+
+  async addTags(organizationId: string, userId: string, ids: string[], tagIds: string[], now: Date): Promise<string[]> {
+    return prisma.$transaction(async tx => {
+      const live = await idsIn(tx, organizationId, ids, false)
+      await tx.assetTag.createMany({
+        data: live.flatMap(assetId => tagIds.map(tagId => ({ assetId, tagId, organizationId, userId }))),
+        skipDuplicates: true
+      })
+      await tx.asset.updateMany({ where: { id: { in: live }, organizationId }, data: { updatedAt: now } })
+      return live
+    })
+  }
+
+  async removeTags(organizationId: string, ids: string[], tagIds: string[], now: Date): Promise<string[]> {
+    return prisma.$transaction(async tx => {
+      const live = await idsIn(tx, organizationId, ids, false)
+      await tx.assetTag.deleteMany({ where: { assetId: { in: live }, tagId: { in: tagIds }, organizationId } })
+      await tx.asset.updateMany({ where: { id: { in: live }, organizationId }, data: { updatedAt: now } })
+      return live
+    })
+  }
+
+  async trash(organizationId: string, ids: string[], now: Date): Promise<string[]> {
+    return prisma.$transaction(async tx => {
+      const live = await idsIn(tx, organizationId, ids, false)
+      await tx.asset.updateMany({
+        where: { id: { in: live }, organizationId, deletedAt: null },
+        data: { deletedAt: now, updatedAt: now }
+      })
+      return live
+    })
+  }
+
+  async restore(organizationId: string, ids: string[], now: Date): Promise<string[]> {
+    return prisma.$transaction(async tx => {
+      const trashed = await idsIn(tx, organizationId, ids, true)
+      await tx.asset.updateMany({
+        where: { id: { in: trashed }, organizationId },
+        data: { deletedAt: null, updatedAt: now }
+      })
+      return trashed
+    })
+  }
+
+  async purge(organizationId: string, ids: string[]): Promise<{ ids: string[]; versions: AssetVersionSnapshot[] }> {
+    return prisma.$transaction(async tx => {
+      const trashed = await idsIn(tx, organizationId, ids, true)
+      const versions = await tx.assetVersion.findMany({ where: { assetId: { in: trashed }, organizationId } })
+      await tx.asset.deleteMany({ where: { id: { in: trashed }, organizationId, deletedAt: { not: null } } })
+      return { ids: trashed, versions: versions.map(toVersion) }
     })
   }
 

@@ -49,6 +49,8 @@ export const assetSchema = z.object({
   width: z.number().int().positive().nullable(),
   height: z.number().int().positive().nullable(),
   tagIds: z.array(idSchema),
+  /** Set while the asset is in the trash; null otherwise. */
+  deletedAt: isoDateSchema.nullable(),
   createdBy: actorIdSchema,
   createdAt: isoDateSchema,
   updatedAt: isoDateSchema
@@ -60,12 +62,71 @@ export const assetDetailSchema = assetSchema.extend({
 })
 export type AssetDetail = z.infer<typeof assetDetailSchema>
 
+/** Days an asset stays in the trash before it is purged for good. */
+export const TRASH_RETENTION_DAYS = 30
+
+/** Most assets one batch request may touch. */
+export const ASSET_BATCH_MAX = 200
+
+/** Matches assets that belong to no project. */
+export const NO_PROJECT = 'none'
+
+/** A query-string list: `a,b,c` or a repeated parameter. */
+function csv<TItem extends z.ZodTypeAny>(item: TItem, max: number) {
+  return z.preprocess(
+    value => (typeof value === 'string' ? value.split(',').filter(part => part.length > 0) : value),
+    z.array(item).min(1).max(max)
+  )
+}
+
+/**
+ * The Library filter. Every condition narrows the result; tags are combined with AND.
+ * `createdFrom` is inclusive and `createdTo` exclusive, both in UTC.
+ */
+export const assetFilterSchema = z.strictObject({
+  types: csv(assetTypeSchema, ASSET_TYPES.length).optional(),
+  projectId: z.union([idSchema, z.literal(NO_PROJECT)]).optional(),
+  tagIds: csv(idSchema, 20).optional(),
+  createdFrom: isoDateSchema.optional(),
+  createdTo: isoDateSchema.optional(),
+  /** Case-insensitive match on the title. */
+  q: z.string().trim().min(1).max(200).optional()
+})
+export type AssetFilter = z.infer<typeof assetFilterSchema>
+
 export const listAssetsReqSchema = cursorPageReqSchema.extend({
+  ...assetFilterSchema.shape,
+  /** Kept for M0 clients; same as a one-item `types` / `tagIds`. */
   type: assetTypeSchema.optional(),
-  projectId: idSchema.optional(),
-  tagId: idSchema.optional()
+  tagId: idSchema.optional(),
+  /** true lists the trash instead of the library. */
+  trashed: z
+    .enum(['true', 'false'])
+    .transform(value => value === 'true')
+    .optional()
 })
 export type ListAssetsReq = z.infer<typeof listAssetsReqSchema>
+
+export const assetBatchActionSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('move'), projectId: idSchema.nullable() }),
+  z.strictObject({ type: z.literal('addTags'), tagIds: z.array(idSchema).min(1).max(20) }),
+  z.strictObject({ type: z.literal('removeTags'), tagIds: z.array(idSchema).min(1).max(20) }),
+  z.strictObject({ type: z.literal('trash') }),
+  z.strictObject({ type: z.literal('restore') }),
+  /** Removes trashed assets and their files for good. */
+  z.strictObject({ type: z.literal('purge') })
+])
+export type AssetBatchAction = z.infer<typeof assetBatchActionSchema>
+
+export const assetBatchReqSchema = z.strictObject({
+  ids: z.array(idSchema).min(1).max(ASSET_BATCH_MAX),
+  action: assetBatchActionSchema
+})
+export type AssetBatchReq = z.infer<typeof assetBatchReqSchema>
+
+/** `ids` are the assets the action applied to; ids that were missing or in the wrong state are left out. */
+export const assetBatchResSchema = z.object({ ids: z.array(idSchema) })
+export type AssetBatchRes = z.infer<typeof assetBatchResSchema>
 
 export const listAssetsResSchema = cursorPageResSchema(assetSchema)
 export type ListAssetsRes = z.infer<typeof listAssetsResSchema>

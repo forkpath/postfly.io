@@ -99,6 +99,12 @@ describe('Asset', () => {
     expect(asset.snapshot().title).toBe('Launch teaser')
   })
 
+  it('@m1.1 is frozen while it sits in the trash', () => {
+    const trashed = Asset.restore({ ...upload().asset.snapshot(), deletedAt: later })
+    expect(reason(() => trashed.revise({ title: 'Late' }, later))).toBe('conflict:asset_in_trash')
+    expect(upload().asset.snapshot().deletedAt).toBeNull()
+  })
+
   it('never shares its tag list with callers', () => {
     const asset = upload().asset
     asset.snapshot().tagIds.push('leak')

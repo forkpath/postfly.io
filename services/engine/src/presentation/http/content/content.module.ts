@@ -6,6 +6,7 @@ import type {
   JobRepository,
   MultipartStorage,
   ProjectRepository,
+  SavedViewRepository,
   TagRepository,
   UploadSessionStore
 } from '~/domain/content/content.ports'
@@ -18,6 +19,7 @@ import { CONTENT_QUERY_HANDLERS } from '~/application/queries/content/content.qu
 import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
 import { CONTENT_ACCESS } from '~/application/use-cases/content/content-access'
 import { ProjectUseCases, TagUseCases } from '~/application/use-cases/content/project.use-cases'
+import { SavedViewUseCases } from '~/application/use-cases/content/saved-view.use-cases'
 import { UploadUseCases } from '~/application/use-cases/content/upload.use-cases'
 import {
   ASSET_REPOSITORY,
@@ -25,30 +27,41 @@ import {
   JOB_REPOSITORY,
   MULTIPART_STORAGE,
   PROJECT_REPOSITORY,
+  SAVED_VIEW_REPOSITORY,
   TAG_REPOSITORY,
   UPLOAD_SESSION_STORE
 } from '~/domain/content/content.ports'
 import { ContentAccessPolicy } from '~/infrastructure/content/content-access.policy'
 import { PrismaAssetRepository, PrismaJobRepository } from '~/infrastructure/content/prisma-asset.repository'
 import { PrismaProjectRepository, PrismaTagRepository } from '~/infrastructure/content/prisma-project.repository'
+import { PrismaSavedViewRepository } from '~/infrastructure/content/prisma-saved-view.repository'
 import { RabbitmqContentEventPublisher } from '~/infrastructure/content/rabbitmq-content-event.publisher'
 import { RedisUploadSessionStore } from '~/infrastructure/content/redis-upload-session.store'
 import { S3MultipartStorage } from '~/infrastructure/content/s3-multipart.storage'
 
 import { AssetController, JobController } from './asset.controller'
 import { ProjectController, TagController } from './project.controller'
+import { SavedViewController } from './saved-view.controller'
 import { UploadController } from './upload.controller'
 
 const now = () => new Date()
 
 @Module({
   imports: [CqrsModule],
-  controllers: [UploadController, AssetController, JobController, ProjectController, TagController],
+  controllers: [
+    UploadController,
+    AssetController,
+    JobController,
+    ProjectController,
+    TagController,
+    SavedViewController
+  ],
   providers: [
     { provide: ASSET_REPOSITORY, useClass: PrismaAssetRepository },
     { provide: JOB_REPOSITORY, useClass: PrismaJobRepository },
     { provide: PROJECT_REPOSITORY, useClass: PrismaProjectRepository },
     { provide: TAG_REPOSITORY, useClass: PrismaTagRepository },
+    { provide: SAVED_VIEW_REPOSITORY, useClass: PrismaSavedViewRepository },
     { provide: UPLOAD_SESSION_STORE, useClass: RedisUploadSessionStore },
     { provide: MULTIPART_STORAGE, useClass: S3MultipartStorage },
     { provide: CONTENT_EVENT_PUBLISHER, useClass: RabbitmqContentEventPublisher },
@@ -85,6 +98,12 @@ const now = () => new Date()
       provide: TagUseCases,
       useFactory: (tags: TagRepository, access: ContentAccess) => new TagUseCases(tags, access, randomUUID, now),
       inject: [TAG_REPOSITORY, CONTENT_ACCESS]
+    },
+    {
+      provide: SavedViewUseCases,
+      useFactory: (views: SavedViewRepository, assets: AssetRepository, access: ContentAccess) =>
+        new SavedViewUseCases(views, assets, access, randomUUID, now),
+      inject: [SAVED_VIEW_REPOSITORY, ASSET_REPOSITORY, CONTENT_ACCESS]
     },
     ...CONTENT_COMMAND_HANDLERS,
     ...CONTENT_QUERY_HANDLERS

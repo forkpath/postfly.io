@@ -1,13 +1,17 @@
+import type { SavedViewFilter } from '@libs/asset-contract'
+import type { AssetBatchAction } from '~/application/use-cases/content/asset.use-cases'
 import type { ContentScope } from '~/application/use-cases/content/content-access'
 import type { BeginUploadInput, CompletedUpload, UploadView } from '~/application/use-cases/content/upload.use-cases'
 import type { AssetChanges, AssetSnapshot } from '~/domain/content/asset.entity'
 import type { ProjectChanges, ProjectSnapshot, TagChanges, TagSnapshot } from '~/domain/content/project.entity'
+import type { SavedViewChanges, SavedViewSnapshot } from '~/domain/content/saved-view.entity'
 
 import { Inject } from '@nestjs/common'
 import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs'
 
 import { AssetUseCases } from '~/application/use-cases/content/asset.use-cases'
 import { ProjectUseCases, TagUseCases } from '~/application/use-cases/content/project.use-cases'
+import { SavedViewUseCases } from '~/application/use-cases/content/saved-view.use-cases'
 import { UploadUseCases } from '~/application/use-cases/content/upload.use-cases'
 
 export class BeginUploadCommand extends Command<UploadView> {
@@ -47,6 +51,56 @@ export class UpdateAssetCommand extends Command<AssetSnapshot> {
   }
 }
 export class DeleteAssetCommand extends Command<{ id: string }> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string
+  ) {
+    super()
+  }
+}
+export class RestoreAssetCommand extends Command<AssetSnapshot> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string
+  ) {
+    super()
+  }
+}
+export class PurgeAssetCommand extends Command<{ id: string }> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string
+  ) {
+    super()
+  }
+}
+export class BatchAssetsCommand extends Command<string[]> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly ids: string[],
+    readonly action: AssetBatchAction
+  ) {
+    super()
+  }
+}
+export class CreateSavedViewCommand extends Command<SavedViewSnapshot> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly input: { name: string; filter: SavedViewFilter }
+  ) {
+    super()
+  }
+}
+export class UpdateSavedViewCommand extends Command<SavedViewSnapshot> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string,
+    readonly changes: SavedViewChanges
+  ) {
+    super()
+  }
+}
+export class DeleteSavedViewCommand extends Command<{ id: string }> {
   constructor(
     readonly scope: ContentScope,
     readonly id: string
@@ -140,6 +194,48 @@ export class DeleteAssetHandler implements ICommandHandler<DeleteAssetCommand> {
     return this.useCases.remove(command.scope, command.id)
   }
 }
+@CommandHandler(RestoreAssetCommand)
+export class RestoreAssetHandler implements ICommandHandler<RestoreAssetCommand> {
+  constructor(@Inject(AssetUseCases) private readonly useCases: AssetUseCases) {}
+  execute(command: RestoreAssetCommand) {
+    return this.useCases.restore(command.scope, command.id)
+  }
+}
+@CommandHandler(PurgeAssetCommand)
+export class PurgeAssetHandler implements ICommandHandler<PurgeAssetCommand> {
+  constructor(@Inject(AssetUseCases) private readonly useCases: AssetUseCases) {}
+  execute(command: PurgeAssetCommand) {
+    return this.useCases.purge(command.scope, command.id)
+  }
+}
+@CommandHandler(BatchAssetsCommand)
+export class BatchAssetsHandler implements ICommandHandler<BatchAssetsCommand> {
+  constructor(@Inject(AssetUseCases) private readonly useCases: AssetUseCases) {}
+  execute(command: BatchAssetsCommand) {
+    return this.useCases.batch(command.scope, command.ids, command.action)
+  }
+}
+@CommandHandler(CreateSavedViewCommand)
+export class CreateSavedViewHandler implements ICommandHandler<CreateSavedViewCommand> {
+  constructor(@Inject(SavedViewUseCases) private readonly useCases: SavedViewUseCases) {}
+  execute(command: CreateSavedViewCommand) {
+    return this.useCases.create(command.scope, command.input)
+  }
+}
+@CommandHandler(UpdateSavedViewCommand)
+export class UpdateSavedViewHandler implements ICommandHandler<UpdateSavedViewCommand> {
+  constructor(@Inject(SavedViewUseCases) private readonly useCases: SavedViewUseCases) {}
+  execute(command: UpdateSavedViewCommand) {
+    return this.useCases.update(command.scope, command.id, command.changes)
+  }
+}
+@CommandHandler(DeleteSavedViewCommand)
+export class DeleteSavedViewHandler implements ICommandHandler<DeleteSavedViewCommand> {
+  constructor(@Inject(SavedViewUseCases) private readonly useCases: SavedViewUseCases) {}
+  execute(command: DeleteSavedViewCommand) {
+    return this.useCases.remove(command.scope, command.id)
+  }
+}
 @CommandHandler(CreateProjectCommand)
 export class CreateProjectHandler implements ICommandHandler<CreateProjectCommand> {
   constructor(@Inject(ProjectUseCases) private readonly useCases: ProjectUseCases) {}
@@ -189,6 +285,12 @@ export const CONTENT_COMMAND_HANDLERS = [
   CompleteUploadHandler,
   UpdateAssetHandler,
   DeleteAssetHandler,
+  RestoreAssetHandler,
+  PurgeAssetHandler,
+  BatchAssetsHandler,
+  CreateSavedViewHandler,
+  UpdateSavedViewHandler,
+  DeleteSavedViewHandler,
   CreateProjectHandler,
   UpdateProjectHandler,
   DeleteProjectHandler,

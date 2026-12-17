@@ -4,7 +4,15 @@ import type { JobSnapshot } from '~/domain/content/job.entity'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { assetDetailSchema, jobSchema, projectSchema, tagSchema, uploadStatusResSchema } from '@libs/asset-contract'
+import {
+  assetDetailSchema,
+  jobSchema,
+  listAssetsReqSchema,
+  projectSchema,
+  savedViewSchema,
+  tagSchema,
+  uploadStatusResSchema
+} from '@libs/asset-contract'
 
 import { ContentError } from '~/domain/content/content.error'
 import { decodeCursor, encodeCursor, toPage } from '~/infrastructure/content/cursor'
@@ -15,8 +23,10 @@ import {
   presentAssetDetail,
   presentJob,
   presentProject,
+  presentSavedView,
   presentTag,
-  presentUploadStatus
+  presentUploadStatus,
+  toAssetFilter
 } from './content.presenter'
 
 const now = new Date('2026-12-15T08:00:00.000Z')
@@ -38,6 +48,7 @@ const asset: AssetSnapshot = {
   width: 3840,
   height: 2160,
   tagIds: [id(7)],
+  deletedAt: null,
   createdAt: now,
   updatedAt: now
 }
@@ -111,6 +122,54 @@ describe('content presenters', () => {
     expect(contentScope({ user: { id: 'user-1' } }, { organizationId: 'org-9' })).toEqual({
       userId: 'user-1',
       organizationId: 'org-9'
+    })
+  })
+})
+
+describe('@m1.1 library presenters', () => {
+  it('marks a trashed asset and presents a saved view without tenant columns', () => {
+    const trashed = presentAssetDetail({ ...asset, deletedAt: now }, [])
+    expect(trashed.deletedAt).toBe(now.toISOString())
+
+    const view = presentSavedView({
+      id: id(9),
+      ...tenant,
+      name: 'Launch videos',
+      filter: { types: ['video'], range: 'last7d' },
+      sortOrder: 1,
+      createdAt: now,
+      updatedAt: now
+    })
+    expect(savedViewSchema.parse(view)).toEqual(view)
+    expect(JSON.stringify(view)).not.toContain('org-1')
+  })
+
+  it('P-4.1 turns the query string into one filter: lists, "no project", dates and the M0 parameters', () => {
+    const query = listAssetsReqSchema.parse({
+      types: 'video,image',
+      type: 'video',
+      tagIds: `${id(7)},${id(8)}`,
+      tagId: id(8),
+      projectId: 'none',
+      createdFrom: '2026-12-10T00:00:00.000Z',
+      createdTo: '2026-12-17T00:00:00.000Z',
+      q: ' coast ',
+      trashed: 'true'
+    })
+    expect(toAssetFilter(query)).toEqual({
+      types: ['video', 'image'],
+      tagIds: [id(7), id(8)],
+      projectId: null,
+      createdFrom: new Date('2026-12-10T00:00:00.000Z'),
+      createdTo: new Date('2026-12-17T00:00:00.000Z'),
+      q: 'coast',
+      trashed: true
+    })
+    expect(toAssetFilter({})).toEqual({ trashed: false })
+    expect(toAssetFilter({ type: 'audio', projectId: id(3) })).toEqual({
+      types: ['audio'],
+      projectId: id(3),
+      trashed: false
     })
   })
 })

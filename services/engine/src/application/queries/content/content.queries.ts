@@ -4,12 +4,14 @@ import type { AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset
 import type { AssetFilter, JobFilter, Page, PageRequest } from '~/domain/content/content.ports'
 import type { JobSnapshot } from '~/domain/content/job.entity'
 import type { ProjectSnapshot, TagSnapshot } from '~/domain/content/project.entity'
+import type { SavedViewSnapshot } from '~/domain/content/saved-view.entity'
 
 import { Inject } from '@nestjs/common'
 import { IQueryHandler, Query, QueryHandler } from '@nestjs/cqrs'
 
 import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
 import { ProjectUseCases, TagUseCases } from '~/application/use-cases/content/project.use-cases'
+import { SavedViewUseCases } from '~/application/use-cases/content/saved-view.use-cases'
 import { UploadUseCases } from '~/application/use-cases/content/upload.use-cases'
 
 export class GetUploadStatusQuery extends Query<UploadStatusView> {
@@ -51,6 +53,11 @@ export class GetJobQuery extends Query<JobSnapshot> {
     readonly scope: ContentScope,
     readonly id: string
   ) {
+    super()
+  }
+}
+export class ListSavedViewsQuery extends Query<SavedViewSnapshot[]> {
+  constructor(readonly scope: ContentScope) {
     super()
   }
 }
@@ -100,6 +107,13 @@ export class GetJobHandler implements IQueryHandler<GetJobQuery> {
     return this.useCases.get(query.scope, query.id)
   }
 }
+@QueryHandler(ListSavedViewsQuery)
+export class ListSavedViewsHandler implements IQueryHandler<ListSavedViewsQuery> {
+  constructor(@Inject(SavedViewUseCases) private readonly useCases: SavedViewUseCases) {}
+  execute(query: ListSavedViewsQuery) {
+    return this.useCases.list(query.scope)
+  }
+}
 @QueryHandler(ListProjectsQuery)
 export class ListProjectsHandler implements IQueryHandler<ListProjectsQuery> {
   constructor(@Inject(ProjectUseCases) private readonly useCases: ProjectUseCases) {}
@@ -122,5 +136,6 @@ export const CONTENT_QUERY_HANDLERS = [
   ListJobsHandler,
   GetJobHandler,
   ListProjectsHandler,
-  ListTagsHandler
+  ListTagsHandler,
+  ListSavedViewsHandler
 ]

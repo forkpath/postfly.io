@@ -24,6 +24,7 @@ model User {
   tags             Tag[]          @relation("UserTags")
   assets           Asset[]        @relation("UserAssets")
   jobs             Job[]          @relation("UserJobs")
+  savedViews       SavedView[]    @relation("UserSavedViews")
 
   @@unique([email])
   @@map("user")
@@ -133,6 +134,7 @@ model Organization {
   tags        Tag[]        @relation("OrganizationTags")
   assets      Asset[]      @relation("OrganizationAssets")
   jobs        Job[]        @relation("OrganizationJobs")
+  savedViews  SavedView[]  @relation("OrganizationSavedViews")
 
   organizationroles OrganizationRole[]
 

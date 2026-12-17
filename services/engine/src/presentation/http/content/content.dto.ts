@@ -1,8 +1,10 @@
 import { createZodDto } from 'nestjs-zod'
 
 import {
+  assetBatchReqSchema,
   completeUploadReqSchema,
   createProjectReqSchema,
+  createSavedViewReqSchema,
   createTagReqSchema,
   createUploadReqSchema,
   entityParamsSchema,
@@ -12,6 +14,7 @@ import {
   signUploadPartsReqSchema,
   updateAssetReqSchema,
   updateProjectReqSchema,
+  updateSavedViewReqSchema,
   updateTagReqSchema
 } from '@libs/asset-contract'
 
@@ -32,3 +35,8 @@ export class UpdateProjectDto extends createZodDto(updateProjectReqSchema) {}
 
 export class CreateTagDto extends createZodDto(createTagReqSchema) {}
 export class UpdateTagDto extends createZodDto(updateTagReqSchema) {}
+
+export class AssetBatchDto extends createZodDto(assetBatchReqSchema) {}
+
+export class CreateSavedViewDto extends createZodDto(createSavedViewReqSchema) {}
+export class UpdateSavedViewDto extends createZodDto(updateSavedViewReqSchema) {}

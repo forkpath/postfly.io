@@ -1,6 +1,7 @@
 import type { AssetSnapshot, AssetVersionSnapshot } from './asset.entity'
 import type { JobSnapshot } from './job.entity'
 import type { ProjectSnapshot, TagSnapshot } from './project.entity'
+import type { SavedViewSnapshot } from './saved-view.entity'
 import type { UploadSession } from './upload-session'
 import type { AssetCreatedPayload } from '@libs/asset-contract'
 
@@ -14,10 +15,20 @@ export interface PageRequest {
   limit: number
 }
 
+/** All conditions narrow the result; tags are combined with AND. */
 export interface AssetFilter {
-  type?: AssetSnapshot['type']
-  projectId?: string
-  tagId?: string
+  types?: Array<AssetSnapshot['type']>
+  /** A project id, or null for assets that belong to no project. */
+  projectId?: string | null
+  tagIds?: string[]
+  /** Inclusive. */
+  createdFrom?: Date
+  /** Exclusive. */
+  createdTo?: Date
+  /** Case-insensitive match on the title. */
+  q?: string
+  /** true lists the trash; otherwise trashed assets are left out. */
+  trashed?: boolean
 }
 
 /** Every method takes the organization first and never reads or writes outside it. */
@@ -26,8 +37,19 @@ export interface AssetRepository {
   find(organizationId: string, id: string): Promise<AssetSnapshot | null>
   listVersions(organizationId: string, assetId: string): Promise<AssetVersionSnapshot[]>
   list(organizationId: string, filter: AssetFilter, page: PageRequest): Promise<Page<AssetSnapshot>>
+  /** Updates an asset that is not in the trash. */
   update(organizationId: string, asset: AssetSnapshot): Promise<boolean>
-  remove(organizationId: string, id: string): Promise<AssetVersionSnapshot[] | null>
+  /**
+   * Batch changes return the ids they applied to. Ids outside the organization, unknown ids and ids in the
+   * wrong state (trashed for edits, live for restore and purge) are skipped, not reported.
+   */
+  move(organizationId: string, ids: string[], projectId: string | null, now: Date): Promise<string[]>
+  addTags(organizationId: string, userId: string, ids: string[], tagIds: string[], now: Date): Promise<string[]>
+  removeTags(organizationId: string, ids: string[], tagIds: string[], now: Date): Promise<string[]>
+  trash(organizationId: string, ids: string[], now: Date): Promise<string[]>
+  restore(organizationId: string, ids: string[], now: Date): Promise<string[]>
+  /** Deletes trashed assets and returns the versions whose files must go too. */
+  purge(organizationId: string, ids: string[]): Promise<{ ids: string[]; versions: AssetVersionSnapshot[] }>
   /** True when the project and all tags exist in the organization. */
   ownsReferences(organizationId: string, projectId: string | null, tagIds: string[]): Promise<boolean>
 }
@@ -56,6 +78,15 @@ export interface TagRepository {
   list(organizationId: string): Promise<TagSnapshot[]>
   update(organizationId: string, tag: TagSnapshot): Promise<'updated' | 'missing' | 'duplicate'>
   remove(organizationId: string, id: string): Promise<boolean>
+}
+
+export interface SavedViewRepository {
+  /** Appends the view after the ones the user holds; 'limit' when they already hold the most allowed. */
+  create(view: SavedViewSnapshot, limit: number): Promise<SavedViewSnapshot | 'duplicate' | 'limit'>
+  find(organizationId: string, userId: string, id: string): Promise<SavedViewSnapshot | null>
+  list(organizationId: string, userId: string): Promise<SavedViewSnapshot[]>
+  update(view: SavedViewSnapshot): Promise<'updated' | 'missing' | 'duplicate'>
+  remove(organizationId: string, userId: string, id: string): Promise<boolean>
 }
 
 export interface UploadSessionStore {
@@ -94,6 +125,7 @@ export const ASSET_REPOSITORY = Symbol('AssetRepository')
 export const JOB_REPOSITORY = Symbol('JobRepository')
 export const PROJECT_REPOSITORY = Symbol('ProjectRepository')
 export const TAG_REPOSITORY = Symbol('TagRepository')
+export const SAVED_VIEW_REPOSITORY = Symbol('SavedViewRepository')
 export const UPLOAD_SESSION_STORE = Symbol('UploadSessionStore')
 export const MULTIPART_STORAGE = Symbol('MultipartStorage')
 export const CONTENT_EVENT_PUBLISHER = Symbol('ContentEventPublisher')

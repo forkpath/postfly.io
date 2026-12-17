@@ -42,14 +42,16 @@ const localSchemaExtensions = {
     'projects Project[] @relation("UserProjects")',
     'tags Tag[] @relation("UserTags")',
     'assets Asset[] @relation("UserAssets")',
-    'jobs Job[] @relation("UserJobs")'
+    'jobs Job[] @relation("UserJobs")',
+    'savedViews SavedView[] @relation("UserSavedViews")'
   ]),
   'model:Organization': new Set([
     'billingCustomers Customer[] @relation("OrganizationBillingCustomers")',
     'projects Project[] @relation("OrganizationProjects")',
     'tags Tag[] @relation("OrganizationTags")',
     'assets Asset[] @relation("OrganizationAssets")',
-    'jobs Job[] @relation("OrganizationJobs")'
+    'jobs Job[] @relation("OrganizationJobs")',
+    'savedViews SavedView[] @relation("OrganizationSavedViews")'
   ]),
   'model:Member': new Set(['@@unique([organizationId, userId], map: "member_organization_user_unique")']),
   'model:OrganizationRole': new Set([
