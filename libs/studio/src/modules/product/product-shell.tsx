@@ -1,7 +1,7 @@
-import type { ChangeEvent, DragEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { User } from '@libs/auth-contract'
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 
@@ -20,8 +20,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Icons,
-  Progress
+  Icons
 } from '@libs/ui-web'
 
 import { GoLink } from '../../common/components/go-link'
@@ -32,6 +31,7 @@ import { CommandPalette } from './command/command-palette'
 import { useFeatureFlags } from './flags'
 import { LibraryIntentProvider } from './library/library-intent'
 import { activeProductSection, PRODUCT_NAV } from './nav'
+import { DropZone, UploadDialog, UploadMenu, UploadTray } from './upload-ui'
 import { UploadsProvider, useUploads } from './uploads'
 
 const WorkspaceContext = createContext<string | null>(null)
@@ -112,6 +112,7 @@ export function ProductShell({ user, accountLinks = true, children }: ProductShe
               <UploadsProvider organizationId={workspace.data.organizationId}>
                 <DropZone>{children}</DropZone>
                 <UploadTray />
+                <UploadDialog />
               </UploadsProvider>
               <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
             </LibraryIntentProvider>
@@ -300,11 +301,6 @@ export interface ProductPageProps {
 export function ProductPage({ title, subtitle, actions, children }: ProductPageProps) {
   const { t } = useTranslation(['product'])
   const uploads = useUploads()
-  const input = useRef<HTMLInputElement>(null)
-  const onPick = (event: ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files?.length) uploads.start(Array.from(event.target.files))
-    event.target.value = ''
-  }
   return (
     <>
       <header className="glass flex h-15 shrink-0 items-center gap-3 rounded-[20px] px-5 max-md:px-4">
@@ -330,123 +326,9 @@ export function ProductPage({ title, subtitle, actions, children }: ProductPageP
         >
           <Icons.Bell className="size-4.5" />
         </Button>
-        <input
-          ref={input}
-          type="file"
-          multiple
-          hidden
-          accept="image/*,video/*,audio/*,.md,.markdown,.txt,text/plain,text/markdown,text/html"
-          onChange={onPick}
-          data-testid="product-upload-input"
-        />
-        <Button className="rounded-full" onClick={() => input.current?.click()}>
-          {t('product:topbar.new')}
-        </Button>
+        <UploadMenu />
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto rounded-[20px]">{children}</main>
     </>
-  )
-}
-
-/** 把文件拖到产品区域任意位置即上传。 */
-function DropZone({ children }: { children: ReactNode }) {
-  const { t } = useTranslation(['product'])
-  const uploads = useUploads()
-  const depth = useRef(0)
-  const [over, setOver] = useState(false)
-  const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer.types).includes('Files')
-  const onDrop = useCallback(
-    (event: DragEvent) => {
-      if (!hasFiles(event)) return
-      event.preventDefault()
-      depth.current = 0
-      setOver(false)
-      uploads.start(Array.from(event.dataTransfer.files))
-    },
-    [uploads]
-  )
-  return (
-    <div
-      className="relative flex min-h-0 flex-1 flex-col gap-3 max-md:gap-2"
-      onDragEnter={event => {
-        if (!hasFiles(event)) return
-        depth.current += 1
-        setOver(true)
-      }}
-      onDragLeave={event => {
-        if (!hasFiles(event)) return
-        depth.current = Math.max(0, depth.current - 1)
-        if (depth.current === 0) setOver(false)
-      }}
-      onDragOver={event => {
-        if (hasFiles(event)) event.preventDefault()
-      }}
-      onDrop={onDrop}
-    >
-      {children}
-      {over && (
-        <div className="glass-strong border-primary text-foreground pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-3 rounded-[20px] border-2 border-dashed text-base font-medium">
-          <Icons.Upload className="size-5" />
-          {t('product:library.dropHint')}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function UploadTray() {
-  const { t } = useTranslation(['product'])
-  const { items, retry, dismiss } = useUploads()
-  const visible = items.filter(item => item.state !== 'done')
-  if (visible.length === 0) return null
-  return (
-    <ul
-      aria-label={t('product:topbar.activity')}
-      className="glass-strong shadow-glass-float fixed right-6 bottom-6 z-30 flex max-h-80 w-80 flex-col gap-3 overflow-y-auto rounded-[20px] p-4 max-md:right-3 max-md:bottom-20 max-md:w-[calc(100vw-1.5rem)]"
-    >
-      {visible.map(item => (
-        <li key={item.key} className="flex flex-col gap-1.5 text-sm">
-          <div className="flex items-center gap-2">
-            <span
-              className={cn('min-w-0 flex-1 truncate', item.state !== 'uploading' && 'text-destructive')}
-              role={item.state === 'uploading' ? undefined : 'alert'}
-            >
-              {item.state === 'uploading' && t('product:library.uploading', { name: item.name })}
-              {item.state === 'failed' && t('product:library.uploadFailed', { name: item.name })}
-              {item.state === 'rejected' &&
-                t(
-                  item.rejection === 'tooLarge'
-                    ? 'product:library.uploadTooLarge'
-                    : 'product:library.uploadUnsupported',
-                  {
-                    name: item.name
-                  }
-                )}
-            </span>
-            {item.state === 'uploading' && (
-              <span className="text-muted-foreground tabular-nums">
-                {t('product:library.uploadProgress', { percent: item.percent })}
-              </span>
-            )}
-            {item.state === 'failed' && (
-              <Button variant="outline" size="xs" onClick={() => retry(item.key)}>
-                {t('product:library.uploadRetry')}
-              </Button>
-            )}
-            {item.state !== 'uploading' && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={t('product:library.uploadDismiss')}
-                onClick={() => dismiss(item.key)}
-              >
-                <Icons.X />
-              </Button>
-            )}
-          </div>
-          {item.state === 'uploading' && <Progress value={item.percent} className="h-1" />}
-        </li>
-      ))}
-    </ul>
   )
 }

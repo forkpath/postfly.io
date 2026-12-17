@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 import type { APIRequestContext, Page } from '@playwright/test'
 
@@ -51,6 +52,64 @@ function solidPng(red: number, green: number, blue: number): Buffer {
     chunk('IDAT', deflateSync(pixels)),
     chunk('IEND', Buffer.alloc(0))
   ])
+}
+
+/** 一段静音的 16 位单声道 WAV；头部之后全是 0，可以做得很大而不占仓库空间。 */
+function silentWav(bytes: number, sampleRate = 8000): Buffer {
+  const data = bytes - 44
+  const wav = Buffer.alloc(bytes)
+  wav.write('RIFF', 0, 'ascii')
+  wav.writeUInt32LE(36 + data, 4)
+  wav.write('WAVEfmt ', 8, 'ascii')
+  wav.writeUInt32LE(16, 16)
+  wav.writeUInt16LE(1, 20)
+  wav.writeUInt16LE(1, 22)
+  wav.writeUInt32LE(sampleRate, 24)
+  wav.writeUInt32LE(sampleRate * 2, 28)
+  wav.writeUInt16LE(2, 32)
+  wav.writeUInt16LE(16, 34)
+  wav.write('data', 36, 'ascii')
+  wav.writeUInt32LE(data, 40)
+  return wav
+}
+
+interface DroppedFile {
+  name: string
+  type: string
+  base64: string
+}
+
+/** 像用户从桌面拖进来一样，把一批文件放到产品区域上。 */
+async function drop(page: Page, files: DroppedFile[]) {
+  await page.getByRole('heading', { level: 1, name: 'Library' }).evaluate((target, dropped) => {
+    const transfer = new DataTransfer()
+    for (const file of dropped) {
+      const bytes = Uint8Array.from(atob(file.base64), character => character.charCodeAt(0))
+      transfer.items.add(new File([bytes], file.name, { type: file.type }))
+    }
+    for (const type of ['dragenter', 'dragover', 'drop']) {
+      target.dispatchEvent(new DragEvent(type, { dataTransfer: transfer, bubbles: true, cancelable: true }))
+    }
+  }, files)
+}
+
+/** 把搜索到的资产全部彻底删除，测试之间互不留下数据。 */
+async function purge(page: Page, query: string, count: number) {
+  const bar = page.getByRole('toolbar', { name: 'Selection actions' })
+  await page.getByRole('searchbox', { name: 'Search by name' }).fill(query)
+  await expect(page.getByRole('article')).toHaveCount(count)
+  await page.getByRole('article').first().getByRole('checkbox').click()
+  if (count > 1) await bar.getByRole('button', { name: 'Select all' }).click()
+  await bar.getByRole('button', { name: 'Move to trash' }).click()
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Trash', exact: true }).click()
+  await expect(page.getByRole('article')).toHaveCount(count)
+  await page.getByRole('article').first().getByRole('checkbox').click()
+  if (count > 1) await bar.getByRole('button', { name: 'Select all' }).click()
+  await bar.getByRole('button', { name: 'Delete forever' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete forever' }).click()
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Trash', exact: true }).click()
 }
 
 const card = (page: Page, title: string) =>
@@ -271,5 +330,148 @@ test.describe('@m1.1 library', () => {
     await bar.getByRole('button', { name: 'Delete forever' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete forever' }).click()
     await expect(page.getByRole('article')).toHaveCount(0)
+  })
+
+  // M1.1-A1/D6：一次拖入 20 个混合类型文件，入库前选好项目和标签，全部带着它们入库；不支持的文件被挡在外面。
+  test('drops twenty mixed files at once into a chosen project with a tag', async ({ page }) => {
+    test.slow()
+    const run = Date.now()
+    const prefix = `mix-${run}`
+    const project = `Batch ${run}`
+    const tag = `batch-${run}`
+    const files: DroppedFile[] = [
+      ...Array.from({ length: 13 }, (_, index) => ({
+        name: `${prefix}-image-${index}.png`,
+        type: 'image/png',
+        base64: solidPng((run + index * 17) % 256, (index * 29) % 256, Math.floor(run / 256) % 256).toString('base64')
+      })),
+      ...Array.from({ length: 3 }, (_, index) => ({
+        name: `${prefix}-audio-${index}.wav`,
+        type: 'audio/wav',
+        base64: silentWav(8044 + index * 2000).toString('base64')
+      })),
+      // 浏览器对 .md 给不出类型，界面要按扩展名补上。
+      ...Array.from({ length: 2 }, (_, index) => ({
+        name: `${prefix}-note-${index}.md`,
+        type: '',
+        base64: Buffer.from(`# Note ${run} ${index}\n\nBody.\n`).toString('base64')
+      })),
+      ...Array.from({ length: 2 }, (_, index) => ({
+        name: `${prefix}-text-${index}.txt`,
+        type: 'text/plain',
+        base64: Buffer.from(`Text ${run} ${index}\n`).toString('base64')
+      })),
+      { name: `${prefix}-setup.exe`, type: 'application/x-msdownload', base64: Buffer.from('MZ').toString('base64') }
+    ]
+
+    await signIn(page.request)
+    await page.goto('/library')
+    await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
+    await page.getByRole('button', { name: 'Project' }).click()
+    await page.getByRole('menuitem', { name: 'Manage projects and tags' }).click()
+    const manage = page.getByRole('dialog', { name: 'Projects and tags' })
+    await manage.getByRole('textbox', { name: 'New project name' }).fill(project)
+    await manage.getByRole('textbox', { name: 'New project name' }).press('Enter')
+    await expect(manage.getByText(project, { exact: true })).toBeVisible()
+    await manage.getByRole('textbox', { name: 'New tag name' }).fill(tag)
+    await manage.getByRole('textbox', { name: 'New tag name' }).press('Enter')
+    await expect(manage.getByText(tag, { exact: true })).toBeVisible()
+    await manage.getByRole('button', { name: 'Done' }).click()
+
+    await drop(page, files)
+    const dialog = page.getByTestId('upload-dialog')
+    await expect(dialog.getByRole('heading', { name: 'Add 20 files' })).toBeVisible()
+    await expect(dialog.getByRole('alert')).toHaveText("1 file can't be added: unsupported type or too large.")
+    await dialog.getByRole('combobox', { name: 'Project' }).click()
+    await page.getByRole('option', { name: project }).click()
+    await dialog.getByRole('button', { name: tag }).click()
+    await page.screenshot({ path: test.info().outputPath('upload-dialog.png') })
+    await dialog.getByRole('button', { name: 'Upload 20 files' }).click()
+    await expect(dialog).toBeHidden()
+
+    // 20 个都入库并处理完成，而且已经在选定的项目里、带着选定的标签。
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill(prefix)
+    await page.getByRole('button', { name: 'Project' }).click()
+    await page.getByRole('menuitemradio', { name: project }).click()
+    await page.getByRole('button', { name: 'Tags' }).click()
+    await page.getByRole('menuitemcheckbox', { name: tag }).click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('article')).toHaveCount(20, { timeout: 60_000 })
+    await expect(page.locator('article[data-status="ready"]')).toHaveCount(20, { timeout: 90_000 })
+    await expect(page.getByRole('region', { name: 'Activity' })).toBeHidden()
+    for (const type of ['Images', 'Audio', 'Docs'] as const) {
+      await page.getByRole('button', { name: type, exact: true }).click()
+    }
+    await expect(page.getByRole('article')).toHaveCount(20)
+    await page.getByRole('button', { name: 'Audio', exact: true }).click()
+    await page.getByRole('button', { name: 'Docs', exact: true }).click()
+    await expect(page.getByRole('article')).toHaveCount(13)
+    await page.getByRole('button', { name: 'All', exact: true }).click()
+
+    await purge(page, prefix, 20)
+  })
+
+  // M1.1-A2：大文件传到一半断网，界面显示暂停；网络恢复后自动续传完成，已传完的分片不重传。
+  // 验收写的是 2 GB、断网 30 秒；这里用 44 MB（6 个分片）和几秒钟走同一条路径，见决策 D-015。
+  test('resumes a large upload after the network drops, without sending finished parts again', async ({
+    page,
+    context
+  }) => {
+    test.slow()
+    const run = Date.now()
+    const title = `resume-${run}`
+    const path = test.info().outputPath(`${title}.wav`)
+    const wav = silentWav(44 * 1024 * 1024)
+    // 写入本次运行的时间，让内容指纹和以前的运行不同。
+    wav.writeDoubleLE(run, 44)
+    writeFileSync(path, wav)
+
+    await signIn(page.request)
+    await page.goto('/library')
+    await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
+
+    const sent = new Map<number, number>()
+    const finishedBeforeDrop = new Set<number>()
+    let dropped = false
+    page.on('response', response => {
+      const part = Number(new URL(response.url()).searchParams.get('partNumber'))
+      if (part && response.request().method() === 'PUT' && response.ok() && !dropped) finishedBeforeDrop.add(part)
+    })
+    await page.route(/[?&]partNumber=\d+/, async route => {
+      if (route.request().method() !== 'PUT') return route.continue()
+      const part = Number(new URL(route.request().url()).searchParams.get('partNumber'))
+      // 第 4 个分片要发出时，前面至少已有一个传完：这时断网。
+      if (part === 4 && !dropped) {
+        dropped = true
+        await context.setOffline(true)
+        return route.abort('internetdisconnected')
+      }
+      sent.set(part, (sent.get(part) ?? 0) + 1)
+      return route.continue()
+    })
+
+    await page.getByTestId('product-upload-input').setInputFiles(path)
+    const tray = page.getByRole('region', { name: 'Activity' })
+    await expect(tray.getByText(`Paused, will resume ${title}.wav`)).toBeVisible({ timeout: 30_000 })
+    expect(finishedBeforeDrop.size).toBeGreaterThan(0)
+    const before = [...finishedBeforeDrop]
+    await page.screenshot({ path: test.info().outputPath('upload-paused.png') })
+    // 断网期间不重试、不报失败，一直等着。
+    const offlineUntil = Date.now() + 4000
+    await expect(async () => {
+      await expect(tray.getByText(`Paused, will resume ${title}.wav`)).toBeVisible()
+      await expect(tray.getByRole('alert')).toHaveCount(0)
+      expect(Date.now()).toBeGreaterThan(offlineUntil)
+    }).toPass({ timeout: 15_000 })
+
+    await context.setOffline(false)
+    await expect(tray).toBeHidden({ timeout: 60_000 })
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill(title)
+    await expect(card(page, title)).toHaveAttribute('data-status', 'ready', { timeout: 60_000 })
+    // 断网前传完的分片各只发过一次；6 个分片最终都传到了。
+    expect(before.map(part => sent.get(part))).toEqual(before.map(() => 1))
+    expect([...sent.keys()].sort()).toEqual([1, 2, 3, 4, 5, 6])
+
+    await purge(page, title, 1)
   })
 })
