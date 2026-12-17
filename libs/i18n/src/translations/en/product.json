@@ -21,6 +21,32 @@
     "admin": "Admin",
     "signOut": "Sign out"
   },
+  "activity": {
+    "title": "Activity",
+    "empty": "Nothing has been processed yet.",
+    "loading": "Loading…",
+    "loadFailed": "Activity could not be loaded.",
+    "deletedAsset": "Deleted asset",
+    "retry": "Retry",
+    "retryFailed": "Could not retry. Refresh and try again.",
+    "type": {
+      "extractMetadata": "Reading file details",
+      "makePreview": "Making preview"
+    },
+    "status": {
+      "queued": "Waiting",
+      "running": "In progress",
+      "succeeded": "Done",
+      "failed": "Failed",
+      "canceled": "Canceled"
+    },
+    "reason": {
+      "unreadableMedia": "The file is damaged or isn't a format Postfly can read.",
+      "conversionFailed": "The file could not be converted.",
+      "assetMissing": "The asset no longer exists.",
+      "unknown": "Something went wrong while processing."
+    }
+  },
   "command": {
     "title": "Search",
     "description": "Search assets, projects and tags, or jump to a page.",

@@ -586,4 +586,46 @@ test.describe('@m1.1 library', () => {
     await page.keyboard.press('Escape')
     await purge(page, title, 1)
   })
+
+  // M1.1-A9 / P-7.2：处理失败的任务在 Activity 里看得到原因，可以重试。
+  test('shows why processing failed in Activity and runs the job again on retry', async ({ page }) => {
+    const run = Date.now()
+    const title = `broken-${run}`
+    await signIn(page.request)
+    await page.goto('/library')
+    // 名字和类型都说是视频，内容却不是：处理到一半才会发现。
+    await page.getByTestId('product-upload-input').setInputFiles({
+      name: `${title}.mp4`,
+      mimeType: 'video/mp4',
+      buffer: Buffer.from(`not a video ${run} `.repeat(200))
+    })
+    await expect(card(page, title)).toHaveAttribute('data-status', 'failed', { timeout: 30_000 })
+
+    await page.getByRole('button', { name: 'Activity' }).click()
+    const row = page.getByRole('list', { name: 'Activity' }).getByRole('listitem').filter({ hasText: title })
+    await expect(row).toHaveAttribute('data-status', 'failed', { timeout: 10_000 })
+    await expect(row.getByRole('alert')).toHaveText("The file is damaged or isn't a format Postfly can read.")
+    await expect(row).toContainText('Reading file details · Failed')
+
+    // 重试：同一个任务重新排队，worker 再跑一次；文件没变，所以再次失败，尝试次数加一。
+    const retried = page.waitForResponse(
+      response =>
+        /\/jobs\/[^/]+\/retry$/.test(new URL(response.url()).pathname) && response.request().method() === 'POST'
+    )
+    await row.getByRole('button', { name: 'Retry' }).click()
+    const response = await retried
+    expect(response.status()).toBe(200)
+    const job = ((await response.json()) as { data: { id: string; status: string; attempts: number } }).data
+    expect(job).toMatchObject({ status: 'queued', attempts: 1 })
+    const jobUrl = response.url().replace(/\/retry$/, '')
+    await expect(async () => {
+      const current = ((await (await page.request.get(jobUrl)).json()) as { data: typeof job }).data
+      expect(current).toMatchObject({ id: job.id, status: 'failed', attempts: 2 })
+    }).toPass({ timeout: 30_000 })
+    await expect(row).toHaveAttribute('data-status', 'failed', { timeout: 10_000 })
+    await expect(row.getByRole('button', { name: 'Retry' })).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await purge(page, title, 1)
+  })
 })

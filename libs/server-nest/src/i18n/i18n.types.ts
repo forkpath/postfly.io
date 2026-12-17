@@ -1698,6 +1698,32 @@ export type I18nTranslations = {
             "admin": string;
             "signOut": string;
         };
+        "activity": {
+            "title": string;
+            "empty": string;
+            "loading": string;
+            "loadFailed": string;
+            "deletedAsset": string;
+            "retry": string;
+            "retryFailed": string;
+            "type": {
+                "extractMetadata": string;
+                "makePreview": string;
+            };
+            "status": {
+                "queued": string;
+                "running": string;
+                "succeeded": string;
+                "failed": string;
+                "canceled": string;
+            };
+            "reason": {
+                "unreadableMedia": string;
+                "conversionFailed": string;
+                "assetMissing": string;
+                "unknown": string;
+            };
+        };
         "command": {
             "title": string;
             "description": string;

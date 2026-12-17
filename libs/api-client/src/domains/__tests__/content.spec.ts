@@ -162,6 +162,30 @@ describe('@m1.1 library API', () => {
     expect(post).toHaveBeenCalledWith(`/organizations/org-1/assets/${assetId}/restore`)
   })
 
+  it('P-7.2 retries a failed job through its own route and validates the job that comes back', async () => {
+    const job = {
+      id: jobId,
+      type: 'media.extract-metadata',
+      status: 'queued',
+      progress: 0,
+      assetId,
+      assetTitle: 'cover',
+      parentRunId: null,
+      attempts: 1,
+      error: null,
+      createdAt: now,
+      updatedAt: now,
+      startedAt: null,
+      finishedAt: null
+    }
+    const { api, post } = apiClient()
+    post.mockResolvedValueOnce(job)
+    expect(await contentMutations.retryJob.fn(api, { id: jobId }, { organizationId })).toEqual(job)
+    expect(post).toHaveBeenCalledWith(`/organizations/org-1/jobs/${jobId}/retry`)
+    post.mockResolvedValueOnce({ ...job, assetTitle: undefined })
+    await expect(contentMutations.retryJob.fn(api, { id: jobId }, { organizationId })).rejects.toThrow()
+  })
+
   it('asks for a signed download URL per version and validates it', async () => {
     const versionId = '00000000-0000-4000-8000-0000000000aa'
     const download = { url: 'https://s3.test/file?X-Amz-Signature=abc', expiresAt: now }
