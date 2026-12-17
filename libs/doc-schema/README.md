@@ -2,7 +2,7 @@
 
 ## 用途
 
-富文本文档的节点与标记类型清单及模式版本。Web 编辑器、移动端 WebView 与服务端转换必须使用同一份清单，否则 Yjs 与 JSON 互转会丢节点。M0 只固定名称与版本，Tiptap 扩展在 M1.2 加入。
+富文本文档的节点与标记类型清单及模式版本。Web 编辑器、移动端 WebView 与服务端转换必须使用同一份清单，否则 Yjs 与 JSON 互转会丢节点。M1.2 起包含 Tiptap 扩展清单（`createDocExtensions`）、Yjs 与 JSON 互转、纯文本提取与字数统计。HTML 互转依赖 DOM 实现，只从 `@libs/doc-schema/server` 导出，供服务端使用，浏览器与移动端不要引用（见决策 D-025）。
 
 ## Tags、使用者与场景
 
@@ -34,6 +34,6 @@ pnpm nx run doc-schema:typecheck
 pnpm nx run doc-schema:test --run
 ```
 
-覆盖模式版本、清单无重复、已知与未知类型的判定。
+覆盖模式版本、清单无重复、已知与未知类型的判定、扩展清单与名称清单一致、各种互转的往返、HTML 清洗。
 
 现有用例：[src/lib/doc-schema.spec.ts](src/lib/doc-schema.spec.ts)。新增用例放项目 `src` 内，使用 `*.spec.ts`；先看[测试指南](../../docs/development/testing.md)。
