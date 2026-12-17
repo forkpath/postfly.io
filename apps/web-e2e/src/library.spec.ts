@@ -1,4 +1,5 @@
-import { writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 import type { APIRequestContext, Page } from '@playwright/test'
 
@@ -472,6 +473,117 @@ test.describe('@m1.1 library', () => {
     expect(before.map(part => sent.get(part))).toEqual(before.map(() => 1))
     expect([...sent.keys()].sort()).toEqual([1, 2, 3, 4, 5, 6])
 
+    await purge(page, title, 1)
+  })
+
+  // M1.1-A4/D5：浏览器播不了的视频入库后，后台转出一个各端都能播、能拖动的预览版本，详情自动换用它。
+  test('gets a playable preview for a video the browser cannot play, and serves it in ranges', async ({ page }) => {
+    test.slow()
+    const run = Date.now()
+    const title = `clip-${run}`
+    const path = test.info().outputPath(`${title}.mkv`)
+    // MPEG-4 Part 2 装在 Matroska 里：没有浏览器能直接播放。画面里烧进本次运行的编号，内容指纹每次不同。
+    execFileSync('ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      `testsrc2=size=1920x1080:rate=10,drawbox=x=0:y=0:w=${(run % 1000) + 8}:h=8:color=white:t=fill`,
+      '-f',
+      'lavfi',
+      '-i',
+      'sine=frequency=440',
+      '-t',
+      '3',
+      '-c:v',
+      'mpeg4',
+      '-c:a',
+      'pcm_s16le',
+      path
+    ])
+
+    await signIn(page.request)
+    await page.goto('/library')
+    await page.getByTestId('product-upload-input').setInputFiles({
+      name: `${title}.mkv`,
+      mimeType: 'video/x-matroska',
+      buffer: readFileSync(path)
+    })
+    await expect(card(page, title)).toHaveAttribute('data-status', 'ready', { timeout: 30_000 })
+    // 入库即有封面，不用等预览版本。
+    await expect(card(page, title).locator('img')).toBeVisible({ timeout: 10_000 })
+
+    // 打开详情：原始文件播不了，界面等预览版本出现后自动换用。
+    interface Detail {
+      id: string
+      versions: Array<{ id: string; mime: string; params: { role?: string } | null }>
+    }
+    const previewOf = (asset: Detail | undefined) => asset?.versions.find(version => version.params?.role === 'preview')
+    const withPreview = page.waitForResponse(
+      async response => {
+        if (!/\/assets\/[^/]+$/.test(new URL(response.url()).pathname) || !response.ok()) return false
+        const body = (await response.json().catch(() => null)) as { data?: Detail } | null
+        return previewOf(body?.data) !== undefined
+      },
+      { timeout: 90_000 }
+    )
+    await card(page, title)
+      .getByRole('button', { name: `Open ${title}` })
+      .click()
+    const detail = page.getByTestId('asset-detail')
+    await expect(detail.getByRole('heading', { name: title })).toBeVisible()
+    const response = await withPreview
+    const asset = ((await response.json()) as { data: Detail }).data
+    const preview = previewOf(asset)
+    expect(preview?.mime).toBe('video/mp4')
+
+    // 界面换用了预览版本：1080p 的原片变成 720p，可以直接跳到任意时间点。
+    const video = detail.locator('video[data-testid="asset-preview"][data-version="preview"]')
+    await expect(video).toBeVisible({ timeout: 30_000 })
+    const seek = await video.evaluate(async (element: HTMLVideoElement) => {
+      const once = (name: string) => new Promise(resolve => element.addEventListener(name, resolve, { once: true }))
+      if (element.readyState < 1) await Promise.race([once('loadedmetadata'), once('error')])
+      if (!element.error) {
+        const seeked = Promise.race([once('seeked'), once('error')])
+        element.currentTime = 2
+        await seeked
+      }
+      return {
+        error: element.error?.code ?? null,
+        width: element.videoWidth,
+        height: element.videoHeight,
+        duration: Math.round(element.duration),
+        time: Math.round(element.currentTime)
+      }
+    })
+    expect(seek).toEqual({ error: null, width: 1280, height: 720, duration: 3, time: 2 })
+    await expect(detail.getByRole('status')).toHaveCount(0)
+    // 预览版本不出现在文件列表里，只有原始文件可以下载。
+    await expect(detail.getByRole('button', { name: /^Download / })).toHaveCount(1)
+
+    // 预览文件支持按范围读取，而且索引在文件开头：这两点让播放器不用下完整个文件就能拖动。
+    const link = await page.request.get(`${response.url()}/versions/${preview?.id}/download`, {
+      params: { disposition: 'inline' }
+    })
+    expect(link.ok()).toBe(true)
+    const { url } = ((await link.json()) as { data: { url: string } }).data
+    const head = await page.request.get(url, { headers: { Range: 'bytes=0-4095' } })
+    expect(head.status()).toBe(206)
+    expect(head.headers()['content-type']).toBe('video/mp4')
+    expect(head.headers()['content-range']).toMatch(/^bytes 0-4095\/\d+$/)
+    const start = await head.body()
+    expect(start.indexOf('ftyp')).toBe(4)
+    expect(start.indexOf('moov')).toBeGreaterThan(0)
+    const total = Number(head.headers()['content-range']?.split('/')[1])
+    const middle = await page.request.get(url, {
+      headers: { Range: `bytes=${Math.floor(total / 2)}-${Math.floor(total / 2) + 99}` }
+    })
+    expect(middle.status()).toBe(206)
+    expect((await middle.body()).length).toBe(100)
+
+    await page.keyboard.press('Escape')
     await purge(page, title, 1)
   })
 })

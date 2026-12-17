@@ -1887,6 +1887,8 @@ export type I18nTranslations = {
                 "download": string;
                 "downloadVersion": string;
                 "preview": string;
+                "previewPending": string;
+                "previewUnavailable": string;
             };
             "source": {
                 "upload": string;
