@@ -48,8 +48,14 @@ try {
   await page.screenshot({ path: path.join(reports, 'updates.png') })
   await page.keyboard.press('Escape')
 
-  // ── @m1.1 登录：请求经主进程转发，会话 cookie 留在主进程 ──
+  // ── @m1.1 登录页只提供能在应用窗口内完成的方式：没有 Google / GitHub / 通行密钥 / 邮件链接 ──
   await page.reload()
+  await page.locator('input[type=password]').waitFor()
+  for (const name of [/google/i, /github/i, /passkey/i])
+    assert.equal(await page.getByRole('button', { name }).count(), 0, `unexpected sign-in entry ${name}`)
+  assert.equal(await page.getByRole('tab', { name: /magic link/i }).count(), 0)
+
+  // ── @m1.1 登录：请求经主进程转发，会话 cookie 留在主进程 ──
   await page.locator('input[type=email]').fill(stub.credentials.email)
   await page.locator('input[type=password]').fill(stub.credentials.password)
   await page.locator('button[type=submit]').click()
