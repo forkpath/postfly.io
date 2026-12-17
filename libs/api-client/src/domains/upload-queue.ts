@@ -49,7 +49,11 @@ export function useUploadQueue(api: ApiClient, organizationId: string): UploadQu
   useEffect(() => {
     const created = new UploadScheduler({
       network: browserNetwork(),
-      onDone: () => void queryClient.invalidateQueries({ queryKey: contentKeys.assets(organizationId) }),
+      // 多了一个资产，占用的空间也变了。
+      onDone: () => {
+        void queryClient.invalidateQueries({ queryKey: contentKeys.assets(organizationId) })
+        void queryClient.invalidateQueries({ queryKey: contentKeys.usage(organizationId) })
+      },
       upload: async ({ candidate, destination, resumeUploadId, signal, onProgress }) =>
         uploadAsset(api, {
           organizationId,

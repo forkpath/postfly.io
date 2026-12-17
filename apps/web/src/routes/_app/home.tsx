@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { ProductEmptyPage } from '@libs/studio'
+import { HomePage } from '@libs/studio'
 
 export const Route = createFileRoute('/_app/home')({
-  component: () => <ProductEmptyPage section="home" />
+  component: HomePage
 })

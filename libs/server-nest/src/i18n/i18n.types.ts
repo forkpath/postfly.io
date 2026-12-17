@@ -1724,6 +1724,19 @@ export type I18nTranslations = {
                 "unknown": string;
             };
         };
+        "home": {
+            "recent": string;
+            "viewAll": string;
+            "inProgress": string;
+            "nothingRunning": string;
+            "uploading": string;
+            "storage": string;
+            "assets_one": string;
+            "assets_other": string;
+            "trashNote_one": string;
+            "trashNote_other": string;
+            "loadFailed": string;
+        };
         "command": {
             "title": string;
             "description": string;

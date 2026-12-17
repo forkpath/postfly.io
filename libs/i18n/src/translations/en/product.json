@@ -47,6 +47,19 @@
       "unknown": "Something went wrong while processing."
     }
   },
+  "home": {
+    "recent": "Recently added",
+    "viewAll": "View all",
+    "inProgress": "In progress",
+    "nothingRunning": "Nothing is running right now.",
+    "uploading": "Uploading",
+    "storage": "Storage",
+    "assets_one": "{{count}} asset",
+    "assets_other": "{{count}} assets",
+    "trashNote_one": "Includes {{count}} item in the trash.",
+    "trashNote_other": "Includes {{count}} items in the trash.",
+    "loadFailed": "Couldn't load this. Try again in a moment."
+  },
   "command": {
     "title": "Search",
     "description": "Search assets, projects and tags, or jump to a page.",

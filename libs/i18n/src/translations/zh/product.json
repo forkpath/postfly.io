@@ -47,6 +47,19 @@
       "unknown": "处理时出了点问题。"
     }
   },
+  "home": {
+    "recent": "最近收集",
+    "viewAll": "查看全部",
+    "inProgress": "进行中",
+    "nothingRunning": "现在没有正在进行的任务。",
+    "uploading": "上传中",
+    "storage": "存储用量",
+    "assets_one": "{{count}} 个资产",
+    "assets_other": "{{count}} 个资产",
+    "trashNote_one": "包含回收站里的 {{count}} 项。",
+    "trashNote_other": "包含回收站里的 {{count}} 项。",
+    "loadFailed": "加载失败，请稍后再试。"
+  },
   "command": {
     "title": "搜索",
     "description": "搜索资产、项目和标签，或跳转到某个页面。",

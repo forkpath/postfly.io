@@ -186,6 +186,21 @@ describe('@m1.1 library API', () => {
     await expect(contentMutations.retryJob.fn(api, { id: jobId }, { organizationId })).rejects.toThrow()
   })
 
+  it('P-7.1 reads usage under the organization and validates it', async () => {
+    const usage = {
+      assetCount: 1,
+      trashedCount: 0,
+      storageBytes: 5_000_000_000,
+      byType: [{ type: 'video', count: 1, bytes: 5_000_000_000 }]
+    }
+    const { api, get } = apiClient({ status: usage })
+    expect(await contentRequests.getUsage(api, { organizationId })).toEqual(usage)
+    expect(get).toHaveBeenCalledWith('/organizations/org-1/usage')
+    expect(contentQueries.usage(api, { organizationId }).queryKey).toEqual(['content', 'org-1', 'usage'])
+    get.mockResolvedValueOnce({ ...usage, storageBytes: -1 })
+    await expect(contentRequests.getUsage(api, { organizationId })).rejects.toThrow()
+  })
+
   it('asks for a signed download URL per version and validates it', async () => {
     const versionId = '00000000-0000-4000-8000-0000000000aa'
     const download = { url: 'https://s3.test/file?X-Amz-Signature=abc', expiresAt: now }

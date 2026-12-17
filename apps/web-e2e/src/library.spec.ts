@@ -628,4 +628,54 @@ test.describe('@m1.1 library', () => {
     await page.keyboard.press('Escape')
     await purge(page, title, 1)
   })
+
+  // M1.1-D11 / P-7.1：Home 上能看到刚收集的内容和占用的空间，并能从这里打开资产。
+  test('shows a new upload on Home, counts it in storage and opens it in the library', async ({ page }) => {
+    const run = Date.now()
+    const title = `home-${run}`
+    const png = solidPng(Math.floor(run / 7) % 256, Math.floor(run / 131) % 256, Math.floor(run / 1999) % 256)
+    interface UsageBody {
+      data: { assetCount: number; storageBytes: number }
+    }
+
+    await signIn(page.request)
+    const loaded = page.waitForResponse(
+      response => new URL(response.url()).pathname.endsWith('/usage') && response.ok()
+    )
+    await page.goto('/home')
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+    const usageUrl = (await loaded).url()
+    const usage = async () => ((await (await page.request.get(usageUrl)).json()) as UsageBody).data
+    const before = await usage()
+
+    await upload(page, `${title}.png`, png)
+    const recent = page.getByRole('region', { name: 'Recently added' })
+    const item = recent.getByRole('listitem').first()
+    await expect(item).toContainText(title, { timeout: 20_000 })
+    await expect(item).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+    await expect(item.locator('img')).toBeVisible({ timeout: 10_000 })
+
+    // 用量：多了一个资产；占用的空间至少多了原始文件，缩略图生成后还会再多一点。
+    await expect(async () => {
+      const after = await usage()
+      expect(after.assetCount).toBe(before.assetCount + 1)
+      expect(after.storageBytes).toBeGreaterThan(before.storageBytes + png.length)
+    }).toPass({ timeout: 20_000 })
+    const storage = page.getByRole('region', { name: 'Storage' })
+    await expect(storage).toContainText(`${before.assetCount + 1} asset`)
+    await expect(storage.getByRole('listitem').filter({ hasText: 'Image' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'In progress' })).toContainText('Nothing is running right now.', {
+      timeout: 20_000
+    })
+
+    // 从 Home 打开：跳到资产库，并直接打开这个资产的详情。
+    await item.getByRole('button', { name: `Open ${title}` }).click()
+    await expect(page).toHaveURL(/\/library$/)
+    await expect(page.getByTestId('asset-detail').getByRole('heading', { name: title })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await purge(page, title, 1)
+
+    // 彻底删除后，占用的空间回到原来的数。
+    await expect.poll(async () => (await usage()).storageBytes, { timeout: 10_000 }).toBe(before.storageBytes)
+  })
 })
