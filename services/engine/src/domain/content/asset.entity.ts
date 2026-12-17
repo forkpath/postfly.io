@@ -21,6 +21,8 @@ export interface AssetSnapshot {
   width: number | null
   height: number | null
   tagIds: string[]
+  /** Set while the asset is in the trash. */
+  deletedAt: Date | null
   createdAt: Date
   updatedAt: Date
 }
@@ -96,6 +98,7 @@ export class Asset {
       width: null,
       height: null,
       tagIds: [...new Set(input.tagIds)],
+      deletedAt: null,
       createdAt: input.now,
       updatedAt: input.now
     })
@@ -117,7 +120,9 @@ export class Asset {
     }
   }
 
+  /** An asset in the trash is frozen until it is restored. */
   revise(changes: AssetChanges, now: Date): Asset {
+    if (this.state.deletedAt) throw new ContentError('conflict', 'asset_in_trash')
     if (changes.title === undefined && changes.projectId === undefined && changes.tagIds === undefined) {
       throw new ContentError('invalid', 'no_changes')
     }

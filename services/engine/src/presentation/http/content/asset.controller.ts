@@ -1,12 +1,18 @@
 import type { AuthenticatedSession } from './content.presenter'
-import type { Asset, AssetDetail, Job, ListAssetsRes, ListJobsRes } from '@libs/asset-contract'
+import type { Asset, AssetBatchRes, AssetDetail, Job, ListAssetsRes, ListJobsRes } from '@libs/asset-contract'
 
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Query, UseFilters } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, UseFilters } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 
 import { Session } from '@libs/auth-server/nest'
 
-import { DeleteAssetCommand, UpdateAssetCommand } from '~/application/commands/content/content.commands'
+import {
+  BatchAssetsCommand,
+  DeleteAssetCommand,
+  PurgeAssetCommand,
+  RestoreAssetCommand,
+  UpdateAssetCommand
+} from '~/application/commands/content/content.commands'
 import {
   GetAssetQuery,
   GetJobQuery,
@@ -14,9 +20,16 @@ import {
   ListJobsQuery
 } from '~/application/queries/content/content.queries'
 
-import { EntityParamsDto, ListAssetsDto, ListJobsDto, OrganizationParamsDto, UpdateAssetDto } from './content.dto'
+import {
+  AssetBatchDto,
+  EntityParamsDto,
+  ListAssetsDto,
+  ListJobsDto,
+  OrganizationParamsDto,
+  UpdateAssetDto
+} from './content.dto'
 import { ContentFilter } from './content.filter'
-import { contentScope, presentAsset, presentAssetDetail, presentJob } from './content.presenter'
+import { contentScope, presentAsset, presentAssetDetail, presentJob, toAssetFilter } from './content.presenter'
 
 @Controller('organizations/:organizationId/assets')
 @UseFilters(ContentFilter)
@@ -34,9 +47,23 @@ export class AssetController {
   ): Promise<ListAssetsRes> {
     const { cursor, limit, ...filter } = query
     const page = await this.queries.execute(
-      new ListAssetsQuery(contentScope(session, params), filter, { cursor, limit })
+      new ListAssetsQuery(contentScope(session, params), toAssetFilter(filter), { cursor, limit })
     )
     return { items: page.items.map(presentAsset), nextCursor: page.nextCursor }
+  }
+
+  /** One action over up to 200 assets; the response lists the ids it applied to. */
+  @Post('batch')
+  @HttpCode(200)
+  async batch(
+    @Session() session: AuthenticatedSession,
+    @Param() params: OrganizationParamsDto,
+    @Body() input: AssetBatchDto
+  ): Promise<AssetBatchRes> {
+    const ids = await this.commands.execute(
+      new BatchAssetsCommand(contentScope(session, params), input.ids, input.action)
+    )
+    return { ids }
   }
 
   @Get(':id')
@@ -56,9 +83,22 @@ export class AssetController {
     )
   }
 
+  /** Moves the asset to the trash. */
   @Delete(':id')
   remove(@Session() session: AuthenticatedSession, @Param() params: EntityParamsDto): Promise<{ id: string }> {
     return this.commands.execute(new DeleteAssetCommand(contentScope(session, params), params.id))
+  }
+
+  @Post(':id/restore')
+  @HttpCode(200)
+  async restore(@Session() session: AuthenticatedSession, @Param() params: EntityParamsDto): Promise<Asset> {
+    return presentAsset(await this.commands.execute(new RestoreAssetCommand(contentScope(session, params), params.id)))
+  }
+
+  /** Removes a trashed asset and its files for good. */
+  @Delete(':id/permanent')
+  purge(@Session() session: AuthenticatedSession, @Param() params: EntityParamsDto): Promise<{ id: string }> {
+    return this.commands.execute(new PurgeAssetCommand(contentScope(session, params), params.id))
   }
 }
 

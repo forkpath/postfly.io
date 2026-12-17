@@ -105,6 +105,10 @@ model Asset {
   durationMs     Int?           @map("duration_ms")
   width          Int?
   height         Int?
+  // SHA-256 of the original file, filled in by the ingest job; used to spot duplicates.
+  contentHash    String?        @map("content_hash")
+  // Set while the asset sits in the trash; purged 30 days later.
+  deletedAt      DateTime?      @map("deleted_at")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
   versions       AssetVersion[]
@@ -114,6 +118,9 @@ model Asset {
   @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)], map: "asset_organization_created_idx")
   @@index([organizationId, type, createdAt(sort: Desc)], map: "asset_organization_type_idx")
   @@index([organizationId, projectId, createdAt(sort: Desc)], map: "asset_organization_project_idx")
+  @@index([organizationId, contentHash], map: "asset_organization_hash_idx")
+  // The purge job scans trashed rows across all organizations by age.
+  @@index([deletedAt], map: "asset_deleted_idx")
   @@map("asset")
   @@schema("content")
 }
@@ -183,5 +190,24 @@ model Job {
   // The scheduler looks for jobs that stayed queued too long, across all organizations.
   @@index([status, updatedAt], map: "job_status_updated_idx")
   @@map("job")
+  @@schema("content")
+}
+
+// A saved combination of Library filters ("smart view"). Private to the user who saved it.
+model SavedView {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  organization   Organization @relation("OrganizationSavedViews", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation("UserSavedViews", fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  filter         Json
+  sortOrder      Int          @default(0) @map("sort_order")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([organizationId, userId, name], map: "saved_view_owner_name_unique")
+  @@index([organizationId, userId, sortOrder, createdAt], map: "saved_view_owner_order_idx")
+  @@map("saved_view")
   @@schema("content")
 }

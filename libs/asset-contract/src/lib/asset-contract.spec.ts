@@ -1,5 +1,7 @@
 import {
+  ASSET_BATCH_MAX,
   ASSET_CREATED_EVENT,
+  assetBatchReqSchema,
   assetCreatedPayloadSchema,
   assetSchema,
   assetStorageKey,
@@ -7,6 +9,7 @@ import {
   canTransitionJob,
   completeUploadReqSchema,
   createProjectReqSchema,
+  createSavedViewReqSchema,
   createTagReqSchema,
   createUploadReqSchema,
   cursorPageResSchema,
@@ -24,9 +27,11 @@ import {
   organizationChannel,
   planUploadParts,
   sanitizeUploadFilename,
+  savedViewRangeStart,
   signUploadPartsReqSchema,
   updateAssetReqSchema,
   updateProjectReqSchema,
+  updateSavedViewReqSchema,
   updateTagReqSchema,
   UPLOAD_DEFAULT_PART_SIZE,
   UPLOAD_MAX_FILE_SIZE,
@@ -55,6 +60,7 @@ describe('@m0 asset schemas', () => {
     width: null,
     height: null,
     tagIds: [],
+    deletedAt: null,
     createdBy: 'user_1',
     createdAt: now,
     updatedAt: now
@@ -294,5 +300,99 @@ describe('@m0 events', () => {
     expect(jobDispatchPayloadSchema.safeParse({ jobId: JOB_ID }).success).toBe(true)
     expect(jobDispatchPayloadSchema.safeParse({ jobId: 'job-1' }).success).toBe(false)
     expect(JOB_DISPATCH_EVENT).toBe('job.dispatch')
+  })
+})
+
+describe('@m1.1 library schemas', () => {
+  const TAG_ID = '3b9c6d2e-4a51-4c1e-9f0a-1c2d3e4f5a6b'
+
+  it('P-4.1 reads the Library filter from a query string', () => {
+    expect(
+      listAssetsReqSchema.parse({
+        types: 'video,image',
+        tagIds: `${TAG_ID},${ASSET_ID}`,
+        projectId: 'none',
+        createdFrom: now,
+        q: '  teaser ',
+        trashed: 'false'
+      })
+    ).toEqual({
+      limit: 50,
+      types: ['video', 'image'],
+      tagIds: [TAG_ID, ASSET_ID],
+      projectId: 'none',
+      createdFrom: now,
+      q: 'teaser',
+      trashed: false
+    })
+    // Repeated parameters arrive as arrays; the M0 single-value parameters still parse.
+    expect(listAssetsReqSchema.parse({ types: ['audio'], type: 'doc', tagId: TAG_ID })).toMatchObject({
+      types: ['audio'],
+      type: 'doc',
+      tagId: TAG_ID
+    })
+    for (const bad of [
+      { types: 'video,pdf' },
+      { types: '' },
+      { tagIds: 'not-a-uuid' },
+      { projectId: 'all' },
+      { createdFrom: '2026-12-15' },
+      { q: '   ' },
+      { trashed: 'yes' },
+      { organizationId: 'org_2' }
+    ]) {
+      expect(listAssetsReqSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false)
+    }
+  })
+
+  it('P-4.3 accepts one well-formed batch action over a bounded list of ids', () => {
+    const ids = [ASSET_ID]
+    for (const action of [
+      { type: 'move', projectId: null },
+      { type: 'move', projectId: TAG_ID },
+      { type: 'addTags', tagIds: [TAG_ID] },
+      { type: 'removeTags', tagIds: [TAG_ID] },
+      { type: 'trash' },
+      { type: 'restore' },
+      { type: 'purge' }
+    ]) {
+      expect(assetBatchReqSchema.safeParse({ ids, action }).success, action.type).toBe(true)
+    }
+    for (const bad of [
+      { ids: [], action: { type: 'trash' } },
+      { ids: Array.from({ length: ASSET_BATCH_MAX + 1 }, () => ASSET_ID), action: { type: 'trash' } },
+      { ids: ['x'], action: { type: 'trash' } },
+      { ids, action: { type: 'delete' } },
+      { ids, action: { type: 'move' } },
+      { ids, action: { type: 'addTags', tagIds: [] } },
+      { ids, action: { type: 'trash', projectId: null } },
+      { ids, action: { type: 'trash' }, organizationId: 'org_2' }
+    ]) {
+      expect(assetBatchReqSchema.safeParse(bad).success, JSON.stringify(bad).slice(0, 80)).toBe(false)
+    }
+  })
+
+  it('P-4.1 validates saved views and resolves relative ranges against the clock', () => {
+    expect(createSavedViewReqSchema.parse({ name: ' Launch ', filter: { types: ['video'], range: 'last7d' } })).toEqual(
+      { name: 'Launch', filter: { types: ['video'], range: 'last7d' } }
+    )
+    for (const bad of [
+      { name: '', filter: {} },
+      { name: 'x'.repeat(61), filter: {} },
+      { name: 'A', filter: { range: 'last5d' } },
+      { name: 'A', filter: { types: [] } },
+      { name: 'A', filter: { trashed: true } },
+      { name: 'A' }
+    ]) {
+      expect(createSavedViewReqSchema.safeParse(bad).success, JSON.stringify(bad).slice(0, 80)).toBe(false)
+    }
+    expect(updateSavedViewReqSchema.safeParse({}).success).toBe(false)
+    expect(updateSavedViewReqSchema.safeParse({ sortOrder: 2 }).success).toBe(true)
+
+    const clock = new Date('2026-12-17T15:30:00.000Z')
+    expect(savedViewRangeStart('today', clock).toISOString()).toBe('2026-12-17T00:00:00.000Z')
+    expect(savedViewRangeStart('last7d', clock).toISOString()).toBe('2026-12-10T15:30:00.000Z')
+    expect(savedViewRangeStart('last30d', clock).toISOString()).toBe('2026-11-17T15:30:00.000Z')
+    expect(savedViewRangeStart('last90d', clock).toISOString()).toBe('2026-09-18T15:30:00.000Z')
   })
 })

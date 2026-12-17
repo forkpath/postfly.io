@@ -2,7 +2,14 @@ import type { ApiClient } from '../../lib/client'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { contentKeys, contentMutations, contentQueries, uploadAsset, UploadPartError } from '../content'
+import {
+  assetFilterFromSavedView,
+  contentKeys,
+  contentMutations,
+  contentQueries,
+  uploadAsset,
+  UploadPartError
+} from '../content'
 
 const organizationId = 'org-1'
 const uploadId = '11111111-1111-4111-8111-111111111111'
@@ -25,6 +32,7 @@ const asset = {
   width: null,
   height: null,
   tagIds: [],
+  deletedAt: null,
   createdBy: 'user-1',
   createdAt: now,
   updatedAt: now
@@ -45,25 +53,27 @@ function apiClient(overrides: { status?: unknown } = {}) {
     return { asset, jobId }
   })
   const patch = vi.fn().mockResolvedValue(asset)
-  return { api: { get, post, patch } as unknown as ApiClient, get, post, patch }
+  const del = vi.fn(async () => ({ id: assetId }))
+  return { api: { get, post, patch, delete: del } as unknown as ApiClient, get, post, patch, del }
 }
 
 describe('content API', () => {
   it('scopes cache keys by organization so switching workspace never reuses data', () => {
-    expect(contentKeys.assetList('org-1', { type: 'image' })).not.toEqual(
-      contentKeys.assetList('org-2', { type: 'image' })
+    expect(contentKeys.assetList('org-1', { types: ['image'] })).not.toEqual(
+      contentKeys.assetList('org-2', { types: ['image'] })
     )
+    expect(contentKeys.savedViews('org-1')).toEqual(['content', 'org-1', 'views'])
     expect(contentKeys.asset('org-1', assetId).slice(0, 3)).toEqual(['content', 'org-1', 'assets'])
   })
 
   it('lists assets under the organization path and validates the response', async () => {
     const { api, get } = apiClient()
     get.mockResolvedValue({ items: [asset], nextCursor: null })
-    const query = contentQueries.assets(api, { organizationId, type: 'image', limit: 20 })
+    const query = contentQueries.assets(api, { organizationId, types: ['image'], limit: 20 })
 
     const result = await query.queryFn({ queryKey: query.queryKey, signal: AbortSignal.abort() })
 
-    expect(get).toHaveBeenCalledWith('/organizations/org-1/assets', { params: { type: 'image', limit: 20 } })
+    expect(get).toHaveBeenCalledWith('/organizations/org-1/assets', { params: { types: 'image', limit: 20 } })
     expect(result.items).toHaveLength(1)
 
     get.mockResolvedValue({ items: [{ ...asset, status: 'unknown' }], nextCursor: null })
@@ -77,6 +87,114 @@ describe('content API', () => {
 
     await contentMutations.updateAsset.fn(api, { id: assetId, title: 'renamed' }, { organizationId })
     expect(patch).toHaveBeenCalledWith(`/organizations/org-1/assets/${assetId}`, { title: 'renamed' })
+  })
+})
+
+describe('@m1.1 library API', () => {
+  const tagId = '44444444-4444-4444-8444-444444444444'
+  const viewId = '55555555-5555-4555-8555-555555555555'
+  const view = {
+    id: viewId,
+    name: 'Launch videos',
+    filter: { types: ['video'], range: 'last7d' },
+    sortOrder: 0,
+    createdAt: now,
+    updatedAt: now
+  }
+
+  it('P-4.1 sends list filters as comma-separated values and leaves unset conditions out', async () => {
+    const { api, get } = apiClient()
+    get.mockResolvedValue({ items: [], nextCursor: null })
+    const run = async (filter: Parameters<typeof contentQueries.assets>[1]) => {
+      const query = contentQueries.assets(api, filter)
+      await query.queryFn({ queryKey: query.queryKey, signal: AbortSignal.abort() })
+      return get.mock.lastCall?.[1]
+    }
+
+    expect(
+      await run({
+        organizationId,
+        types: ['video', 'image'],
+        tagIds: [tagId, assetId],
+        projectId: 'none',
+        createdFrom: now,
+        q: 'coast',
+        trashed: true
+      })
+    ).toEqual({
+      params: {
+        types: 'video,image',
+        tagIds: `${tagId},${assetId}`,
+        projectId: 'none',
+        createdFrom: now,
+        q: 'coast',
+        trashed: 'true'
+      }
+    })
+    expect(await run({ organizationId, types: [], tagIds: [], trashed: false })).toEqual({ params: {} })
+  })
+
+  it('P-4.1 expands a saved view into the filter for the current moment', () => {
+    const clock = new Date('2026-12-17T12:00:00.000Z')
+    expect(assetFilterFromSavedView({ types: ['video'], range: 'last7d' }, clock)).toEqual({
+      types: ['video'],
+      createdFrom: '2026-12-10T12:00:00.000Z'
+    })
+    expect(assetFilterFromSavedView({ projectId: 'none', createdFrom: now }, clock)).toEqual({
+      projectId: 'none',
+      createdFrom: now
+    })
+  })
+
+  it('P-4.5 trashes, restores and purges through their own routes', async () => {
+    const { api, post, del } = apiClient()
+    post.mockResolvedValueOnce(asset)
+    await contentMutations.deleteAsset.fn(api, { id: assetId }, { organizationId })
+    await contentMutations.restoreAsset.fn(api, { id: assetId }, { organizationId })
+    await contentMutations.purgeAsset.fn(api, { id: assetId }, { organizationId })
+    expect(del.mock.calls).toEqual([
+      [`/organizations/org-1/assets/${assetId}`],
+      [`/organizations/org-1/assets/${assetId}/permanent`]
+    ])
+    expect(post).toHaveBeenCalledWith(`/organizations/org-1/assets/${assetId}/restore`)
+  })
+
+  it('P-4.3 validates a batch before it reaches the network', async () => {
+    const { api, post } = apiClient()
+    post.mockResolvedValueOnce({ ids: [assetId] })
+    const body = { ids: [assetId], action: { type: 'addTags' as const, tagIds: [tagId] } }
+    expect(await contentMutations.batchAssets.fn(api, body, { organizationId })).toEqual({ ids: [assetId] })
+    expect(post).toHaveBeenCalledWith('/organizations/org-1/assets/batch', body)
+
+    post.mockClear()
+    await expect(
+      contentMutations.batchAssets.fn(api, { ids: [], action: { type: 'trash' } }, { organizationId })
+    ).rejects.toThrow()
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('P-4.1 lists, creates, updates and deletes saved views under the organization', async () => {
+    const { api, get, post, patch, del } = apiClient()
+    get.mockResolvedValue({ items: [view] })
+    const query = contentQueries.savedViews(api, { organizationId })
+    expect((await query.queryFn({ queryKey: query.queryKey, signal: AbortSignal.abort() })).items).toEqual([view])
+    expect(get).toHaveBeenCalledWith('/organizations/org-1/views')
+
+    post.mockResolvedValueOnce(view)
+    await contentMutations.createSavedView.fn(
+      api,
+      { name: ' Launch videos ', filter: view.filter as never },
+      { organizationId }
+    )
+    expect(post).toHaveBeenCalledWith('/organizations/org-1/views', { name: 'Launch videos', filter: view.filter })
+
+    patch.mockResolvedValueOnce({ ...view, sortOrder: 2 })
+    await contentMutations.updateSavedView.fn(api, { id: viewId, sortOrder: 2 }, { organizationId })
+    expect(patch).toHaveBeenCalledWith(`/organizations/org-1/views/${viewId}`, { sortOrder: 2 })
+    await expect(contentMutations.updateSavedView.fn(api, { id: viewId }, { organizationId })).rejects.toThrow()
+
+    await contentMutations.deleteSavedView.fn(api, { id: viewId }, { organizationId })
+    expect(del).toHaveBeenLastCalledWith(`/organizations/org-1/views/${viewId}`)
   })
 })
 

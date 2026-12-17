@@ -118,6 +118,11 @@ export type AssetTag = Prisma.AssetTagModel
  */
 export type Job = Prisma.JobModel
 /**
+ * Model SavedView
+ * 
+ */
+export type SavedView = Prisma.SavedViewModel
+/**
  * Model InboxMessage
  * 
  */

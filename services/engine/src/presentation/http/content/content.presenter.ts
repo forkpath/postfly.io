@@ -3,15 +3,21 @@ import type {
   AssetDetail,
   AssetVersion,
   Job,
+  ListAssetsReq,
   Project,
+  SavedView,
   Tag,
   UploadSession,
   UploadStatusRes
 } from '@libs/asset-contract'
 import type { UploadStatusView, UploadView } from '~/application/use-cases/content/upload.use-cases'
 import type { AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
+import type { AssetFilter } from '~/domain/content/content.ports'
 import type { JobSnapshot } from '~/domain/content/job.entity'
 import type { ProjectSnapshot, TagSnapshot } from '~/domain/content/project.entity'
+import type { SavedViewSnapshot } from '~/domain/content/saved-view.entity'
+
+import { NO_PROJECT } from '@libs/asset-contract'
 
 /** Responses carry contract shapes only: no storage keys and no tenant columns. */
 export function presentAsset(asset: AssetSnapshot): Asset {
@@ -29,6 +35,7 @@ export function presentAsset(asset: AssetSnapshot): Asset {
     width: asset.width,
     height: asset.height,
     tagIds: asset.tagIds,
+    deletedAt: asset.deletedAt?.toISOString() ?? null,
     createdBy: asset.userId,
     createdAt: asset.createdAt.toISOString(),
     updatedAt: asset.updatedAt.toISOString()
@@ -82,6 +89,32 @@ export function presentProject(project: ProjectSnapshot): Project {
 
 export function presentTag(tag: TagSnapshot): Tag {
   return { id: tag.id, name: tag.name, color: tag.color, createdAt: tag.createdAt.toISOString() }
+}
+
+export function presentSavedView(view: SavedViewSnapshot): SavedView {
+  return {
+    id: view.id,
+    name: view.name,
+    filter: view.filter,
+    sortOrder: view.sortOrder,
+    createdAt: view.createdAt.toISOString(),
+    updatedAt: view.updatedAt.toISOString()
+  }
+}
+
+/** Query-string filter to the domain filter; the M0 single-value parameters fold into the lists. */
+export function toAssetFilter(query: Omit<ListAssetsReq, 'cursor' | 'limit'>): AssetFilter {
+  const types = [...new Set([...(query.types ?? []), ...(query.type ? [query.type] : [])])]
+  const tagIds = [...new Set([...(query.tagIds ?? []), ...(query.tagId ? [query.tagId] : [])])]
+  return {
+    ...(types.length > 0 ? { types } : {}),
+    ...(query.projectId === undefined ? {} : { projectId: query.projectId === NO_PROJECT ? null : query.projectId }),
+    ...(tagIds.length > 0 ? { tagIds } : {}),
+    ...(query.createdFrom ? { createdFrom: new Date(query.createdFrom) } : {}),
+    ...(query.createdTo ? { createdTo: new Date(query.createdTo) } : {}),
+    ...(query.q ? { q: query.q } : {}),
+    trashed: query.trashed ?? false
+  }
 }
 
 export function presentUpload(upload: UploadView): UploadSession {

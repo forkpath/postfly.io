@@ -35,7 +35,12 @@ export function LibraryPage() {
   const assets = useInfiniteQuery({
     queryKey: [...contentKeys.assets(organizationId), 'infinite', { type }],
     queryFn: ({ pageParam }) =>
-      contentRequests.listAssets(api, { organizationId, type, limit: PAGE_SIZE, cursor: pageParam }),
+      contentRequests.listAssets(api, {
+        organizationId,
+        types: type ? [type] : undefined,
+        limit: PAGE_SIZE,
+        cursor: pageParam
+      }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: page => page.nextCursor ?? undefined,
     refetchInterval: query =>

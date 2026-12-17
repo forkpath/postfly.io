@@ -1,41 +1,56 @@
 import type { ApiClient } from '../lib/client'
 import type {
   Asset,
+  AssetBatchReq,
+  AssetBatchRes,
   AssetDetail,
+  AssetFilter,
   CompleteUploadRes,
   CreateProjectReq,
+  CreateSavedViewReq,
   CreateTagReq,
   CreateUploadReq,
   Job,
   ListAssetsRes,
   ListJobsRes,
   ListProjectsRes,
+  ListSavedViewsRes,
   ListTagsRes,
   Project,
+  SavedView,
+  SavedViewFilter,
   Tag,
   UpdateAssetReq,
   UpdateProjectReq,
+  UpdateSavedViewReq,
   UpdateTagReq,
   UploadSession
 } from '@libs/asset-contract'
 
 import {
+  assetBatchReqSchema,
+  assetBatchResSchema,
   assetDetailSchema,
   assetSchema,
   completeUploadResSchema,
   createProjectReqSchema,
+  createSavedViewReqSchema,
   createTagReqSchema,
   createUploadReqSchema,
   jobSchema,
   listAssetsResSchema,
   listJobsResSchema,
   listProjectsResSchema,
+  listSavedViewsResSchema,
   listTagsResSchema,
   projectSchema,
+  savedViewRangeStart,
+  savedViewSchema,
   signUploadPartsResSchema,
   tagSchema,
   updateAssetReqSchema,
   updateProjectReqSchema,
+  updateSavedViewReqSchema,
   updateTagReqSchema,
   UPLOAD_MAX_SIGNED_PARTS,
   uploadPartRange,
@@ -55,12 +70,29 @@ interface OrganizationScope {
   organizationId: string
 }
 
-export interface AssetListFilter {
-  type?: Asset['type']
-  projectId?: string
-  tagId?: string
+/** Library 的筛选条件：各条件取交集，多个标签表示「同时带有」。 */
+export interface AssetListFilter extends AssetFilter {
+  /** true 时列出回收站。 */
+  trashed?: boolean
   cursor?: string
   limit?: number
+}
+
+/** 列表类参数拼成 `a,b,c`；未设置的条件不出现在查询串里。 */
+function assetListParams({ types, tagIds, trashed, ...rest }: AssetListFilter) {
+  return {
+    ...rest,
+    ...(types?.length ? { types: types.join(',') } : {}),
+    ...(tagIds?.length ? { tagIds: tagIds.join(',') } : {}),
+    ...(trashed ? { trashed: 'true' } : {})
+  }
+}
+
+/**
+ * 把保存的视图换算成当前时刻的列表筛选条件：相对时间段（如「最近 7 天」）按 `now` 展开成起始时间。
+ */
+export function assetFilterFromSavedView({ range, ...filter }: SavedViewFilter, now: Date = new Date()): AssetFilter {
+  return range ? { ...filter, createdFrom: savedViewRangeStart(range, now).toISOString() } : filter
 }
 
 export interface JobListFilter {
@@ -81,6 +113,7 @@ export const contentKeys = {
   asset: (organizationId: string, id: string) => [...contentKeys.assets(organizationId), 'detail', id] as const,
   projects: (organizationId: string) => [...contentKeys.organization(organizationId), 'projects'] as const,
   tags: (organizationId: string) => [...contentKeys.organization(organizationId), 'tags'] as const,
+  savedViews: (organizationId: string) => [...contentKeys.organization(organizationId), 'views'] as const,
   jobs: (organizationId: string) => [...contentKeys.organization(organizationId), 'jobs'] as const,
   jobList: (organizationId: string, filter: JobListFilter = {}) =>
     [...contentKeys.jobs(organizationId), 'list', filter] as const,
@@ -92,13 +125,17 @@ export type ContentKeys = typeof contentKeys
 /** 原始请求函数：返回值都经过契约校验，供 query、mutation 和无限滚动复用。 */
 export const contentRequests = {
   listAssets: async (api: ApiClient, { organizationId, ...filter }: OrganizationScope & AssetListFilter) =>
-    listAssetsResSchema.parse(await api.get<unknown>(`${base(organizationId)}/assets`, { params: filter })),
+    listAssetsResSchema.parse(
+      await api.get<unknown>(`${base(organizationId)}/assets`, { params: assetListParams(filter) })
+    ),
   getAsset: async (api: ApiClient, { organizationId, id }: OrganizationScope & { id: string }) =>
     assetDetailSchema.parse(await api.get<unknown>(`${base(organizationId)}/assets/${id}`)),
   listProjects: async (api: ApiClient, { organizationId }: OrganizationScope) =>
     listProjectsResSchema.parse(await api.get<unknown>(`${base(organizationId)}/projects`)),
   listTags: async (api: ApiClient, { organizationId }: OrganizationScope) =>
     listTagsResSchema.parse(await api.get<unknown>(`${base(organizationId)}/tags`)),
+  listSavedViews: async (api: ApiClient, { organizationId }: OrganizationScope) =>
+    listSavedViewsResSchema.parse(await api.get<unknown>(`${base(organizationId)}/views`)),
   listJobs: async (api: ApiClient, { organizationId, ...filter }: OrganizationScope & JobListFilter) =>
     listJobsResSchema.parse(await api.get<unknown>(`${base(organizationId)}/jobs`, { params: filter })),
   getJob: async (api: ApiClient, { organizationId, id }: OrganizationScope & { id: string }) =>
@@ -126,6 +163,12 @@ export const contentQueries = {
     queryKey: contentKeys.tags(params.organizationId),
     queryFn: () => contentRequests.listTags(api, params)
   })),
+  savedViews: createQueryOptionsWithParams<ListSavedViewsRes, Error, ListSavedViewsRes, OrganizationScope>(
+    (api, params) => ({
+      queryKey: contentKeys.savedViews(params.organizationId),
+      queryFn: () => contentRequests.listSavedViews(api, params)
+    })
+  ),
   jobs: createQueryOptionsWithParams<ListJobsRes, Error, ListJobsRes, OrganizationScope & JobListFilter>(
     (api, { organizationId, ...filter }) => ({
       queryKey: contentKeys.jobList(organizationId, filter),
@@ -145,8 +188,43 @@ export const contentMutations = {
         await api.patch<unknown>(`${base(organizationId)}/assets/${id}`, updateAssetReqSchema.parse(data))
       )
   ),
+  /** 移入回收站；30 天内可以恢复。 */
   deleteAsset: createMutationWithParamsFactory<{ id: string }, Error, { id: string }, OrganizationScope>(
     (api, { id }, { organizationId }) => api.delete<{ id: string }>(`${base(organizationId)}/assets/${id}`)
+  ),
+  restoreAsset: createMutationWithParamsFactory<Asset, Error, { id: string }, OrganizationScope>(
+    async (api, { id }, { organizationId }) =>
+      assetSchema.parse(await api.post<unknown>(`${base(organizationId)}/assets/${id}/restore`))
+  ),
+  /** 把回收站里的资产连同文件彻底删除。 */
+  purgeAsset: createMutationWithParamsFactory<{ id: string }, Error, { id: string }, OrganizationScope>(
+    (api, { id }, { organizationId }) => api.delete<{ id: string }>(`${base(organizationId)}/assets/${id}/permanent`)
+  ),
+  /** 对一批资产执行同一个操作；返回实际生效的资产 id。 */
+  batchAssets: createMutationWithParamsFactory<AssetBatchRes, Error, AssetBatchReq, OrganizationScope>(
+    async (api, data, { organizationId }) =>
+      assetBatchResSchema.parse(
+        await api.post<unknown>(`${base(organizationId)}/assets/batch`, assetBatchReqSchema.parse(data))
+      )
+  ),
+  createSavedView: createMutationWithParamsFactory<SavedView, Error, CreateSavedViewReq, OrganizationScope>(
+    async (api, data, { organizationId }) =>
+      savedViewSchema.parse(
+        await api.post<unknown>(`${base(organizationId)}/views`, createSavedViewReqSchema.parse(data))
+      )
+  ),
+  updateSavedView: createMutationWithParamsFactory<
+    SavedView,
+    Error,
+    { id: string } & UpdateSavedViewReq,
+    OrganizationScope
+  >(async (api, { id, ...data }, { organizationId }) =>
+    savedViewSchema.parse(
+      await api.patch<unknown>(`${base(organizationId)}/views/${id}`, updateSavedViewReqSchema.parse(data))
+    )
+  ),
+  deleteSavedView: createMutationWithParamsFactory<{ id: string }, Error, { id: string }, OrganizationScope>(
+    (api, { id }, { organizationId }) => api.delete<{ id: string }>(`${base(organizationId)}/views/${id}`)
   ),
   createProject: createMutationWithParamsFactory<Project, Error, CreateProjectReq, OrganizationScope>(
     async (api, data, { organizationId }) =>

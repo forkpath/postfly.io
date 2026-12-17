@@ -54,7 +54,19 @@ function harness() {
     listVersions: vi.fn(async () => rows.map(row => row.original)),
     list: vi.fn(async () => ({ items: rows.map(row => row.asset), nextCursor: null })),
     update: vi.fn(async () => true),
-    remove: vi.fn(async (): Promise<AssetVersionSnapshot[] | null> => rows.map(row => row.original)),
+    move: vi.fn(async (_organizationId: string, ids: string[]) => ids),
+    addTags: vi.fn(async (_organizationId: string, _userId: string, ids: string[]) => ids),
+    removeTags: vi.fn(async (_organizationId: string, ids: string[]) => ids),
+    trash: vi.fn(async (_organizationId: string, ids: string[]) =>
+      ids.filter(id => rows.some(row => row.asset.id === id))
+    ),
+    restore: vi.fn(async (_organizationId: string, ids: string[]) =>
+      ids.filter(id => rows.some(row => row.asset.id === id))
+    ),
+    purge: vi.fn(async (_organizationId: string, ids: string[]) => {
+      const found = rows.filter(row => ids.includes(row.asset.id))
+      return { ids: found.map(row => row.asset.id), versions: found.map(row => row.original) }
+    }),
     ownsReferences: vi.fn(async () => state.references)
   }
   const events = { assetCreated: vi.fn(async () => undefined) }
@@ -211,31 +223,91 @@ describe('UploadUseCases', () => {
   })
 })
 
-describe('AssetUseCases', () => {
-  it('deletes rows before objects and checks references on update', async () => {
+describe('@m1.1 AssetUseCases', () => {
+  async function uploaded() {
     const h = harness()
     const view = await h.uploads.begin(scope, input)
     h.state.parts = storedParts
     await h.uploads.complete(scope, view.uploadId, bothParts, 'c')
+    return { h, id: view.assetId }
+  }
+
+  it('reads, checks references on update and rejects bad pages and ranges', async () => {
+    const { h, id } = await uploaded()
 
     expect(await reason(() => h.assetUseCases.list(scope, {}, { limit: 0 }))).toBe('invalid:invalid_limit')
-    expect((await h.assetUseCases.get(scope, view.assetId)).versions).toHaveLength(1)
+    const day = new Date('2026-12-15T00:00:00.000Z')
+    expect(await reason(() => h.assetUseCases.list(scope, { createdFrom: day, createdTo: day }, { limit: 10 }))).toBe(
+      'invalid:invalid_range'
+    )
+    expect((await h.assetUseCases.get(scope, id)).versions).toHaveLength(1)
     expect(await reason(() => h.assetUseCases.get(scope, 'missing'))).toBe('not_found:not_found')
 
     h.state.references = false
-    expect(await reason(() => h.assetUseCases.update(scope, view.assetId, { projectId: 'p' }))).toBe(
+    expect(await reason(() => h.assetUseCases.update(scope, id, { projectId: 'p' }))).toBe(
       'invalid:unknown_project_or_tag'
     )
     h.state.references = true
-    expect((await h.assetUseCases.update(scope, view.assetId, { title: 'Renamed' })).title).toBe('Renamed')
-
-    await h.assetUseCases.remove(scope, view.assetId)
-    expect(h.storage.remove).toHaveBeenCalledWith([h.rows[0].original.storageKey])
-    expect(h.assets.remove.mock.invocationCallOrder[0]).toBeLessThan(h.storage.remove.mock.invocationCallOrder[0])
-    h.assets.remove.mockResolvedValueOnce(null)
-    expect(await reason(() => h.assetUseCases.remove(scope, 'missing'))).toBe('not_found:not_found')
+    expect((await h.assetUseCases.update(scope, id, { title: 'Renamed' })).title).toBe('Renamed')
 
     h.state.member = false
     expect(await reason(() => h.assetUseCases.list(scope, {}, { limit: 10 }))).toBe('forbidden:forbidden')
+  })
+
+  it('P-4.5 deleting moves to the trash and keeps the file; only a purge removes rows, then objects', async () => {
+    const { h, id } = await uploaded()
+
+    expect(await h.assetUseCases.remove(scope, id)).toEqual({ id })
+    expect(h.assets.trash).toHaveBeenCalledWith(scope.organizationId, [id], now)
+    expect(h.storage.remove).not.toHaveBeenCalled()
+    expect(await reason(() => h.assetUseCases.remove(scope, 'missing'))).toBe('not_found:not_found')
+
+    expect((await h.assetUseCases.restore(scope, id)).id).toBe(id)
+    expect(await reason(() => h.assetUseCases.restore(scope, 'missing'))).toBe('not_found:not_found')
+
+    expect(await h.assetUseCases.purge(scope, id)).toEqual({ id })
+    expect(h.storage.remove).toHaveBeenCalledWith([h.rows[0].original.storageKey])
+    expect(h.assets.purge.mock.invocationCallOrder[0]).toBeLessThan(h.storage.remove.mock.invocationCallOrder[0])
+    expect(await reason(() => h.assetUseCases.purge(scope, 'missing'))).toBe('not_found:not_found')
+  })
+
+  it('refuses to edit an asset that sits in the trash', async () => {
+    const { h, id } = await uploaded()
+    h.rows[0].asset = { ...h.rows[0].asset, deletedAt: now }
+    expect(await reason(() => h.assetUseCases.update(scope, id, { title: 'Late' }))).toBe('conflict:asset_in_trash')
+  })
+
+  it('P-4.3 applies one batch action to de-duplicated ids and validates what it references', async () => {
+    const { h, id } = await uploaded()
+    const other = '00000000-0000-4000-8000-00000000ffff'
+
+    expect(await reason(() => h.assetUseCases.batch(scope, [], { type: 'trash' }))).toBe('invalid:invalid_batch')
+    const tooMany = Array.from({ length: 201 }, (_, index) => `id-${index}`)
+    expect(await reason(() => h.assetUseCases.batch(scope, tooMany, { type: 'trash' }))).toBe('invalid:invalid_batch')
+
+    expect(await h.assetUseCases.batch(scope, [id, id, other], { type: 'move', projectId: 'p' })).toEqual([id, other])
+    expect(h.assets.move).toHaveBeenCalledWith(scope.organizationId, [id, other], 'p', now)
+    await h.assetUseCases.batch(scope, [id], { type: 'addTags', tagIds: ['t', 't', 'u'] })
+    expect(h.assets.addTags).toHaveBeenCalledWith(scope.organizationId, scope.userId, [id], ['t', 'u'], now)
+    await h.assetUseCases.batch(scope, [id], { type: 'removeTags', tagIds: ['t'] })
+    expect(h.assets.removeTags).toHaveBeenCalledWith(scope.organizationId, [id], ['t'], now)
+
+    h.state.references = false
+    expect(await reason(() => h.assetUseCases.batch(scope, [id], { type: 'move', projectId: 'p' }))).toBe(
+      'invalid:unknown_project_or_tag'
+    )
+    expect(await reason(() => h.assetUseCases.batch(scope, [id], { type: 'addTags', tagIds: ['t'] }))).toBe(
+      'invalid:unknown_project_or_tag'
+    )
+    h.state.references = true
+
+    // Unknown ids are skipped: the answer lists what the action applied to.
+    expect(await h.assetUseCases.batch(scope, [id, other], { type: 'trash' })).toEqual([id])
+    expect(await h.assetUseCases.batch(scope, [id, other], { type: 'restore' })).toEqual([id])
+    expect(await h.assetUseCases.batch(scope, [id, other], { type: 'purge' })).toEqual([id])
+    expect(h.storage.remove).toHaveBeenLastCalledWith([h.rows[0].original.storageKey])
+
+    h.state.member = false
+    expect(await reason(() => h.assetUseCases.batch(scope, [id], { type: 'trash' }))).toBe('forbidden:forbidden')
   })
 })
