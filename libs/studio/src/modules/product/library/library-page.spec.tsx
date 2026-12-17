@@ -166,6 +166,18 @@ describe('@m1.1 LibraryPage', () => {
     expect(listCalls().some(params => params.q === 'coa')).toBe(false)
   })
 
+  it('P-4.1 keeps a filter chosen while the search box is still waiting', async () => {
+    renderPage()
+    await screen.findByRole('heading', { name: 'Asset 1' })
+    // 改完搜索词马上点类型：搜索词稍后生效时，不能把刚选的类型盖掉。
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'coast' } })
+    fireEvent.click(screen.getByRole('button', { name: 'product:library.filter.video' }))
+    await waitFor(() => expect(lastList()).toMatchObject({ q: 'coast', types: 'video' }))
+    expect(screen.getByRole('button', { name: 'product:library.filter.video' }).getAttribute('aria-pressed')).toBe(
+      'true'
+    )
+  })
+
   it('P-4.3 selects a range with shift and moves it to the trash in one request', async () => {
     renderPage()
     await screen.findByRole('heading', { name: 'Asset 1' })

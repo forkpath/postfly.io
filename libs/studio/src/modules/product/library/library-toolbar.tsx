@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { LibraryFilter } from './library-state'
 import type { Project, SavedView, Tag } from '@libs/asset-contract'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ASSET_TYPES, NO_PROJECT, SAVED_VIEW_RANGES } from '@libs/asset-contract'
 import { useTranslation } from '@libs/i18n'
@@ -88,11 +88,18 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
   // 输入框即时响应，筛选条件在停止输入后才更新，避免每个字符都请求一次。
   const [query, setQuery] = useState(filter.q)
   useEffect(() => setQuery(filter.q), [filter.q])
+  // 计时结束时用当时最新的筛选条件：等待期间点了别的条件（比如类型），不能被输入前的旧条件盖掉。
+  const latest = useRef({ filter, onFilter })
   useEffect(() => {
-    if (query === filter.q) return
-    const timer = setTimeout(() => onFilter({ ...filter, q: query }), SEARCH_DEBOUNCE_MS)
+    latest.current = { filter, onFilter }
+  })
+  useEffect(() => {
+    if (query === latest.current.filter.q) return
+    const timer = setTimeout(() => {
+      const current = latest.current
+      if (query !== current.filter.q) current.onFilter({ ...current.filter, q: query })
+    }, SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在输入变化时重新计时
   }, [query])
 
   const project =
