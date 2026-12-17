@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 
-import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectsCommand, GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
-/** Read-only access to stored originals; the worker hands tools a short-lived URL instead of credentials. */
+/**
+ * The worker's access to stored files. Tools get a short-lived URL instead of credentials; the only
+ * write is deleting the files of assets that were purged.
+ */
 @Injectable()
 export class ObjectStorageReader {
   private readonly client: S3Client
@@ -28,5 +31,17 @@ export class ObjectStorageReader {
     return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
       expiresIn: expiresInSeconds
     })
+  }
+
+  /** Deletes objects in batches of 1000, the most one request may carry. Missing keys are not an error. */
+  async remove(keys: string[]): Promise<void> {
+    for (let offset = 0; offset < keys.length; offset += 1000) {
+      await this.client.send(
+        new DeleteObjectsCommand({
+          Bucket: this.bucket,
+          Delete: { Objects: keys.slice(offset, offset + 1000).map(Key => ({ Key })), Quiet: true }
+        })
+      )
+    }
   }
 }

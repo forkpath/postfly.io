@@ -9,7 +9,7 @@ import type { EventEnvelopeV1 } from '@libs/platform-contract'
 
 import { NestFactory } from '@nestjs/core'
 
-import { CreateBucketCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { CreateBucketCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -28,6 +28,7 @@ import { createIdentity, createOrganization } from '@libs/testing-server'
 
 import { AppModule } from '~/app/app.module'
 import { JobScheduler } from '~/jobs/job-scheduler'
+import { TrashPurger } from '~/jobs/trash-purger'
 
 describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storage and ffprobe', () => {
   let app: INestApplication
@@ -318,5 +319,44 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     await expect.poll(async () => (await job(lost.jobId)).status).toBe('succeeded')
     expect(await asset(lost.assetId)).toMatchObject({ status: 'ready', width: 64, height: 48 })
     expect(await job(fresh.jobId)).toMatchObject({ status: 'queued', attempts: 0 })
+  })
+
+  it('@m1.1 P-4.5 purges assets trashed more than 30 days ago, rows and stored files, and nothing else', async () => {
+    const day = 24 * 60 * 60 * 1000
+    const now = new Date()
+    const body = Buffer.from('purge me')
+    const make = async (deletedAt: Date | null, owner = organizationId) => {
+      const target = await uploaded({ type: 'doc', mime: 'text/plain', filename: 'note.txt', bytes: body, owner })
+      await prisma.asset.update({ where: { id: target.assetId }, data: { deletedAt, status: 'ready' } })
+      const version = await prisma.assetVersion.findUniqueOrThrow({ where: { id: target.versionId } })
+      return { id: target.assetId, key: version.storageKey }
+    }
+    const stored = async (key: string) =>
+      storage.send(new HeadObjectCommand({ Bucket: bucket, Key: key })).then(
+        () => true,
+        () => false
+      )
+
+    const expired = await make(new Date(now.getTime() - 31 * day))
+    const expiredElsewhere = await make(new Date(now.getTime() - 45 * day), otherOrganizationId)
+    const recent = await make(new Date(now.getTime() - 29 * day))
+    const live = await make(null)
+
+    const purger = app.get(TrashPurger)
+    expect(await purger.purge(now)).toBe(2)
+    expect(await prisma.asset.count({ where: { id: { in: [expired.id, expiredElsewhere.id] } } })).toBe(0)
+    expect(await prisma.assetVersion.count({ where: { assetId: { in: [expired.id, expiredElsewhere.id] } } })).toBe(0)
+    expect(await prisma.job.count({ where: { assetId: { in: [expired.id, expiredElsewhere.id] } } })).toBe(0)
+    expect(await stored(expired.key)).toBe(false)
+    expect(await stored(expiredElsewhere.key)).toBe(false)
+    expect(await prisma.asset.count({ where: { id: { in: [recent.id, live.id] } } })).toBe(2)
+    expect(await stored(recent.key)).toBe(true)
+    expect(await stored(live.key)).toBe(true)
+
+    // A second sweep finds nothing; moving the clock two days forward makes the recent one due.
+    expect(await purger.purge(now)).toBe(0)
+    expect(await purger.purge(new Date(now.getTime() + 2 * day))).toBe(1)
+    expect(await stored(recent.key)).toBe(false)
+    expect(await stored(live.key)).toBe(true)
   })
 })
