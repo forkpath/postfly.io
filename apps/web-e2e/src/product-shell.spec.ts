@@ -64,9 +64,10 @@ test.describe('product shell', () => {
     await expect(article).toHaveAttribute('data-status', 'ready', { timeout: 15_000 })
     await expect(article).toContainText('Image · 1×1')
 
-    await page.getByRole('tab', { name: 'Video' }).click()
+    await page.getByRole('button', { name: 'Video', exact: true }).click()
     await expect(card).toBeHidden()
-    await page.getByRole('tab', { name: 'Images' }).click()
+    await page.getByRole('button', { name: 'Video', exact: true }).click()
+    await page.getByRole('button', { name: 'Images', exact: true }).click()
     await expect(card).toBeVisible()
     await page.screenshot({ path: test.info().outputPath('library-after-upload.png') })
   })

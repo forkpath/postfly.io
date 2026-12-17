@@ -76,6 +76,8 @@ export function selectTestSuites({ affected, nativeAffected = affected, files, f
     extension: has('extension'),
     desktop: has('desktop'),
     web: has('web') || has('web-e2e'),
+    // Signed-in product flows in a real browser against the full local stack.
+    product: has('web') || has('web-e2e') || has('engine') || has('worker'),
     generator: has('postfly-plugin') || files.includes('postfly.resources.json'),
     // Fresh-checkout setup: only environment-level inputs, not ordinary app code.
     bootstrap:
@@ -250,6 +252,7 @@ async function main() {
     extension: suites.extension,
     desktop: suites.desktop,
     web: suites.web,
+    product: suites.product,
     generator: suites.generator,
     bootstrap: suites.bootstrap,
     mobileAndroid: suites.mobileAndroid,

@@ -1,0 +1,215 @@
+import { deflateSync } from 'node:zlib'
+import type { APIRequestContext, Page } from '@playwright/test'
+
+import { expect, test } from '@playwright/test'
+
+/* eslint-disable playwright/no-skipped-test -- needs a seeded account, the engine, the worker and object storage */
+
+const apiBaseURL = process.env['E2E_API_BASE_URL'] ?? 'http://localhost:8000'
+const ownerEmail = process.env['E2E_OWNER_EMAIL']
+const ownerPassword = process.env['E2E_OWNER_PASSWORD']
+
+async function signIn(request: APIRequestContext) {
+  const response = await request.post(`${apiBaseURL}/api/auth/sign-in/email`, {
+    headers: { Origin: new URL(process.env['BASE_URL'] ?? apiBaseURL).origin },
+    data: { email: ownerEmail, password: ownerPassword, rememberMe: false }
+  })
+  expect(response.ok(), `sign in: ${response.status()} ${await response.text()}`).toBe(true)
+}
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n
+  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+  return c >>> 0
+})
+function crc32(bytes: Buffer): number {
+  let crc = 0xffffffff
+  for (const byte of bytes) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8)
+  return (crc ^ 0xffffffff) >>> 0
+}
+function chunk(type: string, data: Buffer): Buffer {
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data])
+  const length = Buffer.alloc(4)
+  length.writeUInt32BE(data.length)
+  const crc = Buffer.alloc(4)
+  crc.writeUInt32BE(crc32(body))
+  return Buffer.concat([length, body, crc])
+}
+/** 一张 64×48 的纯色 PNG。每次运行换一种颜色，内容指纹就不会和以前的运行撞上。 */
+function solidPng(red: number, green: number, blue: number): Buffer {
+  const width = 64
+  const height = 48
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header.set([8, 2, 0, 0, 0], 8)
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, Buffer.from([red, green, blue]))])
+  const pixels = Buffer.concat(Array.from({ length: height }, () => row))
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(pixels)),
+    chunk('IEND', Buffer.alloc(0))
+  ])
+}
+
+const card = (page: Page, title: string) =>
+  page.getByRole('article').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+
+async function upload(page: Page, name: string, buffer: Buffer) {
+  await page.getByTestId('product-upload-input').setInputFiles({ name, mimeType: 'image/png', buffer })
+}
+
+test.describe('@m1.1 library', () => {
+  test.skip(!ownerEmail || !ownerPassword, 'E2E owner credentials are required')
+
+  // M1.1-A2/A3/A4/A5/A8/A9：查重、缩略图、筛选、批量归类、保存视图、详情、回收站，一条完整的整理流程。
+  test('uploads, spots the duplicate, organizes in batches, saves a view and uses the trash', async ({ page }) => {
+    test.slow()
+    const run = Date.now()
+    const first = `lib-${run}-a`
+    const copy = `lib-${run}-b`
+    const project = `Project ${run}`
+    const tag = `tag-${run}`
+    const view = `View ${run}`
+    const png = solidPng(run % 256, Math.floor(run / 256) % 256, Math.floor(run / 65536) % 256)
+
+    await signIn(page.request)
+    await page.goto('/library')
+    await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
+
+    // 第一份：入库后有缩略图，没有重复标记。
+    await upload(page, `${first}.png`, png)
+    await expect(card(page, first)).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+    const thumbnail = card(page, first).locator('img')
+    await expect(thumbnail).toBeVisible({ timeout: 10_000 })
+    await expect
+      .poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0))
+      .toBe(true)
+    await expect(card(page, first).getByText('Duplicate')).toBeHidden()
+
+    // 同一文件换个名字再传一次：第二份被标为重复。
+    await upload(page, `${copy}.png`, png)
+    await expect(card(page, copy)).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+    await expect(card(page, copy).getByText('Duplicate')).toBeVisible()
+
+    // 建一个项目和一个标签。
+    await page.getByRole('button', { name: 'Project' }).click()
+    await page.getByRole('menuitem', { name: 'Manage projects and tags' }).click()
+    const manage = page.getByRole('dialog', { name: 'Projects and tags' })
+    await manage.getByRole('textbox', { name: 'New project name' }).fill(project)
+    await manage.getByRole('textbox', { name: 'New project name' }).press('Enter')
+    await expect(manage.getByText(project, { exact: true })).toBeVisible()
+    await manage.getByRole('textbox', { name: 'New tag name' }).fill(tag)
+    await manage.getByRole('textbox', { name: 'New tag name' }).press('Enter')
+    await expect(manage.getByText(tag, { exact: true })).toBeVisible()
+    // 重名被拒绝并说明原因。
+    await manage.getByRole('textbox', { name: 'New tag name' }).fill(tag)
+    await manage.getByRole('textbox', { name: 'New tag name' }).press('Enter')
+    await expect(manage.getByRole('alert')).toHaveText('That name is already in use.')
+    await manage.getByRole('button', { name: 'Done' }).click()
+
+    // 搜索出这两份，Shift 连选，批量移入项目并打标签。
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill(`lib-${run}`)
+    await expect(page.getByRole('article')).toHaveCount(2)
+    await page.getByRole('article').first().getByRole('checkbox').click()
+    await page
+      .getByRole('article')
+      .last()
+      .getByRole('checkbox')
+      .click({ modifiers: ['Shift'] })
+    const bar = page.getByRole('toolbar', { name: 'Selection actions' })
+    await expect(bar.getByRole('status')).toHaveText('2 selected')
+    await bar.getByRole('button', { name: 'Move', exact: true }).click()
+    await page.getByRole('menuitem', { name: project }).click()
+    await expect(page.getByText('Moved 2 items')).toBeVisible()
+    await bar.getByRole('button', { name: 'Add tag' }).click()
+    await page.getByRole('menuitem', { name: tag }).click()
+    await expect(page.getByText('Tagged 2 items')).toBeVisible()
+    await bar.getByRole('button', { name: 'Clear selection' }).click()
+    await expect(bar).toBeHidden()
+
+    // 按项目和标签筛选，存成视图；清除后一键回到这个视图。
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill('')
+    await page.getByRole('button', { name: 'Project' }).click()
+    await page.getByRole('menuitemradio', { name: project }).click()
+    await page.getByRole('button', { name: 'Tags' }).click()
+    await page.getByRole('menuitemcheckbox', { name: tag }).click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('article')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Save view' }).click()
+    await page.getByRole('textbox', { name: 'View name' }).fill(view)
+    await page.getByRole('textbox', { name: 'View name' }).press('Enter')
+    const savedView = page.getByRole('button', { name: view, exact: true })
+    await expect(savedView).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await expect(savedView).toHaveAttribute('aria-pressed', 'false')
+    await savedView.click()
+    await expect(page.getByRole('article')).toHaveCount(2)
+
+    // 列表布局里同样能看到这两份，并显示所属项目。
+    await page.getByRole('button', { name: 'List', exact: true }).click()
+    await expect(page.getByTestId('library-list').getByRole('article')).toHaveCount(2)
+    await expect(page.getByTestId('library-list').getByText(project).first()).toBeVisible()
+    await page.getByRole('button', { name: 'Grid', exact: true }).click()
+
+    // 详情：预览原图、改名、从重复提示跳到第一份、下载原始文件。
+    await card(page, copy)
+      .getByRole('button', { name: `Open ${copy}` })
+      .click()
+    const detail = page.getByTestId('asset-detail')
+    const preview = detail.getByTestId('asset-preview')
+    await expect(preview).toBeVisible()
+    await expect
+      .poll(() => preview.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
+      .toBe(64)
+    await expect(detail.getByText('This file is already in your library.')).toBeVisible()
+    const renamed = `${copy}-renamed`
+    await detail.getByRole('textbox').first().fill(renamed)
+    await detail.getByRole('textbox').first().press('Enter')
+    await expect(detail.getByRole('heading', { name: renamed })).toBeVisible()
+    const download = page.waitForEvent('download')
+    await detail.getByRole('button', { name: 'Download Original' }).click()
+    expect((await download).suggestedFilename()).toBe(`${copy}.png`)
+    await detail.getByRole('button', { name: 'Show the first copy' }).click()
+    await expect(detail.getByRole('heading', { name: first })).toBeVisible()
+    await expect(detail.getByText('This file is already in your library.')).toBeHidden()
+
+    // 移入回收站：离开资产库，出现在回收站，可以恢复。
+    await detail.getByRole('button', { name: 'Move to trash' }).click()
+    await expect(detail).toBeHidden()
+    await expect(card(page, first)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Trash', exact: true }).click()
+    await expect(page.getByText('Items in the trash are deleted for good after 30 days.')).toBeVisible()
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill(first)
+    await card(page, first).getByRole('checkbox').click()
+    await bar.getByRole('button', { name: 'Restore' }).click()
+    await expect(page.getByText('Restored 1 item')).toBeVisible()
+    await expect(card(page, first)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Trash', exact: true }).click()
+    await expect(card(page, first)).toBeVisible()
+
+    // 收尾：把这次运行的两份彻底删除，并删掉视图。删除前需要确认。
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill(`lib-${run}`)
+    await expect(page.getByRole('article')).toHaveCount(2)
+    // 焦点在搜索框里时 ⌘A 选的是文字；点一下页面标题再全选资产。
+    await page.getByRole('heading', { level: 1, name: 'Library' }).click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await expect(bar.getByRole('status')).toHaveText('2 selected')
+    await bar.getByRole('button', { name: 'Move to trash' }).click()
+    await expect(page.getByRole('article')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Trash', exact: true }).click()
+    await expect(page.getByRole('article')).toHaveCount(2)
+    await page.getByRole('article').first().getByRole('checkbox').click()
+    await bar.getByRole('button', { name: 'Select all' }).click()
+    await bar.getByRole('button', { name: 'Delete forever' }).click()
+    const confirm = page.getByRole('alertdialog', { name: 'Delete 2 items forever?' })
+    await confirm.getByRole('button', { name: 'Delete forever' }).click()
+    await expect(page.getByText('Deleted 2 items forever')).toBeVisible()
+    await expect(page.getByRole('article')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Trash', exact: true }).click()
+    await page.getByRole('button', { name: `Delete view ${view}` }).click()
+    await expect(savedView).toHaveCount(0)
+    await page.screenshot({ path: test.info().outputPath('library-organized.png') })
+  })
+})

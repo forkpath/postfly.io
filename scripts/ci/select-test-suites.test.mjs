@@ -127,6 +127,14 @@ test('shared graph dependencies select their consuming backend services', () => 
   assert.equal(result.mobileAndroid, false)
 })
 
+test('the signed-in product browser suite runs when the web app or the services behind it change', () => {
+  const select = affected => selectTestSuites({ affected, files: ['any/file.ts'], full: false }).product
+  for (const project of ['web', 'web-e2e', 'engine', 'worker']) assert.equal(select([project]), true, project)
+  // Pulse, mobile, desktop and the extension have their own suites and are not behind the Library pages yet.
+  assert.equal(select(['pulse', 'mobile', 'desktop', 'extension']), false)
+  assert.equal(selectTestSuites({ affected: [], files: [], full: true }).product, true)
+})
+
 test('Mobile JS PRs run Android; native configuration changes run both platforms', () => {
   const input = { affected: ['mobile'], files: ['apps/mobile/src/app/index.tsx'], full: false }
   assert.equal(selectTestSuites(input).mobileAndroid, true)

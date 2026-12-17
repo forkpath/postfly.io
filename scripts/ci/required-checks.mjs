@@ -11,6 +11,7 @@ export function verifyRequiredChecks(results) {
     bootstrap: 'bootstrap',
     extension: 'extension',
     web: 'web',
+    'product-e2e': 'product',
     mobile: 'mobileEnabled',
     'desktop-checks': 'desktop'
   }

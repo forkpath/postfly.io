@@ -74,6 +74,8 @@ pnpm dev:web
 这些分步命令采用开发者配置，bootstrap 的本机限制不改变它们的能力。真机需将公开
 URL 改为开发机可访问地址。OAuth、邮件、支付、对象存储等仍需自己的提供商配置。
 十分钟目标取决于机器、网络、pnpm 下载缓存和 Docker 镜像，实际耗时以输出为准，
+登录后产品流程的浏览器端到端测试由 CI 的 `product-e2e` 任务（`scripts/ci/product-e2e.sh`）在同样的全栈上执行：web、web-e2e、engine、worker 受影响时运行。
+
 不把依赖安装成功视为全栈验收。Intel macOS 有完整计时验收；Linux 由 CI 的 `bootstrap` 任务（`scripts/ci/bootstrap-acceptance.sh`）在启动相关文件变更和全量运行时，
 从全新检出执行创建配置、启动全栈、`doctor --running`、重复运行不改写 `.env` 及中断退出。Apple Silicon macOS 与 Windows 尚未验收。
 
