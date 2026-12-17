@@ -8,15 +8,7 @@ import path from 'node:path'
 
 import { _electron as electron } from '@playwright/test'
 
-import {
-  executable,
-  mockAuth,
-  outputDirectory,
-  packageTest,
-  reportDirectory,
-  testLaunchArgs,
-  until
-} from './test-utils.mjs'
+import { executable, outputDirectory, packageTest, reportDirectory, testLaunchArgs, until } from './test-utils.mjs'
 
 // A tilde exercises the file-URL encoding used by Windows short installation paths.
 const root = await mkdtemp(path.join(os.tmpdir(), 'postfly-update-e2e-~'))
@@ -120,7 +112,7 @@ try {
   application.process().stderr.on('data', data => {
     processLog += data
   })
-  await mockAuth(application)
+  // 这里没有服务端：外壳和更新面板不依赖登录，接口请求失败不影响它们。
   const page = await application.firstWindow({ timeout: 30000 })
   await page.reload()
   await page.getByTestId('updates-open').waitFor()

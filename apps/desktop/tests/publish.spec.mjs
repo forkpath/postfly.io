@@ -63,6 +63,18 @@ describe('release boundaries', () => {
     expect(test.directories.output).not.toBe(local.directories.output)
     expect(local.electronFuses.runAsNode).toBe(false)
   })
+  it('points only a test package at a loopback API, and never a local or release package', () => {
+    const endpoint = { DESKTOP_TEST_API_ENDPOINT: 'http://127.0.0.1:4010/' }
+    const test = createConfig({ DESKTOP_PROFILE: 'test', ...endpoint }, 'darwin', 'arm64')
+    expect(test.extraMetadata.desktopTestApiEndpoint).toBe('http://127.0.0.1:4010')
+    expect(createConfig(endpoint, 'darwin', 'arm64').extraMetadata).not.toHaveProperty('desktopTestApiEndpoint')
+    expect(createConfig({ DESKTOP_PROFILE: 'test' }, 'darwin', 'arm64').extraMetadata).not.toHaveProperty(
+      'desktopTestApiEndpoint'
+    )
+    expect(() =>
+      createConfig({ DESKTOP_PROFILE: 'test', DESKTOP_TEST_API_ENDPOINT: 'https://api.example.com' }, 'darwin', 'arm64')
+    ).toThrow('loopback')
+  })
   it('uploads and verifies all artifacts before any manifest; refuses changed immutable bytes', async () => {
     const calls = []
     const objects = new Map()

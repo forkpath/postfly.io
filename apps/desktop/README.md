@@ -23,14 +23,14 @@ pnpm nx run desktop:package-dir
 pnpm nx run desktop:package
 ```
 
-开发脚本等待 renderer 服务与 main/preload 首次构建，main/preload 变化会重启 Electron。Ctrl+C 回收全部进程。正式包使用 file:// 与 hash 路由，不读取 DESKTOP_DEV_URL。构建产物在 `.vite`，安装包在 `dist/desktop/<local|test|release>/<darwin|win32>/<arch>`。
+开发脚本等待 renderer 服务与 main/preload 首次构建，main/preload 变化会重启 Electron。Ctrl+C 回收全部进程。正式包的界面从 `app://postfly/index.html` 加载并使用 hash 路由，`/api` 由主进程转发到服务端（见 `src/main/app-protocol.ts`），不读取 DESKTOP_DEV_URL。构建产物在 `.vite`，安装包在 `dist/desktop/<local|test|release>/<darwin|win32>/<arch>`。
 
 macOS 生成 DMG 和更新必需的 ZIP；Windows 生成每用户 NSIS，支持安装目录选择，卸载默认保留用户数据。当前不支持 Linux 发布。图标来自共享 Postfly logo；`build-resources` 内 PNG/ICO/ICNS 为提交的发布资源。
 
 ### 配置与凭据
 
 - `DESKTOP_PORT`：开发端口，默认 4200。
-- `VITE_URL`、`VITE_API_BASE_URL`、`VITE_API_ENDPOINT`：renderer 站点/API/认证地址；file:// 应用须使用可访问的绝对地址。
+- `VITE_URL`、`VITE_API_BASE_URL`、`VITE_API_ENDPOINT`：站点与服务端地址。服务端地址在构建时写入主进程，须是可访问的绝对 HTTP(S) 地址；界面里一律请求同源的 `/api`。
 - `VITE_SENTRY_DESKTOP_DSN`、`VITE_SENTRY_ENVIRONMENT`：允许公开，构建时注入主进程；不依赖用户电脑的环境变量。
 - `DESKTOP_UPDATE_BASE_URL`：公开 HTTPS 更新根地址，如 `https://downloads.example.com/postfly`。不能包含用户名、密码、查询或 fragment；生产地址不可使用 HTTP。
 - `DESKTOP_ARCH`：macOS arm64/x64，Windows x64。`DESKTOP_PROFILE` 默认 local，test 只用于测试，release 由发布命令选择。
@@ -70,7 +70,7 @@ pnpm ci:nx-cache-contracts
 ```
 
 - Vitest 覆盖状态机、失败重试、并发去重、IPC 来源与清理、界面动作、发布校验和上传顺序。
-- e2e 在独立测试包运行 Playwright Electron，检查 hash 登录路由/刷新、preload、窗口 IPC 和更新面板；仅该 profile 开启调试 Fuse。认证 API 使用测试响应。
+- e2e 在独立测试包运行 Playwright Electron，检查 hash 登录路由/刷新、preload、窗口 IPC 和更新面板，然后登录并走一遍 Home、上传和 Library；仅该 profile 开启调试 Fuse。服务端由本机的替身 `scripts/stub-api.mjs` 扮演，测试包通过 `DESKTOP_TEST_API_ENDPOINT`（只接受回环地址，只对测试包生效）指向它。Linux 上可以对未打包的构建跑同一流程：`VITE_API_ENDPOINT=http://127.0.0.1:38211 pnpm nx build desktop` 后执行 `DESKTOP_E2E_UNPACKAGED=1 DESKTOP_E2E_STUB_PORT=38211 xvfb-run -a node scripts/e2e.mjs`。
 - smoke 将正式安全配置的本地包复制到临时目录启动，检查 ASAR、Fuses、生产依赖与固定就绪报告。`--desktop-smoke` 只写 userData/desktop-smoke.json 的固定事实，随后退出，不接受页面或代码输入。
 - update-e2e 生成 0.1.0/0.1.1 测试包，通过本地 HTTP 验证 404、断网、确认后下载、校验失败与重试。Windows 实际安装 A、升级到 B 并重新启动，核对版本与原有 userData，最后停止本次测试进程并清理安装目录和缓存；macOS 未签名环境只验证真实检查和下载。
 - macOS 完整安装升级必须使用同一 Developer ID 签名、公证的 A/B 版本和 staging HTTPS 更新源，检查 B 的版本、重启以及原有 userData。无签名凭据不能宣称通过此项。
@@ -97,4 +97,4 @@ docker stop postfly-minio
 
 配置集中在 `pnpm-workspace.yaml`，使用 isolated 依赖布局。Builder 以 desktop 为项目根，只带入该包声明的生产依赖。共享 Native 源码库由根 package 管理，根与 mobile 各自声明所需依赖，通过 catalog 对齐版本。
 
-桌面 renderer 的打包入口是 `file://`，认证 API 不能使用网页的同源回退。构建时采用 `VITE_API_ENDPOINT`，其次 `VITE_API_BASE_URL`；本地默认 `http://localhost:8000`。正式构建必须显式提供生产 HTTPS API 地址，且后端需要允许桌面客户端的认证来源。测试会拦截认证请求并返回未登录响应。
+桌面端打包后的界面入口是 `app://postfly/index.html`。界面请求同源的 `/api`，主进程以服务端自己的来源转发到构建时写入的地址（`VITE_API_ENDPOINT`，其次 `VITE_API_BASE_URL`；本地默认 `http://localhost:8000`），会话 cookie 保存在主进程，后端不需要为桌面端另加信任来源。正式构建必须显式提供生产 HTTPS API 地址。

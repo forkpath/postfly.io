@@ -1,0 +1,283 @@
+import { randomUUID } from 'node:crypto'
+import { createServer } from 'node:http'
+
+// 桌面端端到端测试用的服务端替身：只实现登录、Home、Library 和上传用到的接口。
+// 它按真实服务端的规矩检查请求：登录要求 Origin 是服务端自己的 origin，业务接口要求会话 cookie，
+// 存储地址只对服务端的 origin 放行 CORS。这样测到的是桌面端主进程的转发、cookie 和跨源处理。
+const SESSION_COOKIE = 'postfly.session_token'
+const ORGANIZATION_ID = 'org_desktop_e2e'
+const USER = {
+  id: 'user_desktop_e2e',
+  name: 'Desktop Tester',
+  email: 'desktop@example.test',
+  emailVerified: true,
+  image: null,
+  role: 'user',
+  banned: false,
+  twoFactorEnabled: false,
+  isAnonymous: false,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-01T00:00:00.000Z'
+}
+const ORGANIZATION = {
+  id: ORGANIZATION_ID,
+  name: 'Desktop workspace',
+  slug: 'desktop-workspace',
+  logo: null,
+  metadata: null,
+  createdAt: '2026-12-01T00:00:00.000Z'
+}
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64'
+)
+
+function asset(base, overrides) {
+  return {
+    id: randomUUID(),
+    type: 'image',
+    title: 'Untitled',
+    projectId: null,
+    source: 'upload',
+    sourceUrl: null,
+    status: 'ready',
+    mime: 'image/png',
+    sizeBytes: 2048,
+    durationMs: null,
+    width: 640,
+    height: 480,
+    tagIds: [],
+    duplicateOfId: null,
+    thumbnailUrl: `${base}/storage/thumbnail.png`,
+    deletedAt: null,
+    createdBy: USER.id,
+    createdAt: '2026-12-10T08:00:00.000Z',
+    updatedAt: '2026-12-10T08:00:00.000Z',
+    ...overrides
+  }
+}
+
+async function readBody(request) {
+  const chunks = []
+  for await (const chunk of request) chunks.push(chunk)
+  return Buffer.concat(chunks)
+}
+
+export async function startStubApi(port = 0) {
+  const state = {
+    offline: false,
+    signedIn: false,
+    activeOrganizationId: null,
+    assets: [],
+    uploads: new Map(),
+    /** 每个请求一条："METHOD path"。 */
+    requests: [],
+    /** 测试关心的检查没通过时记在这里，结束前断言为空。 */
+    violations: []
+  }
+  let base = ''
+
+  const json = (response, status, body, headers = {}) => {
+    response.writeHead(status, { 'Content-Type': 'application/json', ...headers })
+    response.end(JSON.stringify(body))
+  }
+  const ok = (response, data, status = 200) => json(response, status, { code: 0, msg: 'ok', data })
+  const hasSession = request =>
+    state.signedIn && (request.headers.cookie ?? '').split(/;\s*/).includes(`${SESSION_COOKIE}=stub-session`)
+
+  const server = createServer((request, response) => {
+    void handle(request, response).catch(error => {
+      state.violations.push(`handler failed: ${error?.message ?? error}`)
+      if (!response.headersSent) response.writeHead(500)
+      response.end()
+    })
+  })
+
+  async function handle(request, response) {
+    if (state.offline) {
+      request.socket.destroy()
+      return
+    }
+    const url = new URL(request.url, base)
+    const route = `${request.method} ${url.pathname}`
+    state.requests.push(route)
+
+    // ── 对象存储的替身：与真实存储一样，只对 Web 站点（服务端）的 origin 放行 ──
+    if (url.pathname.startsWith('/storage/')) {
+      const origin = request.headers.origin
+      if (origin && origin !== base) state.violations.push(`storage request from origin ${origin}`)
+      const cors =
+        origin === base
+          ? {
+              'Access-Control-Allow-Origin': base,
+              'Access-Control-Allow-Methods': 'GET, PUT',
+              'Access-Control-Allow-Headers': 'content-type',
+              'Access-Control-Expose-Headers': 'ETag'
+            }
+          : {}
+      if (request.method === 'OPTIONS') {
+        response.writeHead(204, cors)
+        response.end()
+        return
+      }
+      if (request.method === 'PUT') {
+        const body = await readBody(request)
+        const upload = state.uploads.get(url.pathname.split('/')[3])
+        if (upload) upload.received += body.length
+        response.writeHead(200, { ...cors, ETag: '"part-1"' })
+        response.end()
+        return
+      }
+      response.writeHead(200, { ...cors, 'Content-Type': 'image/png', 'Content-Length': PNG.length })
+      response.end(PNG)
+      return
+    }
+
+    // ── 登录（Better Auth） ──
+    if (route === 'GET /api/auth/get-session') {
+      if (!hasSession(request)) return json(response, 200, null)
+      return json(response, 200, {
+        session: {
+          id: 'session_desktop_e2e',
+          userId: USER.id,
+          token: 'stub-session',
+          activeOrganizationId: state.activeOrganizationId,
+          expiresAt: '2099-01-01T00:00:00.000Z',
+          createdAt: '2026-12-01T00:00:00.000Z',
+          updatedAt: '2026-12-01T00:00:00.000Z'
+        },
+        user: USER
+      })
+    }
+    if (route === 'POST /api/auth/sign-in/email') {
+      const body = JSON.parse((await readBody(request)).toString() || '{}')
+      // 真实服务端拒绝来源不可信的登录请求；桌面端主进程必须以服务端的 origin 转发。
+      if (request.headers.origin !== base) {
+        state.violations.push(`sign-in from origin ${request.headers.origin}`)
+        return json(response, 403, { message: 'Invalid origin', code: 'INVALID_ORIGIN' })
+      }
+      if (body.email !== USER.email || body.password !== 'correct-horse-battery')
+        return json(response, 401, { message: 'Invalid email or password', code: 'INVALID_EMAIL_OR_PASSWORD' })
+      state.signedIn = true
+      return json(
+        response,
+        200,
+        { redirect: Boolean(body.callbackURL), url: body.callbackURL, token: 'stub-session', user: USER },
+        { 'Set-Cookie': `${SESSION_COOKIE}=stub-session; Path=/; HttpOnly; SameSite=Lax` }
+      )
+    }
+    if (route === 'GET /api/auth/passkey/generate-authenticate-options')
+      return json(response, 200, {
+        rpId: '127.0.0.1',
+        challenge: 'c3R1Yg',
+        timeout: 60000,
+        userVerification: 'preferred'
+      })
+    if (url.pathname.startsWith('/api/auth/organization/')) {
+      if (!hasSession(request)) return json(response, 401, { message: 'Unauthorized', code: 'UNAUTHORIZED' })
+      if (route === 'GET /api/auth/organization/list') return json(response, 200, [ORGANIZATION])
+      if (route === 'POST /api/auth/organization/set-active') {
+        state.activeOrganizationId = ORGANIZATION_ID
+        return json(response, 200, ORGANIZATION)
+      }
+      return json(response, 400, { message: 'Not available in the stub', code: 'STUB' })
+    }
+    if (url.pathname.startsWith('/api/auth/'))
+      return json(response, 404, { message: 'Not available in the stub', code: 'STUB' })
+
+    // ── 业务接口：一律要求会话 cookie ──
+    if (url.pathname.startsWith('/api/v1/')) {
+      if (route === 'GET /api/v1/flags') return ok(response, { flags: {} })
+      if (!hasSession(request)) {
+        state.violations.push(`${route} without a session cookie`)
+        return json(response, 401, { code: 401, msg: 'Unauthorized', data: null })
+      }
+      const scope = `/api/v1/organizations/${ORGANIZATION_ID}`
+      if (!url.pathname.startsWith(`${scope}/`)) return json(response, 404, { code: 404, msg: 'Not found', data: null })
+      const rest = url.pathname.slice(scope.length)
+      if (request.method === 'GET' && rest === '/assets') {
+        const limit = Number(url.searchParams.get('limit') ?? 50)
+        return ok(response, { items: state.assets.slice(0, limit), nextCursor: null })
+      }
+      if (request.method === 'GET' && ['/jobs', '/views', '/tags', '/projects'].includes(rest))
+        return ok(response, { items: [], nextCursor: null })
+      if (request.method === 'GET' && rest === '/usage') {
+        const images = state.assets.filter(item => item.type === 'image')
+        const bytes = images.reduce((sum, item) => sum + item.sizeBytes, 0)
+        return ok(response, {
+          assetCount: state.assets.length,
+          trashedCount: 0,
+          storageBytes: bytes,
+          byType: ['image', 'video', 'audio', 'doc'].map(type => ({
+            type,
+            count: type === 'image' ? images.length : 0,
+            bytes: type === 'image' ? bytes : 0
+          }))
+        })
+      }
+      if (request.method === 'POST' && rest === '/uploads') {
+        const body = JSON.parse((await readBody(request)).toString())
+        const upload = {
+          uploadId: randomUUID(),
+          assetId: randomUUID(),
+          title: body.title ?? String(body.filename).replace(/\.[^.]+$/, ''),
+          mime: body.mime,
+          sizeBytes: body.sizeBytes,
+          received: 0
+        }
+        state.uploads.set(upload.uploadId, upload)
+        return ok(
+          response,
+          {
+            uploadId: upload.uploadId,
+            assetId: upload.assetId,
+            partSize: 8 * 1024 * 1024,
+            partCount: 1,
+            expiresAt: '2099-01-01T00:00:00.000Z'
+          },
+          201
+        )
+      }
+      const uploadMatch = /^\/uploads\/([^/]+)\/(parts|complete)$/.exec(rest)
+      const upload = uploadMatch ? state.uploads.get(uploadMatch[1]) : undefined
+      if (request.method === 'POST' && upload && uploadMatch[2] === 'parts')
+        return ok(response, { parts: [{ partNumber: 1, url: `${base}/storage/upload/${upload.uploadId}/1` }] })
+      if (request.method === 'POST' && upload && uploadMatch[2] === 'complete') {
+        if (upload.received !== upload.sizeBytes)
+          state.violations.push(`upload completed with ${upload.received} of ${upload.sizeBytes} bytes stored`)
+        const now = new Date().toISOString()
+        const created = asset(base, {
+          id: upload.assetId,
+          title: upload.title,
+          mime: upload.mime,
+          sizeBytes: upload.sizeBytes,
+          width: 1,
+          height: 1,
+          createdAt: now,
+          updatedAt: now
+        })
+        state.assets.unshift(created)
+        return ok(response, { asset: created, jobId: randomUUID() })
+      }
+      return json(response, 404, { code: 404, msg: 'Not found', data: null })
+    }
+    response.writeHead(404)
+    response.end()
+  }
+
+  await new Promise(resolve => server.listen(port, '127.0.0.1', resolve))
+  base = `http://127.0.0.1:${server.address().port}`
+  state.assets.push(
+    asset(base, { title: 'Harbor at dawn', sizeBytes: 3 * 1024 * 1024 }),
+    asset(base, { title: 'Studio notes cover', sizeBytes: 1024 * 1024 })
+  )
+  return {
+    base,
+    state,
+    credentials: { email: USER.email, password: 'correct-horse-battery' },
+    async close() {
+      server.closeAllConnections()
+      await new Promise(resolve => server.close(resolve))
+    }
+  }
+}

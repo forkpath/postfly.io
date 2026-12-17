@@ -34,11 +34,6 @@ export async function reportDirectory(name) {
   await mkdir(directory, { recursive: true })
   return directory
 }
-export async function mockAuth(application) {
-  await application
-    .context()
-    .route('**/api/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: 'null' }))
-}
 export async function until(check, timeout = 30000) {
   const start = Date.now()
   while (Date.now() - start < timeout) {
