@@ -52,7 +52,7 @@ describe('auth server', () => {
 
   it('keeps the governed authentication capability matrix enabled', () => {
     expect(auth.options.plugins?.map(plugin => plugin.id)).toEqual(requiredPluginIds)
-    expect(Object.keys(auth.options.socialProviders ?? {}).sort()).toEqual(['apple', 'github', 'google'])
+    expect(Object.keys(auth.options.socialProviders ?? {}).sort()).toEqual(['github', 'google'])
 
     for (const method of requiredApiMethods) {
       expect(auth.api[method], `auth.api.${method}`).toBeTypeOf('function')

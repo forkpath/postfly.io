@@ -22,10 +22,7 @@ export default defineConfig(() => ({
       GOOGLE_CLIENT_ID: 'google-client-test',
       GOOGLE_CLIENT_SECRET: 'google-secret-test',
       GITHUB_CLIENT_ID: 'github-client-test',
-      GITHUB_CLIENT_SECRET: 'github-secret-test',
-      AUTH_APPLE_CLIENT_ID: 'apple-client-test',
-      AUTH_APPLE_CLIENT_SECRET: 'apple-secret-test',
-      AUTH_APPLE_APP_BUNDLE_IDENTIFIER: 'dev.postfly.test'
+      GITHUB_CLIENT_SECRET: 'github-secret-test'
     },
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],

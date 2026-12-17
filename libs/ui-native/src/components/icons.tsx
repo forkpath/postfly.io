@@ -75,7 +75,6 @@ const icons = {
   Logo: RawAssets.Logo,
   LogoText: RawAssets.LogoText,
   Google: RawAssets.Google,
-  Apple: RawAssets.Apple,
   AppleStroke: RawAssets.AppleStroke,
   AndroidStroke: RawAssets.AndroidStroke,
   Github: RawAssets.Github,

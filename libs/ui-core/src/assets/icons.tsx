@@ -1,4 +1,3 @@
-import Apple from './svg/brand/apple.svg?react'
 import Discord from './svg/brand/discord.svg?react'
 import Facebook from './svg/brand/facebook.svg?react'
 import Github from './svg/brand/github.svg?react'
@@ -21,7 +20,6 @@ export const Icons = {
   Google,
   Github,
   Twitter,
-  Apple,
   Facebook,
   AppleStroke,
   AndroidStroke,

@@ -1,7 +1,6 @@
 export const SocialProvider = {
   GOOGLE: 'google',
-  GITHUB: 'github',
-  APPLE: 'apple'
+  GITHUB: 'github'
 } as const
 
 export type SocialProvider = (typeof SocialProvider)[keyof typeof SocialProvider]

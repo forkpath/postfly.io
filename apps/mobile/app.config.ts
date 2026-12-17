@@ -32,7 +32,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: isE2E ? 'io.postfly.mobile.e2e' : 'io.postfly.mobile',
     supportsTablet: true,
-    usesAppleSignIn: true,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       ...(isE2E && { NSAppTransportSecurity: { NSAllowsLocalNetworking: true } })
@@ -66,7 +65,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-image-picker',
     'expo-web-browser',
-    'expo-apple-authentication',
     '@react-native-google-signin/google-signin',
     'expo-localization',
     [

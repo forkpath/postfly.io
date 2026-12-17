@@ -34,7 +34,7 @@ pnpm exec dotenv -e .env.local-test -- pnpm nx run engine:serve
 
 - 地址/端口：部署拓扑决定，真机 localhost 指手机自身；手机要使用可达的开发机地址。
 - DB/Redis/Mongo/RabbitMQ：基础设施管理员或本地 Compose 配置，密码来自 secret manager；示例密码不能投产。
-- OAuth：Google/GitHub/Apple 应用后台登记 callback 后取得 ID/secret。
+- OAuth：Google/GitHub 应用后台登记 callback 后取得 ID/secret。
 - Stripe：测试 Dashboard API key、Price ID；Webhook secret 属于具体 endpoint，不是 API key。
 - RevenueCat：移动公开 SDK key 与服务端 REST key、Webhook Authorization secret 各不相同。
 - PostHog/GA/Sentry：项目后台提供 key、host、measurement ID、DSN；GA secret 仅 Node，DSN 不是上传/管理 token。

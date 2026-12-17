@@ -5,7 +5,6 @@ import { memo } from 'react'
 import { useMutation } from '@tanstack/react-query'
 
 import { GoogleSignin, isCancelledResponse, isSuccessResponse } from '@react-native-google-signin/google-signin'
-import * as AppleAuthentication from 'expo-apple-authentication'
 import { router } from 'expo-router'
 import { View } from 'react-native'
 
@@ -18,7 +17,7 @@ import { pathsConfig } from '~/config/paths'
 import { authClient } from '~/lib/auth'
 import { mobileEnv } from '~/lib/env'
 import { auth } from '~/modules/auth/lib/api'
-import { isAndroid, isIOS } from '~/utils/device'
+import { isAndroid } from '~/utils/device'
 
 interface SocialProvidersProps {
   readonly providers: SocialProviderType[]
@@ -27,8 +26,7 @@ interface SocialProvidersProps {
 
 export const SocialIcons: Record<SocialProviderType, Icon> = {
   [SocialProviderType.GITHUB]: Icons.Github,
-  [SocialProviderType.GOOGLE]: Icons.Google,
-  [SocialProviderType.APPLE]: Icons.Apple
+  [SocialProviderType.GOOGLE]: Icons.Google
 }
 
 if (authConfig.providers.oAuth.includes(SocialProviderType.GOOGLE) && isAndroid) {
@@ -108,20 +106,6 @@ export const SocialProviders = memo<SocialProvidersProps>(({ providers, redirect
       provider,
       callbackURL: redirectTo,
       errorCallbackURL: pathsConfig.setup.auth.error
-    }
-
-    if (provider === SocialProviderType.APPLE && isIOS) {
-      const credential = await AppleAuthentication.signInAsync({
-        requestedScopes: [
-          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-          AppleAuthentication.AppleAuthenticationScope.EMAIL
-        ]
-      })
-
-      return {
-        ...shared,
-        ...(credential.identityToken ? { idToken: { token: credential.identityToken } } : {})
-      }
     }
 
     if (provider === SocialProviderType.GOOGLE && isAndroid) {

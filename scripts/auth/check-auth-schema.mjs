@@ -157,10 +157,7 @@ try {
         GOOGLE_CLIENT_ID: 'google-schema-check',
         GOOGLE_CLIENT_SECRET: 'google-schema-check-secret',
         GITHUB_CLIENT_ID: 'github-schema-check',
-        GITHUB_CLIENT_SECRET: 'github-schema-check-secret',
-        AUTH_APPLE_CLIENT_ID: 'apple-schema-check',
-        AUTH_APPLE_CLIENT_SECRET: 'apple-schema-check-secret',
-        AUTH_APPLE_APP_BUNDLE_IDENTIFIER: 'dev.postfly.schema-check'
+        GITHUB_CLIENT_SECRET: 'github-schema-check-secret'
       },
       stdio: 'inherit'
     }
