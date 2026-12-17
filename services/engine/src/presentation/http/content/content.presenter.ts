@@ -64,13 +64,14 @@ export function presentAssetDetail(
   return { ...presentAsset(asset), versions: versions.map(presentVersion) }
 }
 
-export function presentJob(job: JobSnapshot): Job {
+export function presentJob(job: JobSnapshot & { assetTitle?: string | null }): Job {
   return {
     id: job.id,
     type: job.type,
     status: job.status,
     progress: job.progress,
     assetId: job.assetId,
+    assetTitle: job.assetTitle ?? null,
     parentRunId: job.parentRunId,
     attempts: job.attempts,
     error: job.error,

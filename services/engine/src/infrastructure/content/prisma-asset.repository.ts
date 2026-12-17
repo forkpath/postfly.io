@@ -5,6 +5,7 @@ import type {
   AssetRepository,
   JobFilter,
   JobRepository,
+  JobView,
   Page,
   PageRequest
 } from '~/domain/content/content.ports'
@@ -305,14 +306,47 @@ export class PrismaAssetRepository implements AssetRepository {
   }
 }
 
+const jobInclude = { asset: { select: { title: true } } } as const
+
+function toJobView(row: Prisma.JobGetPayload<{ include: typeof jobInclude }>): JobView {
+  return { ...toJob(row), assetTitle: row.asset?.title ?? null }
+}
+
 @Injectable()
 export class PrismaJobRepository implements JobRepository {
-  async find(organizationId: string, id: string): Promise<JobSnapshot | null> {
-    const row = await prisma.job.findFirst({ where: { id, organizationId } })
-    return row ? toJob(row) : null
+  async find(organizationId: string, id: string): Promise<JobView | null> {
+    const row = await prisma.job.findFirst({ where: { id, organizationId }, include: jobInclude })
+    return row ? toJobView(row) : null
   }
 
-  async list(organizationId: string, filter: JobFilter, page: PageRequest): Promise<Page<JobSnapshot>> {
+  async requeue(job: JobSnapshot): Promise<boolean> {
+    return prisma.$transaction(async tx => {
+      const moved = await tx.job.updateMany({
+        where: { id: job.id, organizationId: job.organizationId, status: 'failed' },
+        data: {
+          status: job.status,
+          progress: job.progress,
+          error: Prisma.DbNull,
+          finishedAt: job.finishedAt,
+          updatedAt: job.updatedAt
+        }
+      })
+      if (moved.count !== 1) return false
+      // The worker keeps a record of every job message it has finished with and ignores repeats.
+      // A retry is a deliberate repeat, so that record goes; the message is sent again under the job's id.
+      await tx.inboxMessage.deleteMany({ where: { messageId: job.id } })
+      // The ingest job marks its asset failed when it gives up; with the job queued again it is being worked on.
+      if (job.assetId && job.type === 'media.extract-metadata') {
+        await tx.asset.updateMany({
+          where: { id: job.assetId, organizationId: job.organizationId, status: 'failed' },
+          data: { status: 'processing' }
+        })
+      }
+      return true
+    })
+  }
+
+  async list(organizationId: string, filter: JobFilter, page: PageRequest): Promise<Page<JobView>> {
     const rows = await prisma.job.findMany({
       where: {
         organizationId,
@@ -321,8 +355,9 @@ export class PrismaJobRepository implements JobRepository {
         ...afterCursor(decodeCursor(page.cursor))
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: page.limit + 1
+      take: page.limit + 1,
+      include: jobInclude
     })
-    return toPage(rows, page.limit, toJob)
+    return toPage(rows, page.limit, toJobView)
   }
 }

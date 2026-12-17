@@ -1,0 +1,107 @@
+import type { JobView } from '~/domain/content/content.ports'
+
+import { describe, expect, it, vi } from 'vitest'
+
+import { ContentError } from '~/domain/content/content.error'
+
+import { JobUseCases } from './asset.use-cases'
+
+const now = new Date('2026-12-18T02:00:00.000Z')
+const earlier = new Date('2026-12-18T01:00:00.000Z')
+const scope = { userId: 'user-2', organizationId: 'org-1' }
+const JOB = '00000000-0000-4000-8000-0000000000aa'
+
+function harness(status: JobView['status'] = 'failed') {
+  const state = {
+    member: true,
+    job: {
+      id: JOB,
+      organizationId: 'org-1',
+      userId: 'user-1',
+      type: 'media.extract-metadata',
+      status,
+      progress: 40,
+      assetId: '00000000-0000-4000-8000-000000000001',
+      assetTitle: 'Harbor',
+      parentRunId: null,
+      attempts: 5,
+      error: status === 'failed' ? { code: 'ffprobe_failed', message: 'ffprobe failed' } : null,
+      createdAt: earlier,
+      updatedAt: earlier,
+      startedAt: earlier,
+      finishedAt: status === 'failed' ? earlier : null
+    } as JobView | null,
+    requeued: true
+  }
+  const jobs = {
+    find: vi.fn(async () => state.job),
+    list: vi.fn(async () => ({ items: [], nextCursor: null })),
+    requeue: vi.fn(async () => state.requeued)
+  }
+  const access = {
+    authorize: vi.fn(async () => {
+      if (!state.member) throw new ContentError('forbidden')
+    })
+  }
+  const events = { assetCreated: vi.fn(async () => undefined), jobQueued: vi.fn(async () => undefined) }
+  const logger = { warn: vi.fn() }
+  const useCases = new JobUseCases(jobs, access, events, () => now, logger)
+  return { state, jobs, access, events, logger, useCases }
+}
+
+describe('@m1.1 P-7.2 retrying a job', () => {
+  it('puts a failed job back in the queue under the same id and tells its queue group', async () => {
+    const h = harness()
+    const job = await h.useCases.retry(scope, JOB)
+
+    expect(h.access.authorize).toHaveBeenCalledWith(scope, 'write')
+    expect(job).toMatchObject({
+      id: JOB,
+      status: 'queued',
+      progress: 0,
+      error: null,
+      finishedAt: null,
+      attempts: 5,
+      updatedAt: now,
+      assetTitle: 'Harbor'
+    })
+    expect(h.jobs.requeue).toHaveBeenCalledWith(expect.objectContaining({ id: JOB, status: 'queued', updatedAt: now }))
+    // The person who asked for the retry is the actor; the job keeps its owner.
+    expect(h.events.jobQueued).toHaveBeenCalledWith(
+      { userId: 'user-2', organizationId: 'org-1', correlationId: '' },
+      { id: JOB, type: 'media.extract-metadata' }
+    )
+    expect(h.jobs.requeue.mock.invocationCallOrder[0]).toBeLessThan(h.events.jobQueued.mock.invocationCallOrder[0] ?? 0)
+  })
+
+  it.each(['queued', 'running', 'succeeded', 'canceled'] as const)('refuses a job that is %s', async status => {
+    const h = harness(status)
+    await expect(h.useCases.retry(scope, JOB)).rejects.toMatchObject({ code: 'conflict' })
+    expect(h.jobs.requeue).not.toHaveBeenCalled()
+    expect(h.events.jobQueued).not.toHaveBeenCalled()
+  })
+
+  it('refuses when someone else retried it first, a job of another organization, and a non-member', async () => {
+    const raced = harness()
+    raced.state.requeued = false
+    await expect(raced.useCases.retry(scope, JOB)).rejects.toMatchObject({ code: 'conflict' })
+    expect(raced.events.jobQueued).not.toHaveBeenCalled()
+
+    const missing = harness()
+    missing.state.job = null
+    await expect(missing.useCases.retry(scope, JOB)).rejects.toMatchObject({ code: 'not_found' })
+    expect(missing.jobs.find).toHaveBeenCalledWith('org-1', JOB)
+
+    const stranger = harness()
+    stranger.state.member = false
+    await expect(stranger.useCases.retry(scope, JOB)).rejects.toMatchObject({ code: 'forbidden' })
+    expect(stranger.jobs.find).not.toHaveBeenCalled()
+  })
+
+  it('keeps the job queued when the broker cannot be reached; the sweep delivers it later', async () => {
+    const h = harness()
+    h.events.jobQueued.mockRejectedValueOnce(new Error('broker closed'))
+    await expect(h.useCases.retry(scope, JOB)).resolves.toMatchObject({ status: 'queued' })
+    expect(h.logger.warn).toHaveBeenCalledWith(expect.stringContaining(JOB))
+  })
+})

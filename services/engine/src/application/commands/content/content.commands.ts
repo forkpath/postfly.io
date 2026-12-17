@@ -3,13 +3,14 @@ import type { AssetBatchAction, AssetView } from '~/application/use-cases/conten
 import type { ContentScope } from '~/application/use-cases/content/content-access'
 import type { BeginUploadInput, CompletedUpload, UploadView } from '~/application/use-cases/content/upload.use-cases'
 import type { AssetChanges } from '~/domain/content/asset.entity'
+import type { JobView } from '~/domain/content/content.ports'
 import type { ProjectChanges, ProjectSnapshot, TagChanges, TagSnapshot } from '~/domain/content/project.entity'
 import type { SavedViewChanges, SavedViewSnapshot } from '~/domain/content/saved-view.entity'
 
 import { Inject } from '@nestjs/common'
 import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs'
 
-import { AssetUseCases } from '~/application/use-cases/content/asset.use-cases'
+import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
 import { ProjectUseCases, TagUseCases } from '~/application/use-cases/content/project.use-cases'
 import { SavedViewUseCases } from '~/application/use-cases/content/saved-view.use-cases'
 import { UploadUseCases } from '~/application/use-cases/content/upload.use-cases'
@@ -67,6 +68,14 @@ export class RestoreAssetCommand extends Command<AssetView> {
   }
 }
 export class PurgeAssetCommand extends Command<{ id: string }> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string
+  ) {
+    super()
+  }
+}
+export class RetryJobCommand extends Command<JobView> {
   constructor(
     readonly scope: ContentScope,
     readonly id: string
@@ -208,6 +217,13 @@ export class PurgeAssetHandler implements ICommandHandler<PurgeAssetCommand> {
     return this.useCases.purge(command.scope, command.id)
   }
 }
+@CommandHandler(RetryJobCommand)
+export class RetryJobHandler implements ICommandHandler<RetryJobCommand> {
+  constructor(@Inject(JobUseCases) private readonly useCases: JobUseCases) {}
+  execute(command: RetryJobCommand) {
+    return this.useCases.retry(command.scope, command.id)
+  }
+}
 @CommandHandler(BatchAssetsCommand)
 export class BatchAssetsHandler implements ICommandHandler<BatchAssetsCommand> {
   constructor(@Inject(AssetUseCases) private readonly useCases: AssetUseCases) {}
@@ -287,6 +303,7 @@ export const CONTENT_COMMAND_HANDLERS = [
   DeleteAssetHandler,
   RestoreAssetHandler,
   PurgeAssetHandler,
+  RetryJobHandler,
   BatchAssetsHandler,
   CreateSavedViewHandler,
   UpdateSavedViewHandler,

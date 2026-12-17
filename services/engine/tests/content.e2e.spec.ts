@@ -99,7 +99,7 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
 
   beforeAll(async () => {
     storage = new S3Client({
-      region: process.env['STORAGE_REGION'],
+      region: process.env['STORAGE_REGION'] || 'us-east-1',
       endpoint: process.env['STORAGE_END_POINT'],
       forcePathStyle: true,
       credentials: {
@@ -128,6 +128,8 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
     const channel = app.get(AmqpConnection).channel
     await channel.assertQueue(eventQueue, { exclusive: true, autoDelete: true })
     await channel.bindQueue(eventQueue, PLATFORM_EVENT_EXCHANGE, ASSET_CREATED_EVENT)
+    // Where a media worker listens for jobs it is told to run directly, such as a retry.
+    await channel.bindQueue(eventQueue, PLATFORM_EVENT_EXCHANGE, 'jobs.media')
   })
 
   afterAll(async () => {
@@ -331,6 +333,67 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
       progress: 0,
       attempts: 0
     })
+
+    expect(jobs.items[0]?.assetTitle).toBe(done.asset.title)
+
+    // @m1.1 P-7.2 A failed job can be run again: only when it is failed, only by its own organization.
+    const retryRoute = route('/jobs/' + done.jobId + '/retry')
+    expect((await request(retryRoute, 'POST')).status).toBe(409)
+    // What the worker leaves behind when the ingest job gives up.
+    await prisma.job.update({
+      where: { id: done.jobId },
+      data: {
+        status: 'failed',
+        attempts: 1,
+        progress: 40,
+        finishedAt: new Date(),
+        error: { code: 'unreadable_media', message: 'The file could not be read as media' }
+      }
+    })
+    await prisma.asset.update({ where: { id: done.asset.id }, data: { status: 'failed' } })
+    await prisma.inboxMessage.create({
+      data: {
+        id: randomUUID(),
+        consumer: 'worker.jobs.media.v1',
+        messageId: done.jobId,
+        eventType: ASSET_CREATED_EVENT,
+        version: 1,
+        status: 'processed',
+        attemptCount: 1,
+        processedAt: new Date()
+      }
+    })
+    expect(await data(await request(route('/jobs/' + done.jobId)), jobSchema)).toMatchObject({
+      status: 'failed',
+      error: { code: 'unreadable_media', message: 'The file could not be read as media' }
+    })
+    expect(
+      (await request(route('/jobs/' + done.jobId + '/retry', otherOrgId), 'POST', undefined, stranger.cookie)).status
+    ).toBe(404)
+    expect((await data(await request(route('/jobs/' + done.jobId)), jobSchema)).status).toBe('failed')
+
+    const retried = await data(await request(retryRoute, 'POST', undefined, member.cookie), jobSchema)
+    expect(retried).toMatchObject({
+      id: done.jobId,
+      status: 'queued',
+      progress: 0,
+      attempts: 1,
+      error: null,
+      finishedAt: null,
+      assetTitle: done.asset.title
+    })
+    // The asset is being worked on again, and the worker will not ignore the job's message as a repeat.
+    expect((await prisma.asset.findUniqueOrThrow({ where: { id: done.asset.id } })).status).toBe('processing')
+    expect(await prisma.inboxMessage.count({ where: { messageId: done.jobId } })).toBe(0)
+    expect(await nextEvent()).toMatchObject({
+      id: done.jobId,
+      type: 'job.dispatch',
+      version: 1,
+      actor: { userId: member.id, organizationId: orgId },
+      payload: { jobId: done.jobId }
+    })
+    expect((await request(retryRoute, 'POST')).status).toBe(409)
+    expect(await app.get(AmqpConnection).channel.get(eventQueue, { noAck: true })).toBe(false)
 
     // Another organization cannot reach the asset or its job by id, nor borrow this organization's project or tag.
     const foreign = (path: string, method = 'GET', body?: unknown) =>

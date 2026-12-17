@@ -34,6 +34,8 @@ export const jobSchema = z.object({
   /** 0 to 100. */
   progress: z.number().int().min(0).max(100),
   assetId: idSchema.nullable(),
+  /** Title of the asset the job works on, for lists that name it; null when it has none or it is gone. */
+  assetTitle: z.string().nullable(),
   parentRunId: idSchema.nullable(),
   attempts: z.number().int().nonnegative(),
   error: jobErrorSchema.nullable(),

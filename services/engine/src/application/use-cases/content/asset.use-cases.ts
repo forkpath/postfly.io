@@ -4,18 +4,20 @@ import type {
   AssetFilter,
   AssetRepository,
   AssetSearch,
+  ContentEventPublisher,
   JobFilter,
   JobRepository,
+  JobView,
   MultipartStorage,
   Page,
   PageRequest
 } from '~/domain/content/content.ports'
-import type { JobSnapshot } from '~/domain/content/job.entity'
 
 import { ASSET_BATCH_MAX } from '@libs/asset-contract'
 
 import { Asset } from '~/domain/content/asset.entity'
 import { ContentError } from '~/domain/content/content.error'
+import { Job } from '~/domain/content/job.entity'
 
 function checkPage(page: PageRequest) {
   if (!Number.isInteger(page.limit) || page.limit < 1 || page.limit > 100)
@@ -197,16 +199,44 @@ export class AssetUseCases {
 export class JobUseCases {
   constructor(
     private readonly jobs: JobRepository,
-    private readonly access: ContentAccess
+    private readonly access: ContentAccess,
+    private readonly events: ContentEventPublisher,
+    private readonly now: () => Date,
+    private readonly logger: { warn(message: string): void }
   ) {}
 
-  async list(scope: ContentScope, filter: JobFilter, page: PageRequest): Promise<Page<JobSnapshot>> {
+  /**
+   * Runs a failed job again: back to queued under the same id, and its queue group is told. If the
+   * broker cannot be reached the job stays queued and the worker's sweep picks it up.
+   */
+  async retry(scope: ContentScope, id: string): Promise<JobView> {
+    await this.access.authorize(scope, 'write')
+    const job = await this.jobs.find(scope.organizationId, id)
+    if (!job) throw new ContentError('not_found')
+    // A running job also goes back to queued between attempts, so the entity allows that move; a person may only retry a failed one.
+    if (job.status !== 'failed') throw new ContentError('conflict', 'job_not_failed')
+    const queued = Job.restore(job).retry(this.now()).snapshot()
+    if (!(await this.jobs.requeue(queued))) throw new ContentError('conflict', 'job_not_failed')
+    try {
+      await this.events.jobQueued(
+        { userId: scope.userId, organizationId: scope.organizationId, correlationId: '' },
+        { id: queued.id, type: queued.type }
+      )
+    } catch (error) {
+      this.logger.warn(
+        `job.dispatch for ${queued.id} was not published and will be re-dispatched: ${error instanceof Error ? error.message : String(error)}`
+      )
+    }
+    return { ...queued, assetTitle: job.assetTitle }
+  }
+
+  async list(scope: ContentScope, filter: JobFilter, page: PageRequest): Promise<Page<JobView>> {
     await this.access.authorize(scope, 'read')
     checkPage(page)
     return this.jobs.list(scope.organizationId, filter, page)
   }
 
-  async get(scope: ContentScope, id: string): Promise<JobSnapshot> {
+  async get(scope: ContentScope, id: string): Promise<JobView> {
     await this.access.authorize(scope, 'read')
     const job = await this.jobs.find(scope.organizationId, id)
     if (!job) throw new ContentError('not_found')
