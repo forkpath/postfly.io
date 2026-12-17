@@ -1,14 +1,11 @@
-import { randomUUID } from 'node:crypto'
-import type { JobDispatchPayload } from '@libs/asset-contract'
-import type { EventEnvelopeV1 } from '@libs/platform-contract'
-
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common'
 
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq'
 
-import { JOB_DISPATCH_EVENT, jobQueueName, jobQueueOf, jobTypeSchema } from '@libs/asset-contract'
+import { jobTypeSchema } from '@libs/asset-contract'
 import { PLATFORM_EVENT_EXCHANGE } from '@libs/platform-contract'
 
+import { jobDispatchMessage } from './job-dispatch'
 import { schedulerEnabled } from './job-queues'
 import { JobStore } from './job.store'
 
@@ -65,22 +62,9 @@ export class JobScheduler implements OnApplicationBootstrap, OnModuleDestroy {
       if (!type.success) continue
       // Claim before publishing so two schedulers do not both re-deliver the same job.
       if (!(await this.jobs.touch(job, now))) continue
-      const envelope: EventEnvelopeV1<JobDispatchPayload> = {
-        // Same id as the original message: if that one was processed after all, this one is ignored.
-        id: job.id,
-        type: JOB_DISPATCH_EVENT,
-        version: 1,
-        occurredAt: now.toISOString(),
-        correlationId: randomUUID(),
-        actor: { userId: job.userId, organizationId: job.organizationId },
-        payload: { jobId: job.id }
-      }
-      await this.amqp.publish(PLATFORM_EVENT_EXCHANGE, jobQueueName(jobQueueOf(type.data)), envelope, {
-        persistent: true,
-        contentType: 'application/json',
-        messageId: envelope.id,
-        correlationId: envelope.correlationId
-      })
+      // Same id as the original message: if that one was processed after all, this one is ignored.
+      const message = jobDispatchMessage(job, type.data, now)
+      await this.amqp.publish(PLATFORM_EVENT_EXCHANGE, message.routingKey, message.envelope, message.options)
       delivered += 1
     }
     return delivered

@@ -1,3 +1,4 @@
+import type { JobDispatcher } from './job-dispatch'
 import type { JobRow } from './job.store'
 import type { ObjectStorage } from './object-storage'
 import type { PrismaService } from '@libs/pg-dao'
@@ -26,11 +27,12 @@ const job: JobRow = {
   updatedAt: new Date()
 }
 
-function harness(type: 'image' | 'video' | 'audio' | 'doc' = 'image') {
+function harness(type: 'image' | 'video' | 'audio' | 'doc' = 'image', mime = `${type}/x`) {
   const state = {
     asset: {
       id: ASSET,
       type,
+      mime,
       userId: 'user-1',
       createdAt: new Date('2026-12-17T00:00:00.000Z'),
       versions: [{ storageKey: `org/${ORG}/asset/${ASSET}/v1/file` }]
@@ -58,14 +60,16 @@ function harness(type: 'image' | 'video' | 'audio' | 'doc' = 'image') {
   }
   const probe = { probe: vi.fn(async () => ({ width: 64, height: 48, durationMs: type === 'image' ? null : 2000 })) }
   const thumbnailer = { thumbnail: vi.fn(async () => Buffer.from('webp')) }
+  const dispatcher = { followUp: vi.fn(async () => 'job-2') }
   const handler = new MediaMetadataJob(
     prisma as unknown as PrismaService,
     storage as unknown as ObjectStorage,
     probe,
-    thumbnailer
+    thumbnailer,
+    dispatcher as unknown as JobDispatcher
   )
   const report = vi.fn<(progress: number) => Promise<void>>(async () => undefined)
-  return { handler, state, prisma, storage, probe, thumbnailer, report }
+  return { handler, state, prisma, storage, probe, thumbnailer, dispatcher, report }
 }
 
 describe('@m1.1 MediaMetadataJob', () => {
@@ -102,6 +106,29 @@ describe('@m1.1 MediaMetadataJob', () => {
         status: 'ready'
       }
     })
+  })
+
+  it('P-3.2 asks for a preview once the asset is ready: always for video, for audio only when browsers cannot play it', async () => {
+    const video = harness('video', 'video/quicktime')
+    await video.handler.run(job, video.report)
+    expect(video.dispatcher.followUp).toHaveBeenCalledWith(job, ASSET, 'media.make-preview')
+    expect(video.dispatcher.followUp.mock.invocationCallOrder[0]).toBeGreaterThan(
+      video.prisma.asset.updateMany.mock.invocationCallOrder[0] ?? Infinity
+    )
+
+    const aiff = harness('audio', 'audio/aiff')
+    await aiff.handler.run(job, aiff.report)
+    expect(aiff.dispatcher.followUp).toHaveBeenCalledTimes(1)
+
+    for (const [type, mime] of [
+      ['audio', 'audio/mpeg'],
+      ['image', 'image/png'],
+      ['doc', 'text/markdown']
+    ] as const) {
+      const h = harness(type, mime)
+      await h.handler.run(job, h.report)
+      expect(h.dispatcher.followUp).not.toHaveBeenCalled()
+    }
   })
 
   it('C-2.5 points a repeated upload at the older asset with the same content', async () => {

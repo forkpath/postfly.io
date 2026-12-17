@@ -463,7 +463,9 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     }
 
     const thumbnailOf = async (target: { assetId: string; jobId: string }) => {
-      const renditions = await prisma.assetVersion.findMany({ where: { assetId: target.assetId, kind: 'rendition' } })
+      const renditions = await prisma.assetVersion.findMany({
+        where: { assetId: target.assetId, kind: 'rendition', params: { path: ['role'], equals: 'thumbnail' } }
+      })
       expect(renditions).toHaveLength(1)
       const [rendition] = renditions
       expect(rendition).toMatchObject({
@@ -499,6 +501,136 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     expect(await thumbnailOf(voice)).toBe('webp,640,160')
     expect(await prisma.assetVersion.count({ where: { assetId: note.assetId, kind: 'rendition' } })).toBe(0)
   }, 40_000)
+
+  it('@m1.1 P-3.2 makes a preview every browser can play and seek, in a job of its own, exactly once', async () => {
+    const sound = ['-f', 'lavfi', '-i', 'sine=frequency=440']
+    const encoded = ['-t', '2', '-c:v', 'mpeg4', '-c:a', 'pcm_s16le']
+    // MPEG-4 Part 2 in Matroska: nothing a browser plays.
+    const wide = await uploaded({
+      type: 'video',
+      mime: 'video/x-matroska',
+      filename: 'wide.mkv',
+      bytes: fixture('wide.mkv', ['-f', 'lavfi', '-i', 'testsrc=size=1920x1080:rate=10', ...sound, ...encoded])
+    })
+    const tall = await uploaded({
+      type: 'video',
+      mime: 'video/x-matroska',
+      filename: 'tall.mkv',
+      bytes: fixture('tall.mkv', ['-f', 'lavfi', '-i', 'testsrc=size=1080x1920:rate=10', ...sound, ...encoded])
+    })
+    const little = await uploaded({
+      type: 'video',
+      mime: 'video/x-matroska',
+      filename: 'little.mkv',
+      bytes: fixture('little.mkv', ['-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=10', '-t', '1', '-c:v', 'mpeg4'])
+    })
+    const aiff = await uploaded({
+      type: 'audio',
+      mime: 'audio/aiff',
+      filename: 'tone.aiff',
+      bytes: fixture('tone.aiff', ['-f', 'lavfi', '-i', 'sine=frequency=330', '-t', '1'])
+    })
+    const wav = await uploaded({
+      type: 'audio',
+      mime: 'audio/wav',
+      filename: 'plain.wav',
+      bytes: fixture('plain.wav', ['-f', 'lavfi', '-i', 'sine=frequency=330', '-t', '1'])
+    })
+    const targets = [wide, tall, little, aiff, wav]
+    await Promise.all(targets.map(target => publish(created(target))))
+    for (const target of targets) {
+      await expect.poll(async () => (await job(target.jobId)).status, { timeout: 20_000 }).toBe('succeeded')
+      // The asset is usable as soon as ingest is done; the preview follows on its own.
+      expect((await asset(target.assetId)).status).toBe('ready')
+    }
+
+    const previewJobs = (assetId: string) => prisma.job.findMany({ where: { assetId, type: 'media.make-preview' } })
+    const previewOf = async (target: { assetId: string }, filename: string, streams: string) => {
+      await expect
+        .poll(async () => (await previewJobs(target.assetId)).map(row => row.status), { timeout: 60_000 })
+        .toEqual(['succeeded'])
+      const [previewJob] = await previewJobs(target.assetId)
+      expect(previewJob).toMatchObject({ organizationId, userId, progress: 100, attempts: 1 })
+      const renditions = await prisma.assetVersion.findMany({
+        where: { assetId: target.assetId, kind: 'rendition', params: { path: ['role'], equals: 'preview' } }
+      })
+      expect(renditions).toHaveLength(1)
+      const [rendition] = renditions
+      expect(rendition).toMatchObject({ organizationId, userId, createdByJobId: previewJob.id })
+      expect(rendition.storageKey.endsWith(`/${filename}`)).toBe(true)
+      const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: rendition.storageKey }))
+      expect(object.ContentType).toBe(rendition.mime)
+      if (!object.Body) throw new Error('preview object has no body')
+      const bytes = Buffer.from(await object.Body.transformToByteArray())
+      expect(Number(rendition.sizeBytes)).toBe(bytes.length)
+      // Fast start: the index comes before the media, so playback and seeking need no full download.
+      expect(bytes.indexOf('moov')).toBeGreaterThan(0)
+      expect(bytes.indexOf('moov')).toBeLessThan(bytes.indexOf('mdat'))
+      const path = join(fixtures, `${target.assetId}-${filename}`)
+      writeFileSync(path, bytes)
+      const probed = execFileSync('ffprobe', [
+        '-v',
+        'error',
+        '-show_entries',
+        'stream=codec_name,width,height',
+        '-of',
+        'csv=p=0',
+        path
+      ])
+      expect(probed.toString().trim().split(/\s+/).join(' ')).toBe(streams)
+      return { previewJob, rendition }
+    }
+    // Landscape fits 1280×720, portrait 720×1280, and a small clip is not blown up.
+    const { previewJob, rendition } = await previewOf(wide, 'preview.mp4', 'h264,1280,720 aac')
+    expect(rendition.mime).toBe('video/mp4')
+    await previewOf(tall, 'preview.mp4', 'h264,720,1280 aac')
+    await previewOf(little, 'preview.mp4', 'h264,320,180')
+    expect((await previewOf(aiff, 'preview.m4a', 'aac')).rendition.mime).toBe('audio/mp4')
+    // WAV plays everywhere: no job and no rendition.
+    expect(await previewJobs(wav.assetId)).toEqual([])
+    expect(statusesOf(previewJob.id)).toEqual(expect.arrayContaining(['running', 'succeeded']))
+
+    // Ingest delivered again, or the preview message delivered again, changes nothing.
+    await prisma.inboxMessage.deleteMany({ where: { messageId: wide.jobId } })
+    await prisma.job.update({ where: { id: wide.jobId }, data: { status: 'queued' } })
+    await publish(created(wide))
+    await expect.poll(async () => (await job(wide.jobId)).attempts, { timeout: 20_000 }).toBe(2)
+    await expect.poll(async () => (await job(wide.jobId)).status, { timeout: 20_000 }).toBe('succeeded')
+    await amqp.publish(
+      PLATFORM_EVENT_EXCHANGE,
+      'jobs.media',
+      { ...created(wide), id: previewJob.id, type: 'job.dispatch', payload: { jobId: previewJob.id } },
+      { persistent: true, messageId: previewJob.id }
+    )
+    await expect.poll(async () => (await amqp.channel.checkQueue('jobs.media')).messageCount).toBe(0)
+    expect(await previewJobs(wide.assetId)).toHaveLength(1)
+    expect((await job(previewJob.id)).attempts).toBe(1)
+    expect(
+      await prisma.assetVersion.count({
+        where: { assetId: wide.assetId, kind: 'rendition', params: { path: ['role'], equals: 'preview' } }
+      })
+    ).toBe(1)
+
+    // A message from another organization cannot make this organization's preview run.
+    const mine = await uploaded({ type: 'video', mime: 'video/x-matroska', filename: 'mine.mkv' })
+    const foreignJob = randomUUID()
+    await prisma.job.create({
+      data: { id: foreignJob, organizationId, userId, assetId: mine.assetId, type: 'media.make-preview' }
+    })
+    await amqp.publish(
+      PLATFORM_EVENT_EXCHANGE,
+      'jobs.media',
+      {
+        ...created(mine, otherOrganizationId),
+        id: foreignJob,
+        type: 'job.dispatch',
+        payload: { jobId: foreignJob }
+      },
+      { persistent: true, messageId: foreignJob }
+    )
+    await expect.poll(async () => inbox(foreignJob)).not.toBeNull()
+    expect(await job(foreignJob)).toMatchObject({ status: 'queued', attempts: 0 })
+  }, 120_000)
 
   it('@m1.1 C-2.5 fingerprints every original and points a repeated upload at the first one', async () => {
     const bytes = fixture('twin.png', ['-f', 'lavfi', '-i', 'testsrc=size=48x48', '-frames:v', '1'])
