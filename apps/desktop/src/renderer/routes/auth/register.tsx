@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { RegisterPage } from '@libs/studio'
+import { IN_WINDOW_SIGN_IN_METHODS, RegisterPage } from '@libs/studio'
 
 export const Route = createFileRoute('/auth/register')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -14,5 +14,12 @@ export const Route = createFileRoute('/auth/register')({
 function RegisterRoute() {
   const { redirectTo, invitationId, email } = Route.useSearch()
 
-  return <RegisterPage redirectTo={redirectTo} invitationId={invitationId} email={email} />
+  return (
+    <RegisterPage
+      redirectTo={redirectTo}
+      invitationId={invitationId}
+      email={email}
+      methods={IN_WINDOW_SIGN_IN_METHODS}
+    />
+  )
 }

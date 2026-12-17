@@ -166,13 +166,11 @@ export async function startStubApi(port = 0) {
         { 'Set-Cookie': `${SESSION_COOKIE}=stub-session; Path=/; HttpOnly; SameSite=Lax` }
       )
     }
-    if (route === 'GET /api/auth/passkey/generate-authenticate-options')
-      return json(response, 200, {
-        rpId: '127.0.0.1',
-        challenge: 'c3R1Yg',
-        timeout: 60000,
-        userVerification: 'preferred'
-      })
+    if (url.pathname.startsWith('/api/auth/passkey/')) {
+      // 桌面端的登录页不提供通行密钥（窗口内完成不了）；出现这个请求说明入口又回来了。
+      state.violations.push(`${route}: the desktop sign-in page must not offer passkeys`)
+      return json(response, 404, { message: 'Not available in the stub', code: 'STUB' })
+    }
     if (url.pathname.startsWith('/api/auth/organization/')) {
       if (!hasSession(request)) return json(response, 401, { message: 'Unauthorized', code: 'UNAUTHORIZED' })
       if (route === 'GET /api/auth/organization/list') return json(response, 200, [ORGANIZATION])

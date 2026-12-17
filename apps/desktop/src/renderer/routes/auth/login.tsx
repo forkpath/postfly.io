@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { LoginFlow } from '@libs/studio'
+import { IN_WINDOW_SIGN_IN_METHODS, LoginFlow } from '@libs/studio'
 
 export const Route = createFileRoute('/auth/login')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -14,5 +14,7 @@ export const Route = createFileRoute('/auth/login')({
 function LoginPage() {
   const { redirectTo, invitationId, email } = Route.useSearch()
 
-  return <LoginFlow redirectTo={redirectTo} invitationId={invitationId} email={email} />
+  return (
+    <LoginFlow redirectTo={redirectTo} invitationId={invitationId} email={email} methods={IN_WINDOW_SIGN_IN_METHODS} />
+  )
 }

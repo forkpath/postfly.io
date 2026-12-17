@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { JoinPage } from '@libs/studio'
+import { IN_WINDOW_SIGN_IN_METHODS, JoinPage } from '@libs/studio'
 
 export const Route = createFileRoute('/auth/join')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -14,5 +14,7 @@ export const Route = createFileRoute('/auth/join')({
 function JoinRoute() {
   const { redirectTo, invitationId, email } = Route.useSearch()
 
-  return <JoinPage redirectTo={redirectTo} invitationId={invitationId} email={email} />
+  return (
+    <JoinPage redirectTo={redirectTo} invitationId={invitationId} email={email} methods={IN_WINDOW_SIGN_IN_METHODS} />
+  )
 }
