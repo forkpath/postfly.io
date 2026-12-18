@@ -2,7 +2,7 @@
 
 ## 用途
 
-Nest WebSocket 服务，两个入口：`/ws` 推送事件（Session/token 握手、组织成员校验、Redis 广播、心跳与限流/缓冲控制），`/collab` 承载文档实时协作（Hocuspocus，短效协作令牌鉴权、只读成员拒写、正文读写 MongoDB、多实例经 Redis 同步，见决策 D-026）。另有 readiness。
+Nest WebSocket 服务，两个入口：`/ws` 推送事件（Session/token 握手、组织成员校验、Redis 广播、心跳与限流/缓冲控制），`/collab` 承载文档实时协作（Hocuspocus，短效协作令牌鉴权、只读成员拒写、正文读写 MongoDB、多实例经 Redis 同步，见决策 D-026；保存与恢复版本、定时留版本也在这条连接上，见 D-029）。另有 readiness。
 
 ## Tags、使用者与场景
 

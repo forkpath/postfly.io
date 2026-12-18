@@ -5,4 +5,7 @@ export abstract class CollabDocumentRepository {
    * so text of a document deleted mid-session is not written back.
    */
   abstract markSaved(input: { docId: string; organizationId: string; at: Date }): Promise<boolean>
+
+  /** Whether the organization still has this document; a version is never kept for one that is gone. */
+  abstract exists(input: { docId: string; organizationId: string }): Promise<boolean>
 }

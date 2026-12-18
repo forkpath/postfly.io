@@ -7,7 +7,7 @@ const target = { docId: 'doc-1', organizationId: 'org-1' }
 
 function setup(stored: { organizationId: string; state: Uint8Array } | null, exists = true) {
   const contents = { load: vi.fn().mockResolvedValue(stored), store: vi.fn().mockResolvedValue(1) }
-  const documents = { markSaved: vi.fn().mockResolvedValue(exists) }
+  const documents = { markSaved: vi.fn().mockResolvedValue(exists), exists: vi.fn().mockResolvedValue(exists) }
   return { contents, documents, store: new CollabContentStoreService(contents, documents, () => now) }
 }
 
@@ -39,7 +39,7 @@ describe('@m1.2 collab content store', () => {
 
   it('P-2.4 uses the current time when none is given', async () => {
     const contents = { load: vi.fn(), store: vi.fn().mockResolvedValue(1) }
-    const documents = { markSaved: vi.fn().mockResolvedValue(true) }
+    const documents = { markSaved: vi.fn().mockResolvedValue(true), exists: vi.fn().mockResolvedValue(true) }
     const before = Date.now()
     await new CollabContentStoreService(contents, documents).save({ ...target, state: new Uint8Array() })
     expect(documents.markSaved.mock.calls[0]?.[0].at.getTime()).toBeGreaterThanOrEqual(before)

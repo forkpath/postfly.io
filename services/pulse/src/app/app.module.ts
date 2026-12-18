@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 
-import { DocContentDao, MongoDaoModule } from '@libs/mongo-dao'
+import { restoreDocState } from '@libs/doc-schema'
+import { DocContentDao, DocSnapshotDao, MongoDaoModule } from '@libs/mongo-dao'
 import { PgDaoModule } from '@libs/pg-dao'
 import { collabTokenSecretFromEnvironment, createCollabServer, createCollabTokenCodec } from '@libs/server-collab'
 import { RabbitmqModule } from '@libs/server-rabbitmq'
@@ -9,6 +10,7 @@ import { RedisModule } from '@libs/server-redis'
 
 import { AuthorizePulseUseCase } from '~/application/authorize-pulse.usecase'
 import { CollabContentStoreService } from '~/application/collab-content.store'
+import { CollabVersionStoreService } from '~/application/collab-version.store'
 import { CollabDocumentRepository } from '~/domain/collab-document.repository'
 import { DocChangeAnnouncer } from '~/domain/doc-change.announcer'
 import { PulseAccessRepository } from '~/domain/pulse-access.repository'
@@ -63,19 +65,25 @@ const pulseConfig = () => ({
       provide: COLLAB_SERVER,
       // Every pulse instance shares document changes through Redis, so two people editing the same
       // document stay in sync whichever instance each of them reached.
-      useFactory: (contents: DocContentDao, documents: CollabDocumentRepository, changes: DocChangeAnnouncer) =>
+      useFactory: (
+        contents: DocContentDao,
+        documents: CollabDocumentRepository,
+        changes: DocChangeAnnouncer,
+        snapshots: DocSnapshotDao
+      ) =>
         createCollabServer({
           tokens: createCollabTokenCodec(collabTokenSecretFromEnvironment(process.env)),
           store: new CollabContentStoreService(contents, documents),
           // A failed announcement is logged by the collaboration server; the next save announces again.
           onStored: event => changes.docChanged(event),
+          versions: { store: new CollabVersionStoreService(snapshots, documents), restore: restoreDocState },
           redis: {
             host: process.env['REDIS_HOST'] || 'localhost',
             port: Number(process.env['REDIS_PORT'] || 6379),
             password: process.env['REDIS_PASSWORD'] || undefined
           }
         }),
-      inject: [DocContentDao, CollabDocumentRepository, DocChangeAnnouncer]
+      inject: [DocContentDao, CollabDocumentRepository, DocChangeAnnouncer, DocSnapshotDao]
     }
   ]
 })

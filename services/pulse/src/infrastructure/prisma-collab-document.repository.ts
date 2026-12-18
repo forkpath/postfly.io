@@ -17,4 +17,8 @@ export class PrismaCollabDocumentRepository extends CollabDocumentRepository {
     })
     return result.count > 0
   }
+
+  async exists(input: { docId: string; organizationId: string }): Promise<boolean> {
+    return (await this.prisma.doc.count({ where: { assetId: input.docId, organizationId: input.organizationId } })) > 0
+  }
 }
