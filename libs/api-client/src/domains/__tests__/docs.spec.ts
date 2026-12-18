@@ -57,6 +57,23 @@ describe('@m1.2 docs api', () => {
     await expect(docRequests.get(api, { organizationId, id: docId })).rejects.toThrow()
   })
 
+  it('C-2.2 sends a file to import as a document and refuses one over the limit before sending', async () => {
+    const { api, post } = apiClient()
+    await docMutations.import.fn(api, { format: 'markdown', content: '# Plan', title: ' Plan ' }, { organizationId })
+    expect(post).toHaveBeenCalledWith('/organizations/org-1/docs/import', {
+      format: 'markdown',
+      content: '# Plan',
+      title: 'Plan'
+    })
+    await expect(
+      docMutations.import.fn(api, { format: 'docx' as never, content: 'x' }, { organizationId })
+    ).rejects.toThrow()
+    await expect(
+      docMutations.import.fn(api, { format: 'text', content: 'x'.repeat(1_000_001) }, { organizationId })
+    ).rejects.toThrow()
+    expect(post).toHaveBeenCalledTimes(1)
+  })
+
   it('P-2.4 changes who has access through the document routes', async () => {
     const { api, patch, put, del } = apiClient()
     await docMutations.share.fn(api, { id: docId, workspaceRole: 'viewer' }, { organizationId })
