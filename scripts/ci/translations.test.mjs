@@ -39,14 +39,14 @@ test('product copy has no empty value, no untranslated Chinese string and matchi
   }
 })
 
-test('every primary section has a label and, except Library, an empty state in both languages', () => {
+test('every primary section has a label and, unless its page is built, an empty state in both languages', () => {
   const paths = readFileSync(new URL('../../libs/studio/src/config/paths.ts', import.meta.url), 'utf8')
   const sections = [...paths.match(/app: \{([^}]*)\}/)[1].matchAll(/(\w+): '/g)].map(match => match[1])
   assert.deepEqual(sections, ['home', 'library', 'studio', 'radar', 'publish'])
   for (const locale of [en, zh]) {
     for (const section of sections) {
       assert.ok(locale.nav[section], `nav.${section}`)
-      if (section === 'library') continue
+      if (['library', 'studio'].includes(section)) continue
       assert.ok(locale.empty[section]?.title && locale.empty[section]?.description, `empty.${section}`)
     }
   }

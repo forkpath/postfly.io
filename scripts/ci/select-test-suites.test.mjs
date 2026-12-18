@@ -129,9 +129,9 @@ test('shared graph dependencies select their consuming backend services', () => 
 
 test('the signed-in product browser suite runs when the web app or the services behind it change', () => {
   const select = affected => selectTestSuites({ affected, files: ['any/file.ts'], full: false }).product
-  for (const project of ['web', 'web-e2e', 'engine', 'worker']) assert.equal(select([project]), true, project)
-  // Pulse, mobile, desktop and the extension have their own suites and are not behind the Library pages yet.
-  assert.equal(select(['pulse', 'mobile', 'desktop', 'extension']), false)
+  for (const project of ['web', 'web-e2e', 'engine', 'pulse', 'worker']) assert.equal(select([project]), true, project)
+  // Mobile, desktop and the extension have their own suites and are not behind the product pages.
+  assert.equal(select(['mobile', 'desktop', 'extension']), false)
   assert.equal(selectTestSuites({ affected: [], files: [], full: true }).product, true)
 })
 

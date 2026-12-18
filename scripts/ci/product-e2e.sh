@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Browser end-to-end tests of the signed-in product (Library and the product shell)
+# Browser end-to-end tests of the signed-in product (Library, the product shell and the document editor)
 # against the full local stack: `pnpm bootstrap --seed --start` brings up the gateway,
 # databases, object storage, engine, pulse, worker and web, then Playwright drives
 # Chromium through the gateway origin as the seeded demo user.
@@ -58,7 +58,7 @@ origin=$(env_value PUBLIC_ORIGIN)
 seed_email=$(env_value SEED_EMAIL)
 
 # The development server compiles each page on its first request: do that before the clock of a test starts.
-for path in /home /library; do
+for path in /home /library /studio; do
   curl --fail --silent --show-error --location --max-time 120 --output /dev/null "$origin$path"
 done
 
@@ -67,6 +67,8 @@ BASE_URL="$origin" \
   E2E_API_BASE_URL="$origin" \
   E2E_OWNER_EMAIL="${seed_email/@/+user@}" \
   E2E_OWNER_PASSWORD="$(env_value SEED_PASSWORD)" \
+  E2E_MEMBER_EMAIL="${seed_email/@/+admin@}" \
+  E2E_MEMBER_PASSWORD="$(env_value SEED_PASSWORD)" \
   pnpm exec playwright test -c apps/web-e2e/playwright.config.ts \
   --project=chromium --workers=1 \
-  product-shell.spec.ts library.spec.ts
+  product-shell.spec.ts library.spec.ts doc-editor.spec.ts

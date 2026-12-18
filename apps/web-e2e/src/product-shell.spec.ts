@@ -33,7 +33,6 @@ test.describe('product shell', () => {
     await expect(navigation.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
 
     for (const [name, heading] of [
-      ['Studio', 'Create in Studio'],
       ['Radar', 'Nothing on Radar yet'],
       ['Publish', 'Nothing scheduled']
     ] as const) {
