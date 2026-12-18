@@ -7,6 +7,9 @@ export const assetTypeSchema = z.enum(ASSET_TYPES)
 export type AssetType = z.infer<typeof assetTypeSchema>
 
 /** Where an asset entered the library. */
+/** Page titles are kept for reference only, so a long one is cut rather than refused. */
+export const ASSET_SOURCE_TITLE_MAX_LENGTH = 300
+
 export const ASSET_SOURCES = ['upload', 'extension', 'share', 'capture', 'feed'] as const
 export const assetSourceSchema = z.enum(ASSET_SOURCES)
 export type AssetSource = z.infer<typeof assetSourceSchema>
@@ -42,6 +45,8 @@ export const assetSchema = z.object({
   projectId: idSchema.nullable(),
   source: assetSourceSchema,
   sourceUrl: z.string().url().nullable(),
+  /** Title of the page the asset was collected from, when it came from one. */
+  sourceTitle: z.string().nullable(),
   status: assetStatusSchema,
   mime: z.string().min(1),
   sizeBytes: z.number().int().nonnegative(),

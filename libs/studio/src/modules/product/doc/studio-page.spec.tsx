@@ -22,6 +22,7 @@ function asset(n: number, overrides: Partial<Asset> = {}): Asset {
     projectId: null,
     source: 'upload',
     sourceUrl: null,
+    sourceTitle: null,
     status: 'ready',
     mime: DOC_MIME,
     sizeBytes: 0,

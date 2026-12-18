@@ -24,6 +24,7 @@ const asset = (n: number, title: string) => ({
   projectId: null,
   source: 'upload',
   sourceUrl: null,
+  sourceTitle: null,
   status: 'processing',
   mime: 'image/png',
   sizeBytes: 4,

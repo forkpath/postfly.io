@@ -2812,6 +2812,7 @@ export const AssetScalarFieldEnum = {
   projectId: 'projectId',
   source: 'source',
   sourceUrl: 'sourceUrl',
+  sourceTitle: 'sourceTitle',
   status: 'status',
   mime: 'mime',
   sizeBytes: 'sizeBytes',

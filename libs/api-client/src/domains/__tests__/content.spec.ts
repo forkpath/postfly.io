@@ -26,6 +26,7 @@ const asset = {
   projectId: null,
   source: 'upload',
   sourceUrl: null,
+  sourceTitle: null,
   status: 'processing',
   mime: 'image/png',
   sizeBytes: 20 * MIB,

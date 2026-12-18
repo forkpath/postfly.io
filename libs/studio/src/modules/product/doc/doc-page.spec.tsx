@@ -184,6 +184,7 @@ beforeEach(() => {
     projectId: null,
     source: 'upload',
     sourceUrl: null,
+    sourceTitle: null,
     status: 'ready',
     mime: 'application/vnd.postfly.doc',
     sizeBytes: 0,
