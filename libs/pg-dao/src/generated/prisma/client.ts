@@ -155,6 +155,16 @@ export type Doc = Prisma.DocModel
  */
 export type DocMember = Prisma.DocMemberModel
 /**
+ * Model DocCommentThread
+ * 
+ */
+export type DocCommentThread = Prisma.DocCommentThreadModel
+/**
+ * Model DocComment
+ * 
+ */
+export type DocComment = Prisma.DocCommentModel
+/**
  * Model InboxMessage
  * 
  */

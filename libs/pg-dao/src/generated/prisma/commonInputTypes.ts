@@ -514,6 +514,23 @@ export type EnumDocRoleWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumDocRoleFilter<$PrismaModel>
 }
 
+export type EnumDocCommentStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocCommentStatus | Prisma.EnumDocCommentStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DocCommentStatus[] | Prisma.ListEnumDocCommentStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocCommentStatus[] | Prisma.ListEnumDocCommentStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocCommentStatusFilter<$PrismaModel> | $Enums.DocCommentStatus
+}
+
+export type EnumDocCommentStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocCommentStatus | Prisma.EnumDocCommentStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DocCommentStatus[] | Prisma.ListEnumDocCommentStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocCommentStatus[] | Prisma.ListEnumDocCommentStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocCommentStatusWithAggregatesFilter<$PrismaModel> | $Enums.DocCommentStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDocCommentStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDocCommentStatusFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -971,6 +988,23 @@ export type NestedEnumDocRoleWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumDocRoleFilter<$PrismaModel>
   _max?: Prisma.NestedEnumDocRoleFilter<$PrismaModel>
+}
+
+export type NestedEnumDocCommentStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocCommentStatus | Prisma.EnumDocCommentStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DocCommentStatus[] | Prisma.ListEnumDocCommentStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocCommentStatus[] | Prisma.ListEnumDocCommentStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocCommentStatusFilter<$PrismaModel> | $Enums.DocCommentStatus
+}
+
+export type NestedEnumDocCommentStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocCommentStatus | Prisma.EnumDocCommentStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DocCommentStatus[] | Prisma.ListEnumDocCommentStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocCommentStatus[] | Prisma.ListEnumDocCommentStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocCommentStatusWithAggregatesFilter<$PrismaModel> | $Enums.DocCommentStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDocCommentStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDocCommentStatusFilter<$PrismaModel>
 }
 
 

@@ -420,6 +420,8 @@ export const ModelName = {
   SavedView: 'SavedView',
   Doc: 'Doc',
   DocMember: 'DocMember',
+  DocCommentThread: 'DocCommentThread',
+  DocComment: 'DocComment',
   InboxMessage: 'InboxMessage',
   FeatureFlag: 'FeatureFlag'
 } as const
@@ -437,7 +439,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "passkey" | "twoFactor" | "organization" | "member" | "invitation" | "organizationRole" | "webhookEvent" | "customer" | "subscription" | "order" | "project" | "tag" | "asset" | "assetVersion" | "assetTag" | "job" | "savedView" | "doc" | "docMember" | "inboxMessage" | "featureFlag"
+    modelProps: "user" | "session" | "account" | "verification" | "passkey" | "twoFactor" | "organization" | "member" | "invitation" | "organizationRole" | "webhookEvent" | "customer" | "subscription" | "order" | "project" | "tag" | "asset" | "assetVersion" | "assetTag" | "job" | "savedView" | "doc" | "docMember" | "docCommentThread" | "docComment" | "inboxMessage" | "featureFlag"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2143,6 +2145,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DocCommentThread: {
+      payload: Prisma.$DocCommentThreadPayload<ExtArgs>
+      fields: Prisma.DocCommentThreadFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DocCommentThreadFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentThreadPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DocCommentThreadFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentThreadPayload>
+        }
+        findFirst: {
+          args: Prisma.DocCommentThreadFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentThreadPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DocCommentThreadFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentThreadPayload>
+        }
+        findMany: {
+          args: Prisma.DocCommentThreadFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentThreadPayload>[]
+        }
+        create: {
+          args: Prisma.DocCommentThreadCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentThreadPayload>
+        }
+        createMany: {
+          args: Prisma.DocCommentThreadCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DocCommentThreadCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentThreadPayload>[]
+        }
+        delete: {
+          args: Prisma.DocCommentThreadDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentThreadPayload>
+        }
+        update: {
+          args: Prisma.DocCommentThreadUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentThreadPayload>
+        }
+        deleteMany: {
+          args: Prisma.DocCommentThreadDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DocCommentThreadUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DocCommentThreadUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentThreadPayload>[]
+        }
+        upsert: {
+          args: Prisma.DocCommentThreadUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentThreadPayload>
+        }
+        aggregate: {
+          args: Prisma.DocCommentThreadAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDocCommentThread>
+        }
+        groupBy: {
+          args: Prisma.DocCommentThreadGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DocCommentThreadGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DocCommentThreadCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DocCommentThreadCountAggregateOutputType> | number
+        }
+      }
+    }
+    DocComment: {
+      payload: Prisma.$DocCommentPayload<ExtArgs>
+      fields: Prisma.DocCommentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DocCommentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DocCommentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentPayload>
+        }
+        findFirst: {
+          args: Prisma.DocCommentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DocCommentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentPayload>
+        }
+        findMany: {
+          args: Prisma.DocCommentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentPayload>[]
+        }
+        create: {
+          args: Prisma.DocCommentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentPayload>
+        }
+        createMany: {
+          args: Prisma.DocCommentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DocCommentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentPayload>[]
+        }
+        delete: {
+          args: Prisma.DocCommentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentPayload>
+        }
+        update: {
+          args: Prisma.DocCommentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentPayload>
+        }
+        deleteMany: {
+          args: Prisma.DocCommentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DocCommentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DocCommentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentPayload>[]
+        }
+        upsert: {
+          args: Prisma.DocCommentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DocCommentPayload>
+        }
+        aggregate: {
+          args: Prisma.DocCommentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDocComment>
+        }
+        groupBy: {
+          args: Prisma.DocCommentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DocCommentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DocCommentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DocCommentCountAggregateOutputType> | number
+        }
+      }
+    }
     InboxMessage: {
       payload: Prisma.$InboxMessagePayload<ExtArgs>
       fields: Prisma.InboxMessageFieldRefs
@@ -2676,6 +2826,36 @@ export const DocMemberScalarFieldEnum = {
 export type DocMemberScalarFieldEnum = (typeof DocMemberScalarFieldEnum)[keyof typeof DocMemberScalarFieldEnum]
 
 
+export const DocCommentThreadScalarFieldEnum = {
+  id: 'id',
+  docId: 'docId',
+  organizationId: 'organizationId',
+  authorId: 'authorId',
+  quote: 'quote',
+  status: 'status',
+  resolvedBy: 'resolvedBy',
+  resolvedAt: 'resolvedAt',
+  detachedAt: 'detachedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DocCommentThreadScalarFieldEnum = (typeof DocCommentThreadScalarFieldEnum)[keyof typeof DocCommentThreadScalarFieldEnum]
+
+
+export const DocCommentScalarFieldEnum = {
+  id: 'id',
+  threadId: 'threadId',
+  organizationId: 'organizationId',
+  authorId: 'authorId',
+  body: 'body',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DocCommentScalarFieldEnum = (typeof DocCommentScalarFieldEnum)[keyof typeof DocCommentScalarFieldEnum]
+
+
 export const InboxMessageScalarFieldEnum = {
   id: 'id',
   consumer: 'consumer',
@@ -2976,6 +3156,20 @@ export type ListEnumDocRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$Pris
 
 
 /**
+ * Reference to a field of type 'DocCommentStatus'
+ */
+export type EnumDocCommentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DocCommentStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'DocCommentStatus[]'
+ */
+export type ListEnumDocCommentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DocCommentStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -3162,6 +3356,8 @@ export type GlobalOmitConfig = {
   savedView?: Prisma.SavedViewOmit
   doc?: Prisma.DocOmit
   docMember?: Prisma.DocMemberOmit
+  docCommentThread?: Prisma.DocCommentThreadOmit
+  docComment?: Prisma.DocCommentOmit
   inboxMessage?: Prisma.InboxMessageOmit
   featureFlag?: Prisma.FeatureFlagOmit
 }

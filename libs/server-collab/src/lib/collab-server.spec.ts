@@ -531,6 +531,25 @@ describe('@m1.2 M1.2-A5 collab server versions', () => {
     expect(editor.events.filter(event => event.type === 'version.result')).toHaveLength(6)
   })
 
+  it('P-2.4 passes a comments nudge on to everyone in the document, whoever sends it, and nothing else with it', async () => {
+    const editor = join('editor')
+    const viewer = join('viewer')
+    await until(() => editor.provider.isSynced && viewer.provider.isSynced, 'both to sync')
+    const nudges = (events: unknown[]) =>
+      events.filter(event => (event as { type?: string }).type === 'comments.changed')
+
+    viewer.provider.sendStateless(JSON.stringify({ type: 'comments.changed' }))
+    await until(() => nudges(editor.events).length === 1 && nudges(viewer.events).length === 1, 'both to hear it')
+    expect(nudges(editor.events)).toEqual([{ type: 'comments.changed' }])
+
+    // 带了别的字段的不转发：这条通道不替客户端传数据。
+    editor.provider.sendStateless(JSON.stringify({ type: 'comments.changed', body: 'smuggled' }))
+    editor.provider.sendStateless(JSON.stringify({ type: 'comments.changed' }))
+    await until(() => nudges(viewer.events).length === 2, 'the second nudge')
+    expect(nudges(viewer.events)).toEqual([{ type: 'comments.changed' }, { type: 'comments.changed' }])
+    expect(kept).toHaveLength(0)
+  })
+
   it('keeps a version on its own once per interval while saves keep coming', async () => {
     const editor = join('editor')
     await until(() => editor.provider.isSynced, 'the editor to sync')

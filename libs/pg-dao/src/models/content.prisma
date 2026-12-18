@@ -251,6 +251,7 @@ model Doc {
   createdAt        DateTime         @default(now()) @map("created_at")
   updatedAt        DateTime         @updatedAt @map("updated_at")
   members          DocMember[]
+  commentThreads   DocCommentThread[]
 
   @@index([organizationId, updatedAt(sort: Desc)], map: "doc_organization_updated_idx")
   @@map("doc")
@@ -272,5 +273,52 @@ model DocMember {
   @@id([docId, userId])
   @@index([organizationId, userId], map: "doc_member_organization_user_idx")
   @@map("doc_member")
+  @@schema("content")
+}
+
+enum DocCommentStatus {
+  open
+  resolved
+
+  @@map("doc_comment_status")
+  @@schema("content")
+}
+
+// A conversation about one stretch of text. The text carries a mark with the thread's id; the
+// thread and its comments live here. Authors are kept by id only, so a thread outlives its people.
+model DocCommentThread {
+  id             String           @id
+  docId          String           @map("doc_id")
+  doc            Doc              @relation(fields: [docId], references: [assetId], onDelete: Cascade)
+  organizationId String           @map("organization_id")
+  authorId       String           @map("author_id")
+  // The text the thread was started on, as it read then.
+  quote          String
+  status         DocCommentStatus @default(open)
+  resolvedBy     String?          @map("resolved_by")
+  resolvedAt     DateTime?        @map("resolved_at")
+  // Set while the document holds no text marked with this thread any more.
+  detachedAt     DateTime?        @map("detached_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  comments       DocComment[]
+
+  @@index([organizationId, docId, createdAt], map: "doc_comment_thread_doc_idx")
+  @@map("doc_comment_thread")
+  @@schema("content")
+}
+
+model DocComment {
+  id             String           @id
+  threadId       String           @map("thread_id")
+  thread         DocCommentThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  organizationId String           @map("organization_id")
+  authorId       String           @map("author_id")
+  body           String
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  @@index([threadId, createdAt], map: "doc_comment_thread_created_idx")
+  @@map("doc_comment")
   @@schema("content")
 }

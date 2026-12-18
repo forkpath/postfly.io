@@ -108,3 +108,11 @@ export const DocWorkspaceRole = {
 } as const
 
 export type DocWorkspaceRole = (typeof DocWorkspaceRole)[keyof typeof DocWorkspaceRole]
+
+
+export const DocCommentStatus = {
+  open: 'open',
+  resolved: 'resolved'
+} as const
+
+export type DocCommentStatus = (typeof DocCommentStatus)[keyof typeof DocCommentStatus]
