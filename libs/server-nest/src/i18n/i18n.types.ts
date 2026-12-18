@@ -193,6 +193,7 @@ export type I18nTranslations = {
                     "success": string;
                 };
                 "noSessions": string;
+                "extension": string;
             };
             "delete": {
                 "title": string;
@@ -542,6 +543,29 @@ export type I18nTranslations = {
                 "invalidNewUserCallbackUrl": string;
                 "callbackUrlRequired": string;
             };
+        };
+        "device": {
+            "title": string;
+            "description": string;
+            "code": string;
+            "account": string;
+            "warning": string;
+            "approve": string;
+            "deny": string;
+            "checking": string;
+            "approved": {
+                "title": string;
+                "description": string;
+            };
+            "denied": {
+                "title": string;
+                "description": string;
+            };
+            "invalid": {
+                "title": string;
+                "description": string;
+            };
+            "failed": string;
         };
     };
     "billing": {
@@ -1976,6 +2000,11 @@ export type I18nTranslations = {
                 "title": string;
                 "description": string;
                 "cta": string;
+                "problem": {
+                    "denied": string;
+                    "expired": string;
+                    "unreachable": string;
+                };
             };
             "recent": {
                 "title": string;
@@ -1983,6 +2012,13 @@ export type I18nTranslations = {
                 "emptyDescription": string;
             };
             "openLibrary": string;
+            "approving": {
+                "title": string;
+                "description": string;
+                "code": string;
+                "open": string;
+                "cancel": string;
+            };
         };
         "studio": {
             "title": string;

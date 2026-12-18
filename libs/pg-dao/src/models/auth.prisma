@@ -197,3 +197,22 @@ model OrganizationRole {
   @@map("organization_role")
   @@schema("public")
 }
+
+/// A code the browser extension shows while a person approves its sign-in on the web (RFC 8628).
+model DeviceCode {
+  id              String    @id
+  deviceCode      String    @map("device_code")
+  userCode        String    @map("user_code")
+  userId          String?   @map("user_id")
+  expiresAt       DateTime  @map("expires_at")
+  status          String
+  lastPolledAt    DateTime? @map("last_polled_at")
+  pollingInterval Int?      @map("polling_interval")
+  clientId        String?   @map("client_id")
+  scope           String?
+
+  @@unique([deviceCode], map: "deviceCode_deviceCode_uidx")
+  @@unique([userCode], map: "deviceCode_userCode_uidx")
+  @@map("device_code")
+  @@schema("public")
+}

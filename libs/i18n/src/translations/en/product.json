@@ -298,14 +298,26 @@
     "signedOut": {
       "title": "Sign in to start saving",
       "description": "Save images and articles from any page straight to your Postfly library.",
-      "cta": "Sign in"
+      "cta": "Sign in",
+      "problem": {
+        "denied": "The sign-in was denied on the web.",
+        "expired": "The sign-in ran out of time. Try again.",
+        "unreachable": "Postfly could not be reached. Check your connection and try again."
+      }
     },
     "recent": {
       "title": "Recent saves",
       "emptyTitle": "Nothing saved yet",
       "emptyDescription": "Images and articles you save while browsing will show up here."
     },
-    "openLibrary": "Open Library"
+    "openLibrary": "Open Library",
+    "approving": {
+      "title": "Approve the sign-in on the web",
+      "description": "A Postfly tab has opened. Check that it shows this code, then choose Approve there.",
+      "code": "Your code",
+      "open": "Open the approval page again",
+      "cancel": "Cancel"
+    }
   },
   "studio": {
     "title": "Studio",

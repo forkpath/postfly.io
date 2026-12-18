@@ -298,14 +298,26 @@
     "signedOut": {
       "title": "登录后开始收集",
       "description": "浏览任意网页时，把图片和文章直接存进你的 Postfly 资产库。",
-      "cta": "登录"
+      "cta": "登录",
+      "problem": {
+        "denied": "这次登录在网页上被拒绝了。",
+        "expired": "这次登录超时了，请再试一次。",
+        "unreachable": "连不上 Postfly，请检查网络后再试。"
+      }
     },
     "recent": {
       "title": "最近收集",
       "emptyTitle": "还没有收集内容",
       "emptyDescription": "浏览时收集的图片和文章会显示在这里。"
     },
-    "openLibrary": "打开资产库"
+    "openLibrary": "打开资产库",
+    "approving": {
+      "title": "在网页上批准登录",
+      "description": "已经打开了一个 Postfly 标签页。确认那里显示的是这个代码，然后点批准。",
+      "code": "你的代码",
+      "open": "重新打开确认页",
+      "cancel": "取消"
+    }
   },
   "studio": {
     "title": "创作",
