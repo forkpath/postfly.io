@@ -1775,10 +1775,6 @@ export type I18nTranslations = {
                 "title": string;
                 "description": string;
             };
-            "studio": {
-                "title": string;
-                "description": string;
-            };
             "radar": {
                 "title": string;
                 "description": string;
@@ -1987,6 +1983,101 @@ export type I18nTranslations = {
                 "emptyDescription": string;
             };
             "openLibrary": string;
+        };
+        "studio": {
+            "title": string;
+            "subtitle_one": string;
+            "subtitle_other": string;
+            "new": string;
+            "document": string;
+            "untitled": string;
+            "empty": {
+                "title": string;
+                "description": string;
+            };
+            "loadFailed": string;
+            "createFailed": string;
+            "retry": string;
+            "updated": string;
+            "open": string;
+            "openInStudio": string;
+        };
+        "doc": {
+            "back": string;
+            "titleLabel": string;
+            "renameFailed": string;
+            "loading": string;
+            "status": {
+                "saved": string;
+                "saving": string;
+                "connecting": string;
+                "offline": string;
+                "viewOnly": string;
+            };
+            "editing_one": string;
+            "editing_other": string;
+            "people": string;
+            "outline": string;
+            "outlineEmpty": string;
+            "words_one": string;
+            "words_other": string;
+            "readTime_one": string;
+            "readTime_other": string;
+            "denied": {
+                "forbidden": {
+                    "title": string;
+                    "description": string;
+                };
+                "not_found": {
+                    "title": string;
+                    "description": string;
+                };
+                "rejected": {
+                    "title": string;
+                    "description": string;
+                };
+                "trashed": {
+                    "title": string;
+                    "description": string;
+                };
+                "unavailable": {
+                    "title": string;
+                    "description": string;
+                };
+            };
+            "editor": {
+                "placeholder": string;
+                "bold": string;
+                "italic": string;
+                "heading": string;
+                "bulletList": string;
+                "taskList": string;
+                "quote": string;
+                "code": string;
+                "link": string;
+                "linkPrompt": string;
+            };
+            "share": {
+                "button": string;
+                "title": string;
+                "description": string;
+                "workspace": string;
+                "people": string;
+                "none": string;
+                "add": string;
+                "addPlaceholder": string;
+                "noCandidates": string;
+                "remove": string;
+                "roleOf": string;
+                "role": {
+                    "owner": string;
+                    "editor": string;
+                    "viewer": string;
+                };
+                "ownerOnly": string;
+                "failed": string;
+                "done": string;
+            };
         };
     };
     "validation": {

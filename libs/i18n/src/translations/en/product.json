@@ -98,10 +98,6 @@
       "title": "Your day starts here",
       "description": "Recent saves, running jobs and what's scheduled to post will show up on Home."
     },
-    "studio": {
-      "title": "Create in Studio",
-      "description": "Edit documents, images, audio and video, with AI when you want it. Studio opens in a later release."
-    },
     "radar": {
       "title": "Nothing on Radar yet",
       "description": "Track accounts and sources, and get a live alert when they post. Radar opens in a later release."
@@ -310,5 +306,100 @@
       "emptyDescription": "Images and articles you save while browsing will show up here."
     },
     "openLibrary": "Open Library"
+  },
+  "studio": {
+    "title": "Studio",
+    "subtitle_one": "{{count}} document",
+    "subtitle_other": "{{count}} documents",
+    "new": "New document",
+    "document": "Document",
+    "untitled": "Untitled",
+    "empty": {
+      "title": "Write your first document",
+      "description": "Draft, edit together in real time and keep every word in sync across your devices."
+    },
+    "loadFailed": "Couldn't load your documents.",
+    "createFailed": "Couldn't create the document. Try again.",
+    "retry": "Try again",
+    "updated": "Edited {{when}}",
+    "open": "Open {{title}}",
+    "openInStudio": "Open in Studio"
+  },
+  "doc": {
+    "back": "Back to Studio",
+    "titleLabel": "Document title",
+    "renameFailed": "Couldn't rename the document.",
+    "loading": "Opening document…",
+    "status": {
+      "saved": "Saved",
+      "saving": "Saving…",
+      "connecting": "Connecting…",
+      "offline": "Offline · changes are kept on this device",
+      "viewOnly": "View only"
+    },
+    "editing_one": "{{count}} editing",
+    "editing_other": "{{count}} editing",
+    "people": "People in this document",
+    "outline": "Outline",
+    "outlineEmpty": "Headings you add show up here.",
+    "words_one": "{{count}} word",
+    "words_other": "{{count}} words",
+    "readTime_one": "{{count}} min read",
+    "readTime_other": "{{count}} min read",
+    "denied": {
+      "forbidden": {
+        "title": "You don't have access to this document",
+        "description": "Ask the owner to share it with you."
+      },
+      "not_found": {
+        "title": "This document doesn't exist",
+        "description": "It may have been deleted, or the link is wrong."
+      },
+      "rejected": {
+        "title": "Couldn't open this document",
+        "description": "The connection was refused. Reload the page to try again."
+      },
+      "trashed": {
+        "title": "This document is in the trash",
+        "description": "Restore it from the Library to keep editing."
+      },
+      "unavailable": {
+        "title": "This document isn't available offline",
+        "description": "Open it once while connected, and it will be kept on this device."
+      }
+    },
+    "editor": {
+      "placeholder": "Start writing…",
+      "bold": "Bold",
+      "italic": "Italic",
+      "heading": "Heading",
+      "bulletList": "Bullet list",
+      "taskList": "Task list",
+      "quote": "Quote",
+      "code": "Code",
+      "link": "Link",
+      "linkPrompt": "Link address"
+    },
+    "share": {
+      "button": "Share",
+      "title": "Share this document",
+      "description": "Choose who can edit and who can only read.",
+      "workspace": "Everyone in this workspace",
+      "people": "People with their own access",
+      "none": "Nobody has been given their own access yet.",
+      "add": "Add a person",
+      "addPlaceholder": "Choose a workspace member",
+      "noCandidates": "Everyone in the workspace is already listed.",
+      "remove": "Remove {{name}}",
+      "roleOf": "Access for {{name}}",
+      "role": {
+        "owner": "Owner",
+        "editor": "Can edit",
+        "viewer": "Can view"
+      },
+      "ownerOnly": "Only the owner can change who has access.",
+      "failed": "Couldn't update access. Try again.",
+      "done": "Done"
+    }
   }
 }
