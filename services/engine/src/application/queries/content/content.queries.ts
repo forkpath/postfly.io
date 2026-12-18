@@ -1,6 +1,7 @@
 import type { Usage } from '@libs/asset-contract'
 import type { AssetView, VersionDownload } from '~/application/use-cases/content/asset.use-cases'
 import type { ContentScope } from '~/application/use-cases/content/content-access'
+import type { DocView } from '~/application/use-cases/content/doc.use-cases'
 import type { UploadStatusView } from '~/application/use-cases/content/upload.use-cases'
 import type { AssetVersionSnapshot } from '~/domain/content/asset.entity'
 import type { AssetFilter, JobFilter, Page, PageRequest } from '~/domain/content/content.ports'
@@ -12,6 +13,7 @@ import { Inject } from '@nestjs/common'
 import { IQueryHandler, Query, QueryHandler } from '@nestjs/cqrs'
 
 import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
+import { DocUseCases } from '~/application/use-cases/content/doc.use-cases'
 import { ProjectUseCases, TagUseCases } from '~/application/use-cases/content/project.use-cases'
 import { SavedViewUseCases } from '~/application/use-cases/content/saved-view.use-cases'
 import { UploadUseCases } from '~/application/use-cases/content/upload.use-cases'
@@ -89,6 +91,15 @@ export class ListTagsQuery extends Query<TagSnapshot[]> {
   }
 }
 
+export class GetDocQuery extends Query<DocView> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string
+  ) {
+    super()
+  }
+}
+
 @QueryHandler(GetUploadStatusQuery)
 export class GetUploadStatusHandler implements IQueryHandler<GetUploadStatusQuery> {
   constructor(@Inject(UploadUseCases) private readonly useCases: UploadUseCases) {}
@@ -160,6 +171,14 @@ export class ListTagsHandler implements IQueryHandler<ListTagsQuery> {
   }
 }
 
+@QueryHandler(GetDocQuery)
+export class GetDocHandler implements IQueryHandler<GetDocQuery> {
+  constructor(@Inject(DocUseCases) private readonly useCases: DocUseCases) {}
+  execute(query: GetDocQuery) {
+    return this.useCases.get(query.scope, query.id)
+  }
+}
+
 export const CONTENT_QUERY_HANDLERS = [
   GetUploadStatusHandler,
   ListAssetsHandler,
@@ -170,5 +189,6 @@ export const CONTENT_QUERY_HANDLERS = [
   GetUsageHandler,
   ListProjectsHandler,
   ListTagsHandler,
-  ListSavedViewsHandler
+  ListSavedViewsHandler,
+  GetDocHandler
 ]

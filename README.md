@@ -21,7 +21,7 @@ pnpm dev
 pnpm run doctor --running
 ```
 
-访问启动输出中的地址，默认 **http://localhost:8080**；端口已占用时，新配置会选择空闲端口。Kong 将 `/api` 转到 Engine、`/ws` 转到 Pulse、其余页面转到 Web。Ctrl-C 停止本轮应用进程，开发数据保留；`pnpm docker:dev:down` 停止基础服务且保留数据卷。
+访问启动输出中的地址，默认 **http://localhost:8080**；端口已占用时，新配置会选择空闲端口。Kong 将 `/api` 转到 Engine、`/ws` 与 `/collab` 转到 Pulse、其余页面转到 Web。Ctrl-C 停止本轮应用进程，开发数据保留；`pnpm docker:dev:down` 停止基础服务且保留数据卷。
 
 邮件、OAuth、支付仍需配置对应提供商。真机调试、自定义远端基础设施及分步命令见 [本地启动指南](docs/development/bootstrap.md)；bootstrap 的自动初始化只接受本机数据库。
 

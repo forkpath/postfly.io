@@ -480,6 +480,40 @@ export type JsonWithAggregatesFilterBase<$PrismaModel = never> = {
   _max?: Prisma.NestedJsonFilter<$PrismaModel>
 }
 
+export type EnumDocWorkspaceRoleFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocWorkspaceRole | Prisma.EnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.DocWorkspaceRole[] | Prisma.ListEnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocWorkspaceRole[] | Prisma.ListEnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocWorkspaceRoleFilter<$PrismaModel> | $Enums.DocWorkspaceRole
+}
+
+export type EnumDocWorkspaceRoleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocWorkspaceRole | Prisma.EnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.DocWorkspaceRole[] | Prisma.ListEnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocWorkspaceRole[] | Prisma.ListEnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocWorkspaceRoleWithAggregatesFilter<$PrismaModel> | $Enums.DocWorkspaceRole
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDocWorkspaceRoleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDocWorkspaceRoleFilter<$PrismaModel>
+}
+
+export type EnumDocRoleFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocRole | Prisma.EnumDocRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.DocRole[] | Prisma.ListEnumDocRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocRole[] | Prisma.ListEnumDocRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocRoleFilter<$PrismaModel> | $Enums.DocRole
+}
+
+export type EnumDocRoleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocRole | Prisma.EnumDocRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.DocRole[] | Prisma.ListEnumDocRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocRole[] | Prisma.ListEnumDocRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocRoleWithAggregatesFilter<$PrismaModel> | $Enums.DocRole
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDocRoleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDocRoleFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -903,6 +937,40 @@ export type NestedJsonFilterBase<$PrismaModel = never> = {
   gt?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   gte?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   not?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel> | Prisma.JsonNullValueFilter
+}
+
+export type NestedEnumDocWorkspaceRoleFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocWorkspaceRole | Prisma.EnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.DocWorkspaceRole[] | Prisma.ListEnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocWorkspaceRole[] | Prisma.ListEnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocWorkspaceRoleFilter<$PrismaModel> | $Enums.DocWorkspaceRole
+}
+
+export type NestedEnumDocWorkspaceRoleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocWorkspaceRole | Prisma.EnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.DocWorkspaceRole[] | Prisma.ListEnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocWorkspaceRole[] | Prisma.ListEnumDocWorkspaceRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocWorkspaceRoleWithAggregatesFilter<$PrismaModel> | $Enums.DocWorkspaceRole
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDocWorkspaceRoleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDocWorkspaceRoleFilter<$PrismaModel>
+}
+
+export type NestedEnumDocRoleFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocRole | Prisma.EnumDocRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.DocRole[] | Prisma.ListEnumDocRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocRole[] | Prisma.ListEnumDocRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocRoleFilter<$PrismaModel> | $Enums.DocRole
+}
+
+export type NestedEnumDocRoleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DocRole | Prisma.EnumDocRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.DocRole[] | Prisma.ListEnumDocRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DocRole[] | Prisma.ListEnumDocRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDocRoleWithAggregatesFilter<$PrismaModel> | $Enums.DocRole
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDocRoleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDocRoleFilter<$PrismaModel>
 }
 
 

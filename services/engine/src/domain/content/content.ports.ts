@@ -1,9 +1,10 @@
 import type { AssetSnapshot, AssetVersionSnapshot } from './asset.entity'
+import type { DocSnapshot } from './doc.entity'
 import type { JobSnapshot } from './job.entity'
 import type { ProjectSnapshot, TagSnapshot } from './project.entity'
 import type { SavedViewSnapshot } from './saved-view.entity'
 import type { UploadSession } from './upload-session'
-import type { AssetCreatedPayload, JobType } from '@libs/asset-contract'
+import type { AssetCreatedPayload, DocRole, JobType } from '@libs/asset-contract'
 
 export interface Page<TItem> {
   items: TItem[]
@@ -107,6 +108,12 @@ export interface AssetSearch {
   matchingIds(organizationId: string, q: string): Promise<string[] | null>
 }
 
+/** Document text and saved versions, which live outside the relational database. */
+export interface DocTextStore {
+  /** Removes the text and versions of purged assets; ids that are not documents are ignored. */
+  removeAll(assetIds: string[]): Promise<void>
+}
+
 export interface SavedViewRepository {
   /** Appends the view after the ones the user holds; 'limit' when they already hold the most allowed. */
   create(view: SavedViewSnapshot, limit: number): Promise<SavedViewSnapshot | 'duplicate' | 'limit'>
@@ -165,7 +172,41 @@ export const JOB_REPOSITORY = Symbol('JobRepository')
 export const PROJECT_REPOSITORY = Symbol('ProjectRepository')
 export const TAG_REPOSITORY = Symbol('TagRepository')
 export const ASSET_SEARCH = Symbol('AssetSearch')
+export const DOC_TEXT_STORE = Symbol('DocTextStore')
 export const SAVED_VIEW_REPOSITORY = Symbol('SavedViewRepository')
 export const UPLOAD_SESSION_STORE = Symbol('UploadSessionStore')
 export const MULTIPART_STORAGE = Symbol('MultipartStorage')
 export const CONTENT_EVENT_PUBLISHER = Symbol('ContentEventPublisher')
+
+/** A document together with the asset it is. */
+export interface DocRecord {
+  asset: AssetSnapshot
+  doc: DocSnapshot
+}
+
+export interface DocMemberProfile {
+  userId: string
+  name: string
+  email: string
+  image: string | null
+}
+
+export interface DocRepository {
+  /** Stores the asset, the document and its first member (the owner) together. */
+  create(asset: AssetSnapshot, doc: DocSnapshot): Promise<void>
+  find(organizationId: string, id: string): Promise<DocRecord | null>
+  /** Stores the workspace role and the member list as given. False when the document is gone. */
+  saveAccess(doc: DocSnapshot): Promise<boolean>
+  /** Name, email and avatar of those among the ids who are members of the organization. */
+  profiles(organizationId: string, userIds: string[]): Promise<DocMemberProfile[]>
+}
+
+export interface CollabTokenIssuer {
+  issue(
+    claims: { docId: string; organizationId: string; userId: string; role: DocRole },
+    now: Date
+  ): { token: string; expiresAt: Date }
+}
+
+export const DOC_REPOSITORY = Symbol('DocRepository')
+export const COLLAB_TOKEN_ISSUER = Symbol('CollabTokenIssuer')

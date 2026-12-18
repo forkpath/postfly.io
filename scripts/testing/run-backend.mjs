@@ -192,7 +192,10 @@ try {
       MONGO_PORT: await port('mongo', 27017),
       MONGO_INITDB_ROOT_USERNAME: 'postfly_test',
       MONGO_INITDB_ROOT_PASSWORD: password,
-      MONGO_INITDB_DATABASE: database,
+      MONGO_INITDB_DATABASE: database
+    })
+  if (services.includes('rabbitmq'))
+    Object.assign(env, {
       RABBITMQ_URI: `amqp://postfly_test:${password}@127.0.0.1:${await port('rabbitmq', 5672)}/${database}`,
       POSTFLY_TEST_RABBITMQ_MANAGEMENT: `http://127.0.0.1:${await port('rabbitmq', 15672)}`
     })

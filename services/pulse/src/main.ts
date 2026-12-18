@@ -5,6 +5,7 @@ import { NestFactory } from '@nestjs/core'
 import { WsAdapter } from '@nestjs/platform-ws'
 
 import { AppModule } from './app/app.module'
+import { CollabGateway } from './app/collab.gateway'
 import { PulseGateway } from './app/pulse.gateway'
 
 async function bootstrap() {
@@ -17,8 +18,15 @@ async function bootstrap() {
   app.enableShutdownHooks()
 
   const gateway = app.get(PulseGateway)
-  process.on('SIGHUP', () => gateway.beginDrain())
-  process.on('SIGCONT', () => gateway.resumeTraffic())
+  const collab = app.get(CollabGateway)
+  process.on('SIGHUP', () => {
+    gateway.beginDrain()
+    collab.beginDrain()
+  })
+  process.on('SIGCONT', () => {
+    gateway.resumeTraffic()
+    collab.resumeTraffic()
+  })
 
   const port = process.env.PULSE_PORT || process.env.PORT || 3001
 

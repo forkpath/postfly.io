@@ -1,4 +1,5 @@
 export * from './lib/asset'
+export * from './lib/doc'
 export * from './lib/events'
 export * from './lib/job'
 export * from './lib/project'

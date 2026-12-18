@@ -26,7 +26,7 @@ type VersionRow = Prisma.AssetVersionGetPayload<object>
 type JobRow = Prisma.JobGetPayload<object>
 
 /** Tags plus the newest thumbnail rendition, the only version a list needs. */
-const withTags = {
+export const withTags = {
   tags: { select: { tagId: true }, orderBy: { createdAt: 'asc' } },
   versions: {
     where: { kind: 'rendition', params: { path: ['role'], equals: 'thumbnail' } },
@@ -36,7 +36,7 @@ const withTags = {
   }
 } satisfies Prisma.AssetInclude
 
-function toAsset(row: AssetRow): AssetSnapshot {
+export function toAsset(row: AssetRow): AssetSnapshot {
   return {
     id: row.id,
     organizationId: row.organizationId,

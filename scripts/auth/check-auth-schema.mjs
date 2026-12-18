@@ -43,7 +43,8 @@ const localSchemaExtensions = {
     'tags Tag[] @relation("UserTags")',
     'assets Asset[] @relation("UserAssets")',
     'jobs Job[] @relation("UserJobs")',
-    'savedViews SavedView[] @relation("UserSavedViews")'
+    'savedViews SavedView[] @relation("UserSavedViews")',
+    'docMemberships DocMember[] @relation("UserDocMemberships")'
   ]),
   'model:Organization': new Set([
     'billingCustomers Customer[] @relation("OrganizationBillingCustomers")',
@@ -51,7 +52,9 @@ const localSchemaExtensions = {
     'tags Tag[] @relation("OrganizationTags")',
     'assets Asset[] @relation("OrganizationAssets")',
     'jobs Job[] @relation("OrganizationJobs")',
-    'savedViews SavedView[] @relation("OrganizationSavedViews")'
+    'savedViews SavedView[] @relation("OrganizationSavedViews")',
+    'docs Doc[] @relation("OrganizationDocs")',
+    'docMembers DocMember[] @relation("OrganizationDocMembers")'
   ]),
   'model:Member': new Set(['@@unique([organizationId, userId], map: "member_organization_user_unique")']),
   'model:OrganizationRole': new Set([

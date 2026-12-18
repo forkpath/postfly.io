@@ -6,6 +6,7 @@ import type {
   AssetRepository,
   AssetSearch,
   ContentEventPublisher,
+  DocTextStore,
   JobFilter,
   JobRepository,
   JobView,
@@ -63,7 +64,8 @@ export class AssetUseCases {
     private readonly storage: Pick<MultipartStorage, 'remove' | 'signRead'>,
     private readonly access: ContentAccess,
     private readonly now: () => Date,
-    private readonly search: AssetSearch
+    private readonly search: AssetSearch,
+    private readonly docText: DocTextStore
   ) {}
 
   /** How much the organization keeps: every asset type is listed, also the ones it has none of. */
@@ -187,6 +189,8 @@ export class AssetUseCases {
     const purged = await this.assets.purge(organizationId, ids)
     // Rows go first: a leftover object is invisible, a row without its object is a broken asset.
     await this.storage.remove(purged.versions.map(version => version.storageKey))
+    // A purged document also leaves its text and saved versions behind in the document store.
+    await this.docText.removeAll(purged.ids)
     return purged.ids
   }
 

@@ -2,6 +2,8 @@ import type {
   Asset,
   AssetDetail,
   AssetVersion,
+  CollabToken,
+  Doc,
   Job,
   ListAssetsReq,
   Project,
@@ -10,6 +12,7 @@ import type {
   UploadSession,
   UploadStatusRes
 } from '@libs/asset-contract'
+import type { CollabTokenView, DocView } from '~/application/use-cases/content/doc.use-cases'
 import type { UploadStatusView, UploadView } from '~/application/use-cases/content/upload.use-cases'
 import type { AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
 import type { AssetFilter } from '~/domain/content/content.ports'
@@ -143,4 +146,30 @@ export interface AuthenticatedSession {
 
 export function contentScope(session: AuthenticatedSession, params: { organizationId: string }) {
   return { userId: session.user.id, organizationId: params.organizationId }
+}
+
+export function presentDoc(view: DocView): Doc {
+  return {
+    id: view.asset.id,
+    title: view.asset.title,
+    projectId: view.asset.projectId,
+    workspaceRole: view.doc.workspaceRole,
+    role: view.role,
+    wordCount: view.doc.wordCount,
+    contentUpdatedAt: view.doc.contentUpdatedAt?.toISOString() ?? null,
+    deletedAt: view.asset.deletedAt?.toISOString() ?? null,
+    members: view.members.map(member => ({
+      userId: member.userId,
+      name: member.name,
+      email: member.email,
+      image: member.image,
+      role: member.role
+    })),
+    createdAt: view.asset.createdAt.toISOString(),
+    updatedAt: view.doc.updatedAt.toISOString()
+  }
+}
+
+export function presentCollabToken(view: CollabTokenView): CollabToken {
+  return { ...view, expiresAt: view.expiresAt.toISOString() }
 }

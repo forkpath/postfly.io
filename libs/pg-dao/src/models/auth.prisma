@@ -25,6 +25,7 @@ model User {
   assets           Asset[]        @relation("UserAssets")
   jobs             Job[]          @relation("UserJobs")
   savedViews       SavedView[]    @relation("UserSavedViews")
+  docMemberships   DocMember[]    @relation("UserDocMemberships")
 
   @@unique([email])
   @@map("user")
@@ -135,6 +136,8 @@ model Organization {
   assets      Asset[]      @relation("OrganizationAssets")
   jobs        Job[]        @relation("OrganizationJobs")
   savedViews  SavedView[]  @relation("OrganizationSavedViews")
+  docs        Doc[]        @relation("OrganizationDocs")
+  docMembers  DocMember[]  @relation("OrganizationDocMembers")
 
   organizationroles OrganizationRole[]
 

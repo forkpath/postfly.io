@@ -191,6 +191,12 @@
     "functions": 45.0,
     "lines": 46.6
   },
+  "libs/server-collab": {
+    "statements": 90.0,
+    "branches": 80.0,
+    "functions": 90.0,
+    "lines": 90.0
+  },
   "libs/server-redis": {
     "statements": 25.2,
     "branches": 33.7,

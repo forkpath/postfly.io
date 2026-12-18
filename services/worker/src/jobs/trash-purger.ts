@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common'
 
 import { TRASH_RETENTION_DAYS } from '@libs/asset-contract'
+import { DocContentDao, DocSnapshotDao } from '@libs/mongo-dao'
 import { PrismaService } from '@libs/pg-dao'
 
 import { schedulerEnabled } from './job-queues'
@@ -28,7 +29,9 @@ export class TrashPurger implements OnApplicationBootstrap, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly storage: ObjectStorage
+    private readonly storage: ObjectStorage,
+    private readonly docContents: DocContentDao,
+    private readonly docSnapshots: DocSnapshotDao
   ) {}
 
   onApplicationBootstrap(): void {
@@ -78,10 +81,11 @@ export class TrashPurger implements OnApplicationBootstrap, OnModuleDestroy {
           })
         ).map(asset => asset.id)
       )
-      const keys = expired
-        .filter(asset => !stillThere.has(asset.id))
-        .flatMap(asset => asset.versions.map(version => version.storageKey))
-      await this.storage.remove(keys)
+      const gone = expired.filter(asset => !stillThere.has(asset.id))
+      await this.storage.remove(gone.flatMap(asset => asset.versions.map(version => version.storageKey)))
+      // Documents keep their text and saved versions outside the relational database.
+      const goneIds = gone.map(asset => asset.id)
+      await Promise.all([this.docContents.removeMany(goneIds), this.docSnapshots.removeForDocs(goneIds)])
       purged += removed.count
       if (expired.length < batchSize) break
     }

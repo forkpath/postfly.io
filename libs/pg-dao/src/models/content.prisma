@@ -118,6 +118,7 @@ model Asset {
   versions       AssetVersion[]
   tags           AssetTag[]
   jobs           Job[]
+  doc            Doc?
 
   @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)], map: "asset_organization_created_idx")
   @@index([organizationId, type, createdAt(sort: Desc)], map: "asset_organization_type_idx")
@@ -215,5 +216,61 @@ model SavedView {
   @@unique([organizationId, userId, name], map: "saved_view_owner_name_unique")
   @@index([organizationId, userId, sortOrder, createdAt], map: "saved_view_owner_order_idx")
   @@map("saved_view")
+  @@schema("content")
+}
+
+enum DocRole {
+  owner
+  editor
+  viewer
+
+  @@map("doc_role")
+  @@schema("content")
+}
+
+// What a member of the organization may do with a document without being added to it by name.
+enum DocWorkspaceRole {
+  editor
+  viewer
+
+  @@map("doc_workspace_role")
+  @@schema("content")
+}
+
+// A rich-text document. It is an asset of type doc; the text itself is a Yjs state in MongoDB
+// (doc_contents, keyed by the asset id), so this row only carries what queries and permissions need.
+model Doc {
+  assetId          String           @id @map("asset_id")
+  asset            Asset            @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  organizationId   String           @map("organization_id")
+  organization     Organization     @relation("OrganizationDocs", fields: [organizationId], references: [id], onDelete: Cascade)
+  workspaceRole    DocWorkspaceRole @default(editor) @map("workspace_role")
+  wordCount        Int              @default(0) @map("word_count")
+  // When the stored text last changed; null until someone has typed.
+  contentUpdatedAt DateTime?        @map("content_updated_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+  members          DocMember[]
+
+  @@index([organizationId, updatedAt(sort: Desc)], map: "doc_organization_updated_idx")
+  @@map("doc")
+  @@schema("content")
+}
+
+// People given a role on one document by name. The creator is its owner.
+model DocMember {
+  docId          String       @map("doc_id")
+  doc            Doc          @relation(fields: [docId], references: [assetId], onDelete: Cascade)
+  organizationId String       @map("organization_id")
+  organization   Organization @relation("OrganizationDocMembers", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation("UserDocMemberships", fields: [userId], references: [id], onDelete: Cascade)
+  role           DocRole
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@id([docId, userId])
+  @@index([organizationId, userId], map: "doc_member_organization_user_idx")
+  @@map("doc_member")
   @@schema("content")
 }

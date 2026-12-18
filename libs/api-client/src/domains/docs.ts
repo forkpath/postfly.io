@@ -1,0 +1,77 @@
+import type { ApiClient } from '../lib/client'
+import type { CollabToken, CreateDocReq, Doc, SetDocMemberReq, UpdateDocReq } from '@libs/asset-contract'
+
+import {
+  collabTokenSchema,
+  createDocReqSchema,
+  docSchema,
+  setDocMemberReqSchema,
+  updateDocReqSchema
+} from '@libs/asset-contract'
+
+import { createMutationWithParamsFactory, createQueryOptionsWithParams } from '../lib/queries/factory'
+import { contentKeys } from './content'
+
+/**
+ * 富文本文档：谁能打开、能做什么，以及连接协作服务用的短效令牌。
+ *
+ * 文档是一种资产，标题、项目、标签和回收站走资产接口（同一个 id）；正文不经过这些接口，
+ * 由编辑器通过协作连接读写。
+ */
+interface OrganizationScope {
+  organizationId: string
+}
+type DocScope = OrganizationScope & { id: string }
+
+const base = (organizationId: string) => `/organizations/${encodeURIComponent(organizationId)}/docs`
+
+export const docKeys = {
+  all: (organizationId: string) => [...contentKeys.organization(organizationId), 'docs'] as const,
+  doc: (organizationId: string, id: string) => [...docKeys.all(organizationId), 'detail', id] as const
+} as const
+
+export const docRequests = {
+  create: async (api: ApiClient, { organizationId, ...input }: OrganizationScope & CreateDocReq) =>
+    docSchema.parse(await api.post<unknown>(base(organizationId), createDocReqSchema.parse(input))),
+  get: async (api: ApiClient, { organizationId, id }: DocScope) =>
+    docSchema.parse(await api.get<unknown>(`${base(organizationId)}/${id}`)),
+  /** 令牌 5 分钟有效，不缓存：每次连接或续期都重新取，拿到的是当下的角色。 */
+  collabToken: async (api: ApiClient, { organizationId, id }: DocScope) =>
+    collabTokenSchema.parse(await api.post<unknown>(`${base(organizationId)}/${id}/collab-token`))
+}
+
+export const docQueries = {
+  doc: createQueryOptionsWithParams<Doc, Error, Doc, DocScope>((api, params) => ({
+    queryKey: docKeys.doc(params.organizationId, params.id),
+    queryFn: () => docRequests.get(api, params)
+  }))
+}
+
+export const docMutations = {
+  create: createMutationWithParamsFactory<Doc, Error, CreateDocReq, OrganizationScope>(
+    (api, input, { organizationId }) => docRequests.create(api, { organizationId, ...input })
+  ),
+  share: createMutationWithParamsFactory<Doc, Error, { id: string } & UpdateDocReq, OrganizationScope>(
+    async (api, { id, ...data }, { organizationId }) =>
+      docSchema.parse(await api.patch<unknown>(`${base(organizationId)}/${id}`, updateDocReqSchema.parse(data)))
+  ),
+  setMember: createMutationWithParamsFactory<
+    Doc,
+    Error,
+    { id: string; userId: string } & SetDocMemberReq,
+    OrganizationScope
+  >(async (api, { id, userId, ...data }, { organizationId }) =>
+    docSchema.parse(
+      await api.put<unknown>(
+        `${base(organizationId)}/${id}/members/${encodeURIComponent(userId)}`,
+        setDocMemberReqSchema.parse(data)
+      )
+    )
+  ),
+  removeMember: createMutationWithParamsFactory<Doc, Error, { id: string; userId: string }, OrganizationScope>(
+    async (api, { id, userId }, { organizationId }) =>
+      docSchema.parse(await api.delete<unknown>(`${base(organizationId)}/${id}/members/${encodeURIComponent(userId)}`))
+  )
+}
+
+export type { CollabToken }
