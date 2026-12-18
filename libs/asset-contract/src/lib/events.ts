@@ -33,6 +33,12 @@ export const jobUpdatedPayloadSchema = z.object({
 })
 export type JobUpdatedPayload = z.infer<typeof jobUpdatedPayloadSchema>
 
+/** The stored text of a document changed; the worker re-reads it for word count and search. */
+export const DOC_CHANGED_EVENT = 'doc.changed' as const
+
+export const docChangedPayloadSchema = z.object({ docId: idSchema })
+export type DocChangedPayload = z.infer<typeof docChangedPayloadSchema>
+
 export const jobDispatchPayloadSchema = z.object({ jobId: idSchema })
 export type JobDispatchPayload = z.infer<typeof jobDispatchPayloadSchema>
 

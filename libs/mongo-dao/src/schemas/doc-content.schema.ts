@@ -21,6 +21,10 @@ export class DocContentDoc {
 
   @Prop({ type: Date, required: true })
   updatedAt!: Date
+
+  /** The document as plain text, derived from `state` by the worker for search; absent until first derived. */
+  @Prop({ type: String })
+  text?: string
 }
 
 export const DocContentSchema = SchemaFactory.createForClass(DocContentDoc)

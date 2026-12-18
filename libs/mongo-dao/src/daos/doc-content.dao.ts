@@ -11,6 +11,8 @@ export interface StoredDocContent {
   state: Uint8Array
   version: number
   updatedAt: Date
+  /** Plain text the worker derived from an earlier or the current state; null until first derived. */
+  text: string | null
 }
 
 @Injectable()
@@ -25,7 +27,8 @@ export class DocContentDao {
       organizationId: row.organizationId,
       state: toBytes(row.state),
       version: row.version,
-      updatedAt: row.updatedAt
+      updatedAt: row.updatedAt,
+      text: row.text ?? null
     }
   }
 
@@ -43,6 +46,27 @@ export class DocContentDao {
       )
       .exec()
     return row?.version ?? 1
+  }
+
+  /**
+   * Records the plain text derived from the state saved as `version`. Skipped when the document was
+   * saved again in the meantime: the newer save is derived on its own, and must not be overwritten.
+   */
+  async setText(input: { docId: string; version: number; text: string }): Promise<boolean> {
+    const result = await this.model
+      .updateOne({ _id: input.docId, version: input.version }, { $set: { text: input.text } })
+      .exec()
+    return result.matchedCount > 0
+  }
+
+  /** The derived plain text of several documents; documents without any are left out. */
+  async texts(docIds: string[]): Promise<Map<string, string>> {
+    if (docIds.length === 0) return new Map()
+    const rows = await this.model
+      .find({ _id: { $in: docIds }, text: { $type: 'string' } }, { text: 1 })
+      .lean()
+      .exec()
+    return new Map(rows.map(row => [row._id, row.text ?? '']))
   }
 
   async remove(docId: string): Promise<boolean> {

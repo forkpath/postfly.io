@@ -13,6 +13,7 @@ import {
   createTagReqSchema,
   createUploadReqSchema,
   cursorPageResSchema,
+  DOC_CHANGED_EVENT,
   entityParamsSchema,
   isJobTerminal,
   JOB_DISPATCH_EVENT,
@@ -299,6 +300,8 @@ describe('@m0 events', () => {
     ])
     expect(Object.keys(JOB_QUEUE_TRIGGERS)).toEqual([...JOB_QUEUES])
     expect(JOB_QUEUE_TRIGGERS.media).toEqual([ASSET_CREATED_EVENT])
+    // Saved documents are followed by the index group (word count, search text).
+    expect(JOB_QUEUE_TRIGGERS.index).toEqual([DOC_CHANGED_EVENT])
     expect(jobDispatchPayloadSchema.safeParse({ jobId: JOB_ID }).success).toBe(true)
     expect(jobDispatchPayloadSchema.safeParse({ jobId: 'job-1' }).success).toBe(false)
     expect(JOB_DISPATCH_EVENT).toBe('job.dispatch')
