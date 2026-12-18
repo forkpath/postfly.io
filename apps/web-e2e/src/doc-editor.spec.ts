@@ -374,6 +374,55 @@ test.describe('@m1.2 document editor', () => {
     await removeDoc(owner.request, organizationId, path)
   })
 
+  // M1.2-A6：导入一份 Markdown，标题、列表、表格、代码块、链接都在，协作者打开看到同样的内容。
+  test('C-2.2 M1.2-A6 a Markdown file is imported as a document with its structure', async () => {
+    const first = await owner.newPage()
+    await first.goto('/studio')
+    const name = `e2e-import-${Date.now()}`
+    const markdown = [
+      '# Kyoto in 3 days',
+      'A plan for **late November**, see [the map](https://example.com/map).',
+      '- Fushimi Inari\n- Nishiki market',
+      '- [x] Book the ryokan\n- [ ] Buy rail passes',
+      '| Place | Opens |\n| --- | --- |\n| Kiyomizu-dera | 6:00 |',
+      '```ts\nconst days = 3\n```',
+      '<script>window.imported = true</script>'
+    ].join('\n\n')
+    await first
+      .getByTestId('studio-import-file')
+      .setInputFiles({ name: `${name}.md`, mimeType: 'text/markdown', buffer: Buffer.from(markdown) })
+    await expect(first).toHaveURL(/\/studio\/[^/]+$/)
+    const path = new URL(first.url()).pathname
+    await expect(first.getByTestId('doc-title')).toHaveValue(name)
+
+    for (const page of [first, await member.newPage()]) {
+      await page.goto(path)
+      const editor = editorOf(page)
+      await expect(editor.locator('h1')).toHaveText('Kyoto in 3 days')
+      await expect(editor.locator('strong')).toHaveText('late November')
+      await expect(editor.locator('a[href="https://example.com/map"]')).toHaveText('the map')
+      await expect(editor.locator('ul:not([data-type]) > li')).toHaveText(['Fushimi Inari', 'Nishiki market'])
+      await expect(editor.locator('ul[data-type="taskList"] > li')).toHaveCount(2)
+      await expect(editor.locator('ul[data-type="taskList"] > li[data-checked="true"]')).toContainText(
+        'Book the ryokan'
+      )
+      await expect(editor.locator('table th')).toHaveText(['Place', 'Opens'])
+      await expect(editor.locator('table td')).toHaveText(['Kiyomizu-dera', '6:00'])
+      await expect(editor.locator('pre code')).toHaveText('const days = 3')
+      expect(await page.evaluate(() => 'imported' in window)).toBe(false)
+    }
+    await first.screenshot({ path: test.info().outputPath('doc-import.png') })
+
+    // A file of another kind is refused on the spot.
+    await first.goto('/studio')
+    await first
+      .getByTestId('studio-import-file')
+      .setInputFiles({ name: 'report.docx', mimeType: 'application/octet-stream', buffer: Buffer.from('PK') })
+    await expect(first.getByTestId('studio-import-problem')).toBeVisible()
+
+    await removeDoc(owner.request, organizationId, path)
+  })
+
   // M1.2-A11：只读成员能看不能改，也不能改共享设置。
   test('P-2.4 M1.2-A11 a viewer reads the document but cannot change it or its sharing', async () => {
     const first = await owner.newPage()
