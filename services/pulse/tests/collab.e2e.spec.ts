@@ -4,13 +4,15 @@ import type { DocRole } from '@libs/asset-contract'
 import { NestFactory } from '@nestjs/core'
 import { WsAdapter } from '@nestjs/platform-ws'
 
+import { AmqpConnection } from '@golevelup/nestjs-rabbitmq'
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
-import { collabDocumentName, DOC_MIME } from '@libs/asset-contract'
+import { collabDocumentName, DOC_CHANGED_EVENT, DOC_MIME } from '@libs/asset-contract'
 import { DocContentDao } from '@libs/mongo-dao'
 import { prisma } from '@libs/pg-dao'
+import { isEventEnvelopeV1, PLATFORM_EVENT_EXCHANGE } from '@libs/platform-contract'
 import { collabTokenSecretFromEnvironment, createCollabTokenCodec } from '@libs/server-collab'
 import { createIdentity, createOrganization } from '@libs/testing-server'
 
@@ -38,6 +40,8 @@ describe('@m1.2 Pulse /collab on two instances', () => {
   const codec = createCollabTokenCodec(collabTokenSecretFromEnvironment(process.env))
   let userId: string
   let organizationId: string
+  /** Every doc.changed announced while the tests run, as the worker would receive them. */
+  const announced: Array<{ docId: unknown; organizationId?: string; userId: string; messageId: unknown }> = []
 
   beforeAll(async () => {
     for (let index = 0; index < 2; index++) {
@@ -50,6 +54,25 @@ describe('@m1.2 Pulse /collab on two instances', () => {
     const user = await createIdentity()
     userId = user.id
     organizationId = (await createOrganization(user.id)).id
+
+    const channel = (apps[0] as INestApplication).get(AmqpConnection).channel
+    const { queue } = await channel.assertQueue('', { exclusive: true, autoDelete: true })
+    await channel.bindQueue(queue, PLATFORM_EVENT_EXCHANGE, DOC_CHANGED_EVENT)
+    await channel.consume(
+      queue,
+      (message: { content: Buffer; properties: { messageId?: unknown } } | null) => {
+        if (!message) return
+        const envelope: unknown = JSON.parse(message.content.toString())
+        if (!isEventEnvelopeV1(envelope)) return
+        announced.push({
+          docId: (envelope.payload as { docId?: unknown }).docId,
+          organizationId: envelope.actor.organizationId,
+          userId: envelope.actor.userId,
+          messageId: message.properties.messageId
+        })
+      },
+      { noAck: true }
+    )
   })
 
   afterEach(async () => {
@@ -128,6 +151,12 @@ describe('@m1.2 Pulse /collab on two instances', () => {
     await until(async () => (await storedText(docId)) === 'two says hi, from instance one', 'the text to be saved')
     const row = await prisma.doc.findUniqueOrThrow({ where: { assetId: docId } })
     expect(row.contentUpdatedAt).not.toBeNull()
+
+    // Each save is announced as doc.changed for the worker, naming the document and its organization.
+    await until(() => announced.some(event => event.docId === docId), 'the save to be announced')
+    const events = announced.filter(event => event.docId === docId)
+    expect(events.every(event => event.organizationId === organizationId && event.userId === userId)).toBe(true)
+    expect(new Set(events.map(event => event.messageId)).size).toBe(events.length)
 
     // Someone opening the document later, on either instance, gets the saved text.
     const late = connect(1, name, token(docId, 'viewer'))

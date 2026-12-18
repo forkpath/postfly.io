@@ -14,7 +14,7 @@ Nest WebSocket 服务，两个入口：`/ws` 推送事件（Session/token 握手
 
 ## 环境变量与配置来源
 
-dev:pulse 用根 .env。app.module 映射 REDIS_HOST/PORT/PASSWORD（Redis 实例，默认 localhost/6379/空）与 MONGO_HOST/PORT、MONGO_INITDB_ROOT_USERNAME/PASSWORD、MONGO_INITDB_DATABASE（文档正文所在的 MongoDB，与 engine、worker 相同）；协作令牌的密钥取 COLLAB_TOKEN_SECRET，未配置时由 BETTER_AUTH_SECRET 派生；main 读 PULSE_PORT → PORT → 3001。PLATFORM_SMOKE_ENABLED 仅精确 true 启用测试事件，应由测试负责人设定，生产默认 false。
+dev:pulse 用根 .env。app.module 映射 REDIS_HOST/PORT/PASSWORD（Redis 实例，默认 localhost/6379/空）与 MONGO_HOST/PORT、MONGO_INITDB_ROOT_USERNAME/PASSWORD、MONGO_INITDB_DATABASE（文档正文所在的 MongoDB，与 engine、worker 相同）；RABBITMQ_URI（文档每次保存后发 `doc.changed` 给 worker，启动时必须可达）；协作令牌的密钥取 COLLAB_TOKEN_SECRET，未配置时由 BETTER_AUTH_SECRET 派生；main 读 PULSE_PORT → PORT → 3001。PLATFORM_SMOKE_ENABLED 仅精确 true 启用测试事件，应由测试负责人设定，生产默认 false。
 
 | 变量                                        | 含义                                   | 何时配置/默认                    | 值从哪里来                                                  |
 | ------------------------------------------- | -------------------------------------- | -------------------------------- | ----------------------------------------------------------- |
