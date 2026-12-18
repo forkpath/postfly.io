@@ -19,6 +19,12 @@ const now = new Date('2026-12-18T12:00:00.000Z')
 const DOC_ID = '3f0d7c1e-6a51-4f0e-9a7e-2d3f6b8c9a10'
 const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
 const stateOf = (...lines: string[]) => docJsonToState({ type: 'doc', content: lines.map(paragraph) })
+const THREAD_A = '11111111-1111-4111-8111-111111111111'
+const THREAD_B = '22222222-2222-4222-8222-222222222222'
+const commented = (text: string, threadId: string) => ({
+  type: 'paragraph',
+  content: [{ type: 'text', text, marks: [{ type: 'comment', attrs: { threadId } }] }]
+})
 
 const envelope = (payload: unknown, organizationId: string | undefined = 'org-1'): EventEnvelopeV1<unknown> => ({
   id: 'message-1',
@@ -31,7 +37,21 @@ const envelope = (payload: unknown, organizationId: string | undefined = 'org-1'
 })
 
 /** One stored document and one doc row, with the same conditions the real stores apply. */
-function harness(content: Partial<StoredDocContent> | null, doc: { organizationId: string; wordCount: number } | null) {
+interface ThreadRow {
+  id: string
+  organizationId: string
+  detachedAt: Date | null
+}
+interface ThreadUpdate {
+  where: { organizationId: string; detachedAt: null | { not: null }; id: { in?: string[]; notIn?: string[] } }
+  data: { detachedAt: Date | null }
+}
+
+function harness(
+  content: Partial<StoredDocContent> | null,
+  doc: { organizationId: string; wordCount: number } | null,
+  threads: ThreadRow[] = []
+) {
   const stored: StoredDocContent | null = content && {
     docId: DOC_ID,
     organizationId: 'org-1',
@@ -65,6 +85,18 @@ function harness(content: Partial<StoredDocContent> | null, doc: { organizationI
         if (owns(where)) touched.push(data.updatedAt)
       })
     },
+    docCommentThread: {
+      updateMany: vi.fn(({ where, data }: ThreadUpdate) => () => {
+        for (const thread of threads) {
+          const listed = (where.id.in ?? where.id.notIn ?? []).includes(thread.id)
+          const picked = where.id.in ? listed : !listed
+          const attached = thread.detachedAt === null
+          if (thread.organizationId === where.organizationId && picked && attached === (where.detachedAt === null)) {
+            thread.detachedAt = data.detachedAt
+          }
+        }
+      })
+    },
     $transaction: vi.fn(async (steps: Array<() => void>) => steps.forEach(step => step()))
   }
   const registry = new PlatformHandlerRegistry()
@@ -73,7 +105,7 @@ function harness(content: Partial<StoredDocContent> | null, doc: { organizationI
     contents as unknown as DocContentDao,
     registry
   )
-  return { handler, registry, contents, prisma, touched, stored, doc }
+  return { handler, registry, contents, prisma, touched, stored, doc, threads }
 }
 
 describe('@m1.2 DocChangedHandler', () => {
@@ -92,6 +124,31 @@ describe('@m1.2 DocChangedHandler', () => {
     expect(h.doc?.wordCount).toBe(2)
     expect(h.touched).toEqual([now])
     expect(h.contents.setText).toHaveBeenCalledOnce()
+  })
+
+  it('M1.2-A10 records a thread as detached once its marked text is gone, and attached again when it is back', async () => {
+    const threads = [
+      { id: THREAD_A, organizationId: 'org-1', detachedAt: null },
+      { id: THREAD_B, organizationId: 'org-1', detachedAt: null },
+      // 另一个组织里同一个 id 的线程：不受影响。
+      { id: THREAD_B, organizationId: 'org-2', detachedAt: null }
+    ]
+    const withOnlyA = docJsonToState({ type: 'doc', content: [commented('Kept', THREAD_A), paragraph('Plain')] })
+    const h = harness({ state: withOnlyA }, { organizationId: 'org-1', wordCount: 0 }, threads)
+    expect(await h.handler.handle(envelope({ docId: DOC_ID }), now)).toBe('updated')
+    expect(threads.map(thread => thread.detachedAt)).toEqual([null, now, null])
+
+    // 同一条消息再处理一次：正文没变，线程状态也不变。
+    const later = new Date(now.getTime() + 1000)
+    expect(await h.handler.handle(envelope({ docId: DOC_ID }), later)).toBe('unchanged')
+    expect(threads.map(thread => thread.detachedAt)).toEqual([null, now, null])
+
+    // 撤销或恢复版本之后标记回来了：重新挂上；这次是 A 的文字没了。
+    const withOnlyB = docJsonToState({ type: 'doc', content: [paragraph('Kept'), commented('Plain', THREAD_B)] })
+    const back = harness({ state: withOnlyB, text: 'Kept\nPlain' }, { organizationId: 'org-1', wordCount: 2 }, threads)
+    expect(await back.handler.handle(envelope({ docId: DOC_ID }), later)).toBe('unchanged')
+    expect(threads.map(thread => thread.detachedAt)).toEqual([later, null, null])
+    expect(back.touched).toEqual([])
   })
 
   it('is registered for doc.changed version 1', async () => {
