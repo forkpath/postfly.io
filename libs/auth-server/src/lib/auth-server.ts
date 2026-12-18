@@ -1,10 +1,31 @@
+import type { BetterAuthPlugin } from 'better-auth'
+
 import { expo } from '@better-auth/expo'
 import { passkey } from '@better-auth/passkey'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { betterAuth } from 'better-auth/minimal'
-import { admin, anonymous, emailOTP, lastLoginMethod, magicLink, organization, twoFactor } from 'better-auth/plugins'
+import {
+  admin,
+  anonymous,
+  bearer,
+  deviceAuthorization,
+  emailOTP,
+  lastLoginMethod,
+  magicLink,
+  organization,
+  twoFactor
+} from 'better-auth/plugins'
 
-import { ac, AuthProvider, getUrl, roles, SocialProvider, VerificationType } from '@libs/auth-contract'
+import {
+  ac,
+  AuthProvider,
+  EXTENSION_CLIENT_ID,
+  EXTENSION_SESSION_LABEL,
+  getUrl,
+  roles,
+  SocialProvider,
+  VerificationType
+} from '@libs/auth-contract'
 import { APP_NAME, APP_SLUG, NodeEnv } from '@libs/common'
 import { EmailTemplate } from '@libs/email'
 import { sendEmail } from '@libs/email-server'
@@ -12,6 +33,27 @@ import { getLocaleFromRequest } from '@libs/i18n'
 import { prisma } from '@libs/pg-dao'
 
 import { env } from './env'
+
+/** Clients that may sign in by device code; anything else is refused before a code is made. */
+export const DEVICE_CLIENT_IDS: readonly string[] = [EXTENSION_CLIENT_ID]
+const DEVICE_CODE_TTL = '10m'
+const DEVICE_POLL_INTERVAL = '2s'
+const DEVICE_TOKEN_PATH = '/device/token'
+
+/** How a session made by a device code names itself in the list of sessions. */
+export function deviceSessionUserAgent(userAgent: string | null | undefined): string {
+  const browser = userAgent?.trim()
+  return browser ? `${EXTENSION_SESSION_LABEL} (${browser})` : EXTENSION_SESSION_LABEL
+}
+
+// Typed as a plain plugin: the endpoint types of this plugin cannot be written into this library's
+// declarations (they name a type its dependency does not export), and the endpoints are only ever
+// reached over HTTP.
+const deviceSignIn: BetterAuthPlugin = deviceAuthorization({
+  expiresIn: DEVICE_CODE_TTL,
+  interval: DEVICE_POLL_INTERVAL,
+  validateClient: clientId => DEVICE_CLIENT_IDS.includes(clientId)
+})
 
 export const auth = betterAuth({
   appName: APP_NAME,
@@ -61,6 +103,7 @@ export const auth = betterAuth({
   },
   trustedOrigins: [
     'chrome-extension://',
+    'moz-extension://', // Firefox 版插件的来源
     'postfly://', // 基于Expo开发的mobile需要使用这个scheme
     ...(env.BETTER_AUTH_URL ? [env.BETTER_AUTH_URL.toString()] : []),
     ...(env.NODE_ENV === NodeEnv.DEVELOPMENT ? ['http://localhost*', 'https://localhost*'] : [])
@@ -96,6 +139,18 @@ export const auth = betterAuth({
       })
   },
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
+  databaseHooks: {
+    session: {
+      create: {
+        // The only client that signs in by device code is the extension, so its session says so
+        // and the person can tell it apart from their browser's own session before revoking.
+        before: async (session, ctx) =>
+          ctx?.path === DEVICE_TOKEN_PATH
+            ? { data: { ...session, userAgent: deviceSessionUserAgent(session.userAgent) } }
+            : undefined
+      }
+    }
+  },
   plugins: [
     magicLink({
       sendMagicLink: async ({ email, url }, ctx) =>
@@ -164,7 +219,12 @@ export const auth = betterAuth({
         }
       }
     }),
-    expo()
+    expo(),
+    // The browser extension signs in with its own session: it asks for a code, the person approves
+    // it on the web, and the extension then sends that session's token with each request. The
+    // session is listed and revoked like any other, without signing the person out of the web.
+    bearer(),
+    deviceSignIn
   ],
   socialProviders: {
     [SocialProvider.GOOGLE]: {

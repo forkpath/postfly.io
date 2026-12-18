@@ -68,6 +68,11 @@ export type Invitation = Prisma.InvitationModel
  */
 export type OrganizationRole = Prisma.OrganizationRoleModel
 /**
+ * Model DeviceCode
+ * A code the browser extension shows while a person approves its sign-in on the web (RFC 8628).
+ */
+export type DeviceCode = Prisma.DeviceCodeModel
+/**
  * Model WebhookEvent
  * 
  */

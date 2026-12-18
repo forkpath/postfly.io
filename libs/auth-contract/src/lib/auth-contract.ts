@@ -117,3 +117,25 @@ export interface ActiveOrganization extends Organization {
   members: Member[]
   invitations: Invitation[]
 }
+
+/** The client id the browser extension names when it signs in by device code. */
+export const EXTENSION_CLIENT_ID = 'postfly-extension'
+
+/** The grant type of the device-code token request (RFC 8628). */
+export const DEVICE_CODE_GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:device_code'
+
+/** The web pages where a person approves a device code; the code is the last path segment. */
+export const DEVICE_APPROVAL_PREFIX = '/auth/device/'
+
+/** The web page that approves one device code. */
+export function deviceApprovalPath(userCode: string): string {
+  return DEVICE_APPROVAL_PREFIX + encodeURIComponent(userCode)
+}
+
+/** The start of the user agent of a session the extension signed in with. */
+export const EXTENSION_SESSION_LABEL = 'Postfly Extension'
+
+/** True when a listed session belongs to the browser extension. */
+export function isExtensionSession(userAgent: string | null | undefined): boolean {
+  return userAgent?.startsWith(EXTENSION_SESSION_LABEL) ?? false
+}
