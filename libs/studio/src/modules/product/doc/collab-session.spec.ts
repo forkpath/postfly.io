@@ -41,6 +41,10 @@ describe('@m1.2 collab session', () => {
       // A stand-in for the version handling of the real server: the label decides the answer.
       async onStateless({ payload, connection, document }) {
         const request = JSON.parse(payload) as { type: string; requestId: string; label?: string; snapshotId?: string }
+        if (request.type === 'comments.changed') {
+          document.broadcastStateless(payload)
+          return
+        }
         if (request.label === 'silent') return
         connection.sendStateless('not json')
         connection.sendStateless(JSON.stringify({ type: 'something.newer' }))
@@ -261,6 +265,29 @@ describe('@m1.2 collab session', () => {
     session.destroy()
     expect(await waiting).toEqual({ ok: false, error: 'offline' })
     expect(await session.requestVersion({ type: 'version.save' })).toEqual({ ok: false, error: 'offline' })
+  })
+
+  it('P-2.4 tells everyone in the document that its comments changed', async () => {
+    const a = open(async () => issue('good'))
+    const b = open(async () => issue('viewer', 'viewer'))
+    let heardByA = 0
+    let heardByB = 0
+    a.session.onCommentsChange(() => (heardByA += 1))
+    const stop = b.session.onCommentsChange(() => (heardByB += 1))
+    // 没连上时不发：没人在听。
+    a.session.announceComments()
+    await until(() => a.session.state.synced && b.session.state.synced, 'both to sync')
+
+    b.session.announceComments()
+    await until(() => heardByA === 1 && heardByB === 1, 'both to hear the viewer')
+    stop()
+    a.session.announceComments()
+    await until(() => heardByA === 2, 'the sender to hear its own announcement')
+    expect(heardByB).toBe(1)
+
+    a.session.destroy()
+    a.session.announceComments()
+    expect(heardByA).toBe(2)
   })
 
   function seeded() {

@@ -1,18 +1,26 @@
 import type { ReactNode } from 'react'
 import type { CollabSessionState } from './collab-session'
-import type { Doc } from '@libs/asset-contract'
+import type { CommentsPanelProps } from './comments-panel'
+import type { Doc, DocCommentThread } from '@libs/asset-contract'
+import type { Editor as TiptapEditor } from '@tiptap/react'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { Editor } from '@tiptap/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { createDocExtensions } from '@libs/doc-schema'
+
+import { anchoredThreadIds } from './comment-anchors'
 import { DocPage, titleColumns } from './doc-page'
 
 const ORG = 'org-1'
 const DOC_ID = '00000000-0000-4000-8000-000000000001'
 const now = '2026-12-18T10:00:00.000Z'
 const MEMORY_KEY = `postfly:doc:user-1:${DOC_ID}`
+const THREAD = '11111111-1111-4111-8111-111111111111'
+const OTHER_THREAD = '22222222-2222-4222-8222-222222222222'
 
 function doc(overrides: Partial<Doc> = {}): Doc {
   return {
@@ -50,8 +58,18 @@ const world = vi.hoisted(() => ({
   people: [] as unknown[],
   versionListener: null as null | ((change: unknown) => void),
   historyProps: null as unknown,
+  commentsListener: null as null | (() => void),
+  commentsProps: null as unknown,
+  comments: [] as unknown[],
+  editor: null as unknown,
   session: {
     provider: {},
+    onCommentsChange: (listener: () => void) => {
+      world.commentsListener = listener
+      return () => {
+        world.commentsListener = null
+      }
+    },
     onVersionChange: (listener: (change: unknown) => void) => {
       world.versionListener = listener
       return () => {
@@ -100,15 +118,30 @@ vi.mock('./use-collab-session', () => ({
     return { session: world.state ? world.session : null, state: world.state }
   }
 }))
-vi.mock('./use-doc-view', () => ({
+vi.mock('./use-doc-view', async importOriginal => ({
+  useAnchoredThreads: (await importOriginal<typeof import('./use-doc-view')>()).useAnchoredThreads,
   WORDS_PER_MINUTE: 250,
   useDocStats: () => ({ headings: [{ pos: 0, level: 1, text: 'Kyoto in 3 days' }], words: 501 }),
   usePresence: () => world.people
 }))
-vi.mock('./doc-editor', () => ({
-  DocEditor: (props: { editable: boolean; user: { name: string } }) => {
-    world.editorProps = props
-    return <div data-testid="editor" data-editable={props.editable} data-user={props.user.name} />
+vi.mock('./doc-editor', async () => {
+  const { useEffect } = await import('react')
+  return {
+    DocEditor: (props: { editable: boolean; user: { name: string }; onEditor?: (editor: unknown) => void }) => {
+      world.editorProps = props
+      const { onEditor } = props
+      // Hands the page a real editor when a test prepared one.
+      useEffect(() => {
+        if (world.editor) onEditor?.(world.editor)
+      }, [onEditor])
+      return <div data-testid="editor" data-editable={props.editable} data-user={props.user.name} />
+    }
+  }
+})
+vi.mock('./comments-panel', () => ({
+  CommentsPanel: (props: { threads: unknown[] }) => {
+    world.commentsProps = props
+    return <div data-testid="comments" data-threads={props.threads.length} />
   }
 }))
 vi.mock('./version-history', () => ({
@@ -137,7 +170,12 @@ beforeEach(() => {
   window.localStorage.clear()
   world.state = ONLINE
   world.people = [{ id: 'user-1', name: 'Mina', color: '#5B7F3A', image: null }]
-  world.get.mockReset().mockResolvedValue(doc())
+  world.comments = []
+  world.editor = null
+  world.commentsProps = null
+  world.get
+    .mockReset()
+    .mockImplementation(async (path: string) => (path.endsWith('/comments') ? { items: world.comments } : doc()))
   world.post.mockReset().mockResolvedValue({ token: 't' })
   world.patch.mockReset().mockImplementation(async (_: string, body: { title: string }) => ({
     id: DOC_ID,
@@ -317,6 +355,122 @@ describe('@m1.2 P-2.4 document page', () => {
     expect(screen.queryByTestId('doc-restored')).toBeNull()
   })
 
+  function commentThread(overrides: Partial<DocCommentThread> = {}): DocCommentThread {
+    return {
+      id: THREAD,
+      quote: 'the pagoda',
+      status: 'open',
+      detached: false,
+      canResolve: true,
+      canDelete: true,
+      comments: [],
+      createdAt: now,
+      updatedAt: now,
+      ...overrides
+    }
+  }
+  const panel = () => world.commentsProps as CommentsPanelProps
+  const commentsButton = () => screen.getByTestId('doc-comments-button')
+
+  it('M1.2-A10 counts the open threads in the top bar and opens the comments from there', async () => {
+    world.comments = [commentThread(), commentThread({ id: OTHER_THREAD, status: 'resolved' })]
+    renderDoc()
+    await waitFor(() => expect(commentsButton().textContent).toBe('1'))
+    expect(world.get).toHaveBeenCalledWith(`/organizations/${ORG}/docs/${DOC_ID}/comments`)
+    expect(screen.queryByTestId('comments')).toBeNull()
+    // 只有进行中的线程在正文里高亮。
+    const styles = screen.getByTestId('doc-comment-styles').textContent
+    expect(styles).toContain(THREAD)
+    expect(styles).not.toContain(OTHER_THREAD)
+
+    fireEvent.click(commentsButton())
+    expect(screen.getByTestId('comments').dataset['threads']).toBe('2')
+    expect(panel()).toMatchObject({ docId: DOC_ID, draft: null, activeThreadId: null, anchored: null })
+    act(() => panel().onClose())
+    expect(screen.queryByTestId('comments')).toBeNull()
+  })
+
+  it('reads the comments again when someone in the document says they changed', async () => {
+    renderDoc()
+    await waitFor(() => expect(world.commentsListener).not.toBeNull())
+    await waitFor(() => expect(world.get).toHaveBeenCalledWith(`/organizations/${ORG}/docs/${DOC_ID}/comments`))
+    const reads = () => world.get.mock.calls.filter(([path]) => String(path).endsWith('/comments')).length
+    const before = reads()
+    world.comments = [commentThread()]
+    act(() => world.commentsListener?.())
+    await waitFor(() => expect(reads()).toBe(before + 1))
+    await waitFor(() => expect(commentsButton().textContent).toBe('1'))
+  })
+
+  it('M1.2-A10 starts a comment on the selected text and marks where that text has moved to meanwhile', async () => {
+    const editor = new Editor({ extensions: createDocExtensions(), content: '<p>Be at the pagoda by seven.</p>' })
+    world.editor = editor
+    renderDoc()
+    await screen.findByTestId('editor')
+    const props = () => world.editorProps as { onComment?: () => void }
+
+    // 没有选中文字：不开始评论。
+    act(() => props().onComment?.())
+    expect(screen.queryByTestId('comments')).toBeNull()
+
+    act(() => {
+      editor.commands.setTextSelection({ from: 7, to: 17 })
+    })
+    act(() => props().onComment?.())
+    expect(panel().draft).toEqual({ from: 7, to: 17, quote: 'the pagoda' })
+    // 写评论的时候，别人在前面插入了文字。
+    act(() => {
+      editor.commands.insertContentAt(1, 'Please ')
+    })
+    act(() => panel().onStarted(THREAD))
+    expect(panel().draft).toBeNull()
+    const marked = (editor.getJSON().content?.[0]?.content ?? []).filter(node => node.marks?.length)
+    expect(marked.map(node => ('text' in node ? node.text : null))).toEqual(['the pagoda'])
+    await waitFor(() => expect(panel().anchored).toEqual(new Set([THREAD])))
+
+    // 删除线程时，标记一并去掉；放弃草稿不动正文。
+    act(() => props().onComment?.())
+    act(() => panel().onDraftDiscarded())
+    expect(panel().draft).toBeNull()
+    act(() => panel().onRemoved(THREAD))
+    expect(anchoredThreadIds(editor as TiptapEditor).size).toBe(0)
+    editor.destroy()
+  })
+
+  it('opens the thread of marked text that is picked, and scrolls to the text of a thread picked in the panel', async () => {
+    world.comments = [commentThread(), commentThread({ id: OTHER_THREAD, status: 'resolved' })]
+    renderDoc()
+    await waitFor(() => expect(commentsButton().textContent).toBe('1'))
+    const surface = screen.getByTestId('doc-surface')
+    const mark = (threadId: string) => {
+      const span = document.createElement('span')
+      span.setAttribute('data-comment-thread', threadId)
+      span.scrollIntoView = vi.fn()
+      surface.append(span)
+      return span
+    }
+    // 已解决的线程在正文里不高亮，点它也不打开面板。
+    fireEvent.click(mark(OTHER_THREAD))
+    expect(screen.queryByTestId('comments')).toBeNull()
+    const open = mark(THREAD)
+    fireEvent.click(open)
+    expect(panel().activeThreadId).toBe(THREAD)
+    expect(screen.getByTestId('doc-comment-styles').textContent?.match(/\{/g)).toHaveLength(2)
+
+    act(() => panel().onActivate(null))
+    expect(panel().activeThreadId).toBeNull()
+    act(() => panel().onActivate(THREAD))
+    expect(open.scrollIntoView).toHaveBeenCalled()
+  })
+
+  it('offers no comment button in the text menu while offline', async () => {
+    window.localStorage.setItem(MEMORY_KEY, JSON.stringify({ title: 'Kyoto in 3 days', role: 'editor' }))
+    world.state = OFFLINE
+    renderDoc()
+    await screen.findByTestId('editor')
+    expect((world.editorProps as { onComment?: unknown }).onComment).toBeUndefined()
+  })
+
   it.each([
     [403, 'forbidden'],
     [404, 'not_found']
@@ -383,7 +537,14 @@ describe('@m1.2 P-2.4 document page', () => {
     const scrollIntoView = vi.fn()
     target.scrollIntoView = scrollIntoView
     const onEditor = (world.editorProps as { onEditor(editor: unknown): void }).onEditor
-    act(() => onEditor({ view: { nodeDOM: (pos: number) => (pos === 0 ? target : null) } }))
+    act(() =>
+      onEditor({
+        view: { nodeDOM: (pos: number) => (pos === 0 ? target : null) },
+        state: { doc: { descendants: vi.fn() } },
+        on: vi.fn(),
+        off: vi.fn()
+      })
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Kyoto in 3 days' }))
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
   })

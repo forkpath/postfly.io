@@ -1,10 +1,12 @@
 'use client'
 
+import type { CommentRange } from './comment-anchors'
+import type { CommentDraft } from './comments-panel'
 import type { DocPerson, DocStats } from './use-doc-view'
 import type { CollabToken, Doc } from '@libs/asset-contract'
 import type { Editor } from '@tiptap/react'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { contentKeys, contentMutations, docKeys, docQueries, docRequests, useApiClient } from '@libs/api-client'
@@ -17,17 +19,28 @@ import { GoLink } from '../../../common/components/go-link'
 import { pathsConfig } from '../../../config/paths'
 import { ProductPage, useProductUser, useWorkspaceId } from '../product-shell'
 import { denialOf } from './collab-session'
+import {
+  anchorThread,
+  commentHighlightCss,
+  scrollToThread,
+  selectedCommentRange,
+  threadAtTarget,
+  unanchorThread
+} from './comment-anchors'
+import { CommentsPanel } from './comments-panel'
 import { DocEditor } from './doc-editor'
 import { forgetDocMemory, readDocMemory, writeDocMemory } from './doc-memory'
 import { ShareDialog } from './share-dialog'
 import { browserPersistence, useCollabEndpoint, useCollabSession } from './use-collab-session'
-import { useDocStats, usePresence, WORDS_PER_MINUTE } from './use-doc-view'
+import { useAnchoredThreads, useDocStats, usePresence, WORDS_PER_MINUTE } from './use-doc-view'
 import { VersionHistory } from './version-history'
 
 /** How often the title, role and sharing are read again while the document is open. */
 export const DOC_META_REFETCH_MS = 20_000
 /** How many faces the top bar shows before it switches to "+N". */
 export const DOC_PRESENCE_LIMIT = 4
+/** How often the comments are read again when nobody announced a change. */
+export const DOC_COMMENTS_REFETCH_MS = 30_000
 
 export type DocProblem = 'forbidden' | 'not_found' | 'rejected' | 'trashed' | 'unavailable'
 export type DocStatus = 'connecting' | 'offline' | 'saving' | 'saved'
@@ -124,6 +137,59 @@ function DocView({ docId }: { docId: string }) {
     )
   )
 
+  // Comments: the conversations come from the API, the marks that tie them to text from the editor.
+  const comments = useQuery({
+    ...docQueries.comments(api, scope),
+    enabled: !problem,
+    retry: (count, error) => !denialOf(error) && count < 2,
+    refetchInterval: DOC_COMMENTS_REFETCH_MS
+  })
+  useEffect(() => {
+    if (!session) return
+    return session.onCommentsChange(() => {
+      void client.invalidateQueries({ queryKey: docKeys.comments(organizationId, docId) })
+    })
+  }, [session, client, organizationId, docId])
+  const threads = useMemo(() => comments.data?.items ?? [], [comments.data])
+  const anchored = useAnchoredThreads(editor)
+  const [commenting, setCommenting] = useState(false)
+  const [activeThread, setActiveThread] = useState<string | null>(null)
+  const [draft, setDraft] = useState<CommentDraft | null>(null)
+  // The drafted range follows the text while the comment is being written.
+  const draftRange = useRef<CommentRange | null>(null)
+  useEffect(() => {
+    draftRange.current = draft ? { from: draft.from, to: draft.to } : null
+    if (!editor || !draft) return
+    const follow = ({
+      transaction
+    }: {
+      transaction: { docChanged: boolean; mapping: { map(pos: number, assoc?: number): number } }
+    }) => {
+      const range = draftRange.current
+      if (!range || !transaction.docChanged) return
+      draftRange.current = { from: transaction.mapping.map(range.from), to: transaction.mapping.map(range.to, -1) }
+    }
+    editor.on('transaction', follow)
+    return () => {
+      editor.off('transaction', follow)
+    }
+  }, [editor, draft])
+  const startComment = useCallback(() => {
+    const range = editor ? selectedCommentRange(editor) : null
+    if (!range) return
+    setDraft(range)
+    setCommenting(true)
+  }, [editor])
+  const openThreads = threads.filter(thread => thread.status === 'open')
+  const highlight = commentHighlightCss(
+    openThreads.map(thread => thread.id),
+    activeThread
+  )
+  const showThread = (threadId: string | null) => {
+    setActiveThread(threadId)
+    if (threadId) scrollToThread(document, threadId)
+  }
+
   useEffect(() => {
     if (!session) return
     return session.onVersionChange(change => {
@@ -152,7 +218,8 @@ function DocView({ docId }: { docId: string }) {
       quote: t('product:doc.editor.quote'),
       code: t('product:doc.editor.code'),
       link: t('product:doc.editor.link'),
-      linkPrompt: t('product:doc.editor.linkPrompt')
+      linkPrompt: t('product:doc.editor.linkPrompt'),
+      comment: t('product:doc.editor.comment')
     }),
     [t]
   )
@@ -186,6 +253,19 @@ function DocView({ docId }: { docId: string }) {
             <Presence people={people} />
             <Button
               variant="ghost"
+              size="sm"
+              className="rounded-full"
+              aria-label={t('product:doc.comments.button')}
+              aria-pressed={commenting}
+              title={t('product:doc.comments.button')}
+              data-testid="doc-comments-button"
+              onClick={() => setCommenting(open => !open)}
+            >
+              <Icons.MessageCircle className="size-4.5" />
+              {openThreads.length > 0 ? <span className="text-xs tabular-nums">{openThreads.length}</span> : null}
+            </Button>
+            <Button
+              variant="ghost"
               size="icon-sm"
               className="rounded-full"
               aria-label={t('product:doc.history.button')}
@@ -207,12 +287,20 @@ function DocView({ docId }: { docId: string }) {
       {problem ? (
         <ProblemView problem={problem} />
       ) : (
-        <div className="flex h-full min-h-0 gap-3">
+        <div className="relative flex h-full min-h-0 gap-3">
+          {highlight ? <style data-testid="doc-comment-styles">{highlight}</style> : null}
           <Outline stats={stats} editor={editor} />
           <section
             className="glass min-w-0 flex-1 overflow-y-auto rounded-[20px] px-6 py-10 max-md:px-4 max-md:py-6"
             data-testid="doc-surface"
             data-ready={opened}
+            onClick={event => {
+              // Picking marked text shows its conversation.
+              const threadId = threadAtTarget(event.target)
+              if (!threadId || !openThreads.some(thread => thread.id === threadId)) return
+              setCommenting(true)
+              setActiveThread(threadId)
+            }}
           >
             {restoredBy ? (
               <p
@@ -234,7 +322,14 @@ function DocView({ docId }: { docId: string }) {
               </p>
             ) : null}
             {session && opened ? (
-              <DocEditor session={session} user={user} editable={editable} labels={labels} onEditor={setEditor} />
+              <DocEditor
+                session={session}
+                user={user}
+                editable={editable}
+                labels={labels}
+                onEditor={setEditor}
+                onComment={offline ? undefined : startComment}
+              />
             ) : (
               <p className="text-muted-foreground flex h-full items-center justify-center gap-2 text-sm" role="status">
                 <Icons.Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
@@ -242,6 +337,31 @@ function DocView({ docId }: { docId: string }) {
               </p>
             )}
           </section>
+          {commenting ? (
+            <CommentsPanel
+              docId={docId}
+              session={session}
+              threads={threads}
+              anchored={anchored}
+              loading={comments.isPending}
+              failed={comments.isError}
+              draft={draft}
+              activeThreadId={activeThread}
+              onActivate={showThread}
+              onStarted={threadId => {
+                if (editor && draftRange.current) anchorThread(editor, draftRange.current, threadId)
+                setDraft(null)
+              }}
+              onDraftDiscarded={() => setDraft(null)}
+              onRemoved={threadId => {
+                if (editor && editable) unanchorThread(editor, threadId)
+              }}
+              onClose={() => {
+                setCommenting(false)
+                setDraft(null)
+              }}
+            />
+          ) : null}
         </div>
       )}
       {doc ? <ShareDialog doc={doc} open={sharing} onOpenChange={setSharing} /> : null}

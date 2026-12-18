@@ -2,7 +2,7 @@ import type { ApiClient } from '../../lib/client'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { docKeys, docMutations, docQueries, docRequests } from '../docs'
+import { docCommentMutations, docKeys, docMutations, docQueries, docRequests } from '../docs'
 
 const organizationId = 'org-1'
 const docId = '44444444-4444-4444-8444-444444444444'
@@ -105,5 +105,62 @@ describe('@m1.2 docs api', () => {
 
     get.mockResolvedValue({ items: [{ ...versions.items[0], kind: 'draft' }] })
     await expect(docRequests.versions(api, { organizationId, id: docId })).rejects.toThrow()
+  })
+
+  it('P-2.4 reads and changes comment threads through the document routes', async () => {
+    const { api, get, post, patch, del } = apiClient()
+    const scope = { organizationId, id: docId }
+    const threadId = '66666666-6666-4666-8666-666666666666'
+    const thread = {
+      id: threadId,
+      quote: 'the pagoda at dawn',
+      status: 'open',
+      detached: false,
+      canResolve: true,
+      canDelete: true,
+      comments: [
+        {
+          id: '77777777-7777-4777-8777-777777777777',
+          author: { id: 'user-1', name: 'Mia', image: null },
+          mine: true,
+          body: 'Is 7 a.m. early enough?',
+          createdAt: now
+        }
+      ],
+      createdAt: now,
+      updatedAt: now
+    }
+    const path = `/organizations/org-1/docs/${docId}/comments`
+
+    get.mockResolvedValue({ items: [thread] })
+    const query = docQueries.comments(api, scope)
+    expect(query.queryKey).toEqual(docKeys.comments('org-1', docId))
+    expect(await query.queryFn({ queryKey: query.queryKey, signal: AbortSignal.abort() })).toEqual({ items: [thread] })
+    expect(get).toHaveBeenCalledWith(path)
+    get.mockResolvedValue({ items: [{ ...thread, status: 'closed' }] })
+    await expect(docRequests.comments(api, scope)).rejects.toThrow()
+
+    post.mockResolvedValue(thread)
+    const input = { id: threadId, quote: ' the pagoda at dawn ', body: ' Is 7 a.m. early enough? ' }
+    expect(await docCommentMutations.start.fn(api, input, scope)).toEqual(thread)
+    expect(post).toHaveBeenCalledWith(path, {
+      id: threadId,
+      quote: 'the pagoda at dawn',
+      body: 'Is 7 a.m. early enough?'
+    })
+    await expect(docCommentMutations.start.fn(api, { ...input, body: '  ' }, scope)).rejects.toThrow()
+    expect(post).toHaveBeenCalledTimes(1)
+
+    await docCommentMutations.reply.fn(api, { threadId, body: 'Sunrise is at 6:50.' }, scope)
+    expect(post).toHaveBeenLastCalledWith(`${path}/${threadId}/replies`, { body: 'Sunrise is at 6:50.' })
+
+    patch.mockResolvedValue({ ...thread, status: 'resolved' })
+    expect((await docCommentMutations.setStatus.fn(api, { threadId, status: 'resolved' }, scope)).status).toBe(
+      'resolved'
+    )
+    expect(patch).toHaveBeenCalledWith(`${path}/${threadId}`, { status: 'resolved' })
+
+    await docCommentMutations.remove.fn(api, { threadId }, scope)
+    expect(del).toHaveBeenCalledWith(`${path}/${threadId}`)
   })
 })

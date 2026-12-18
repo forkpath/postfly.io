@@ -27,6 +27,7 @@ export interface DocEditorLabels {
   code: string
   link: string
   linkPrompt: string
+  comment: string
 }
 
 export interface DocEditorProps {
@@ -36,6 +37,8 @@ export interface DocEditorProps {
   labels: DocEditorLabels
   /** Hands the editor to the page for its outline, word count and title focus. */
   onEditor?: (editor: Editor | null) => void
+  /** Starts a comment on the selected text; without it the menu offers no comment button. */
+  onComment?: () => void
 }
 
 /** The name tag that follows another person's caret. */
@@ -82,7 +85,7 @@ const PROSE = cn(
  * The collaborative rich-text editor. Text lives in the session's shared document, so everything
  * typed here reaches the other people in the document and the copy kept in the browser.
  */
-export function DocEditor({ session, user, editable, labels, onEditor }: DocEditorProps) {
+export function DocEditor({ session, user, editable, labels, onEditor, onComment }: DocEditorProps) {
   const editor = useEditor(
     {
       immediatelyRender: false,
@@ -177,7 +180,18 @@ export function DocEditor({ session, user, editable, labels, onEditor }: DocEdit
       icon: <Icons.Link className="size-4" />,
       active: editor.isActive('link'),
       run: setLink
-    }
+    },
+    ...(onComment
+      ? [
+          {
+            key: 'comment',
+            label: labels.comment,
+            icon: <Icons.MessageCircle className="size-4" />,
+            active: false,
+            run: onComment
+          }
+        ]
+      : [])
   ]
 
   return (

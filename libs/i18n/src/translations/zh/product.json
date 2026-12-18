@@ -378,7 +378,8 @@
       "quote": "引用",
       "code": "代码",
       "link": "链接",
-      "linkPrompt": "链接地址"
+      "linkPrompt": "链接地址",
+      "comment": "评论"
     },
     "share": {
       "button": "共享",
@@ -436,6 +437,33 @@
       "restoredBySomeone": "文档已恢复到较早的版本。",
       "restoredByYou": "你恢复了较早的版本。恢复前的内容保留在版本历史里。",
       "dismiss": "知道了"
+    },
+    "comments": {
+      "button": "评论",
+      "title": "评论",
+      "close": "关闭评论",
+      "filter": "显示",
+      "open": "进行中 {{n}}",
+      "resolved": "已解决 {{n}}",
+      "write": "评论",
+      "writePlaceholder": "说说你对这段文字的看法…",
+      "comment": "评论",
+      "cancel": "取消",
+      "reply": "回复",
+      "replyPlaceholder": "回复…",
+      "resolve": "解决",
+      "reopen": "重新打开",
+      "delete": "删除",
+      "deleteConfirm": "删除这条讨论？",
+      "detached": "这条评论所指的文字已被删除",
+      "formerMember": "已离开的成员",
+      "show": "显示这段文字：{{quote}}",
+      "empty": {
+        "open": "没有进行中的评论。选中一段文字，点「评论」开始。",
+        "resolved": "还没有已解决的评论。"
+      },
+      "failed": "操作没有成功，请重试。",
+      "loadFailed": "评论加载失败。"
     }
   }
 }

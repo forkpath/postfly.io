@@ -3,7 +3,12 @@ import type { CollabToken, DocRole, DocVersionError, DocVersionEvent, DocVersion
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider'
 import * as Y from 'yjs'
 
-import { docRoleCanEdit, docVersionEventSchema } from '@libs/asset-contract'
+import {
+  DOC_COMMENTS_CHANGED,
+  docCommentsChangedSchema,
+  docRoleCanEdit,
+  docVersionEventSchema
+} from '@libs/asset-contract'
 
 /** Why a document cannot be opened for collaboration. */
 export type CollabDenial = 'forbidden' | 'not_found' | 'rejected'
@@ -67,6 +72,10 @@ export interface CollabSession {
   requestVersion(ask: VersionAsk): Promise<VersionOutcome>
   /** Called whenever anyone, this session included, saves or restores a version. */
   onVersionChange(listener: (change: VersionChange) => void): () => void
+  /** Tells everyone in the document that its comments changed, so they read them again. */
+  announceComments(): void
+  /** Called when anyone, this session included, announced a change to the comments. */
+  onCommentsChange(listener: () => void): () => void
   destroy(): void
 }
 
@@ -142,11 +151,17 @@ export function createCollabSession(options: CollabSessionOptions): CollabSessio
 
   const versionWaits = new Map<string, (outcome: VersionOutcome) => void>()
   const versionListeners = new Set<(change: VersionChange) => void>()
+  const commentListeners = new Set<() => void>()
   let versionRequests = 0
   const onStateless = (payload: string) => {
     let event: DocVersionEvent
     try {
-      event = docVersionEventSchema.parse(JSON.parse(payload))
+      const message: unknown = JSON.parse(payload)
+      if (docCommentsChangedSchema.safeParse(message).success) {
+        for (const listener of commentListeners) listener()
+        return
+      }
+      event = docVersionEventSchema.parse(message)
     } catch {
       // Not a version message, or one from a newer server: nothing here understands it.
       return
@@ -232,8 +247,18 @@ export function createCollabSession(options: CollabSessionOptions): CollabSessio
       versionListeners.add(listener)
       return () => versionListeners.delete(listener)
     },
+    announceComments() {
+      // Without a connection nobody is listening; they read the comments when they are back.
+      if (destroyed || state.connection !== 'online' || !state.synced) return
+      provider.sendStateless(JSON.stringify({ type: DOC_COMMENTS_CHANGED }))
+    },
+    onCommentsChange(listener) {
+      commentListeners.add(listener)
+      return () => commentListeners.delete(listener)
+    },
     destroy() {
       if (destroyed) return
+      commentListeners.clear()
       for (const settle of [...versionWaits.values()]) settle({ ok: false, error: 'offline' })
       versionListeners.clear()
       destroyed = true
