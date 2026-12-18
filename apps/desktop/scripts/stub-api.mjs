@@ -46,6 +46,7 @@ function asset(base, overrides) {
     projectId: null,
     source: 'upload',
     sourceUrl: null,
+    sourceTitle: null,
     status: 'ready',
     mime: 'image/png',
     sizeBytes: 2048,
