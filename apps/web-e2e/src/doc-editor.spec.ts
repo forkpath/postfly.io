@@ -226,6 +226,71 @@ test.describe('@m1.2 document editor', () => {
     await removeDoc(owner.request, organizationId, path)
   })
 
+  // M1.2-A5：保存一个版本后继续改，恢复这个版本时，所有协作者看到的都是恢复后的内容，恢复前的内容也留着。
+  test('P-2.4 M1.2-A5 a saved version is restored for everyone and nothing written since is lost', async () => {
+    const first = await owner.newPage()
+    const path = await createDoc(first, `e2e-versions-${Date.now()}`)
+    await editorOf(first).click()
+    await first.keyboard.type('The plan as agreed.')
+    await expect(first.getByTestId('doc-status')).toHaveAttribute('data-status', 'saved')
+
+    await first.getByTestId('doc-history-button').click()
+    const history = first.getByTestId('doc-history')
+    await expect(history).toContainText('No versions yet')
+    await history.getByTestId('doc-history-name').fill('Agreed plan')
+    await history.getByTestId('doc-history-save').click()
+    await expect(history.getByTestId('doc-version')).toHaveCount(1)
+    await expect(history.getByTestId('doc-version')).toContainText('Agreed plan')
+    await expect(history.getByTestId('doc-version')).toContainText('4 words')
+    await first.keyboard.press('Escape')
+    await expect(history).toBeHidden()
+
+    // A colleague rewrites it afterwards.
+    const second = await member.newPage()
+    await second.goto(path)
+    await expect(editorOf(second)).toContainText('The plan as agreed.')
+    await editorOf(second).click()
+    await second.keyboard.press('Control+End')
+    await second.keyboard.type(' Then someone changed it.')
+    await expect(editorOf(first)).toContainText('Then someone changed it.')
+    await expect(second.getByTestId('doc-status')).toHaveAttribute('data-status', 'saved')
+
+    // The owner puts the saved version back; it asks first.
+    await first.getByTestId('doc-history-button').click()
+    await history.getByTestId('doc-version-restore').click()
+    await expect(history).toContainText('nothing is lost')
+    await history.getByTestId('doc-version-confirm').click()
+
+    for (const page of [first, second]) {
+      await expect(editorOf(page)).not.toContainText('Then someone changed it.')
+      await expect(editorOf(page)).toContainText('The plan as agreed.')
+      await expect(page.getByTestId('doc-restored')).toBeVisible()
+    }
+    await expect(first.getByTestId('doc-restored')).toContainText('You restored an earlier version')
+    await expect(first.getByTestId('doc-word-count')).toContainText('4 words')
+    await expect(second.getByTestId('doc-restored')).toContainText('restored an earlier version.')
+    await first.screenshot({ path: test.info().outputPath('doc-version-history.png') })
+
+    // What was there before the restore is kept as a version of its own, and can be brought back too.
+    await expect(history.getByTestId('doc-version')).toHaveCount(2)
+    const kept = history.locator('[data-testid="doc-version"][data-kind="rollback"]')
+    await expect(kept).toContainText('Before a restore')
+    await expect(kept).toContainText('8 words')
+    await kept.getByTestId('doc-version-restore').click()
+    await kept.getByTestId('doc-version-confirm').click()
+    for (const page of [first, second]) {
+      await expect(editorOf(page)).toContainText('Then someone changed it.')
+    }
+
+    // The colleague sees the same history, and it is still there after a reload.
+    await second.reload()
+    await expect(editorOf(second)).toContainText('Then someone changed it.')
+    await second.getByTestId('doc-history-button').click()
+    await expect(second.getByTestId('doc-history').getByTestId('doc-version')).toHaveCount(3)
+
+    await removeDoc(owner.request, organizationId, path)
+  })
+
   // M1.2-A11：只读成员能看不能改，也不能改共享设置。
   test('P-2.4 M1.2-A11 a viewer reads the document but cannot change it or its sharing', async () => {
     const first = await owner.newPage()
@@ -251,6 +316,12 @@ test.describe('@m1.2 document editor', () => {
     await second.getByRole('button', { name: 'Share' }).click()
     await expect(second.getByTestId('doc-share-dialog')).toContainText('Only the owner can change who has access.')
     await expect(second.getByRole('combobox', { name: 'Everyone in this workspace' })).toBeDisabled()
+    await second.getByRole('button', { name: 'Done' }).click()
+
+    // The viewer can look at the versions but not save or restore one.
+    await second.getByTestId('doc-history-button').click()
+    await expect(second.getByTestId('doc-history')).toContainText('Only people who can edit can save or restore one.')
+    await expect(second.getByTestId('doc-history-save')).toHaveCount(0)
 
     await removeDoc(owner.request, organizationId, path)
   })
