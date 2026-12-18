@@ -6,13 +6,14 @@ import type {
   Doc,
   Job,
   ListAssetsReq,
+  ListDocSnapshotsRes,
   Project,
   SavedView,
   Tag,
   UploadSession,
   UploadStatusRes
 } from '@libs/asset-contract'
-import type { CollabTokenView, DocView } from '~/application/use-cases/content/doc.use-cases'
+import type { CollabTokenView, DocVersionView, DocView } from '~/application/use-cases/content/doc.use-cases'
 import type { UploadStatusView, UploadView } from '~/application/use-cases/content/upload.use-cases'
 import type { AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
 import type { AssetFilter } from '~/domain/content/content.ports'
@@ -168,6 +169,10 @@ export function presentDoc(view: DocView): Doc {
     createdAt: view.asset.createdAt.toISOString(),
     updatedAt: view.doc.updatedAt.toISOString()
   }
+}
+
+export function presentDocVersions(versions: DocVersionView[]): ListDocSnapshotsRes {
+  return { items: versions.map(version => ({ ...version, createdAt: version.createdAt.toISOString() })) }
 }
 
 export function presentCollabToken(view: CollabTokenView): CollabToken {

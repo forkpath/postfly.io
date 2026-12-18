@@ -4,7 +4,7 @@ import type { JobSnapshot } from './job.entity'
 import type { ProjectSnapshot, TagSnapshot } from './project.entity'
 import type { SavedViewSnapshot } from './saved-view.entity'
 import type { UploadSession } from './upload-session'
-import type { AssetCreatedPayload, DocRole, JobType } from '@libs/asset-contract'
+import type { AssetCreatedPayload, DocRole, DocSnapshotKind, JobType } from '@libs/asset-contract'
 
 export interface Page<TItem> {
   items: TItem[]
@@ -112,6 +112,18 @@ export interface AssetSearch {
 export interface DocTextStore {
   /** Removes the text and versions of purged assets; ids that are not documents are ignored. */
   removeAll(assetIds: string[]): Promise<void>
+  /** Saved versions of one document of the organization, newest first, without their text. */
+  listVersions(organizationId: string, docId: string, limit: number): Promise<DocVersionRecord[]>
+}
+
+/** One saved version of a document, as the history lists it. */
+export interface DocVersionRecord {
+  id: string
+  kind: DocSnapshotKind
+  label: string | null
+  authorId: string | null
+  wordCount: number
+  createdAt: Date
 }
 
 export interface SavedViewRepository {

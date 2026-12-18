@@ -6,11 +6,13 @@ import type {
   CollabTokenIssuer,
   DocMemberProfile,
   DocRecord,
-  DocRepository
+  DocRepository,
+  DocTextStore,
+  DocVersionRecord
 } from '~/domain/content/content.ports'
 import type { DocSnapshot } from '~/domain/content/doc.entity'
 
-import { collabColor, collabDocumentName, DOC_DEFAULT_TITLE } from '@libs/asset-contract'
+import { collabColor, collabDocumentName, DOC_DEFAULT_TITLE, DOC_SNAPSHOT_LIST_LIMIT } from '@libs/asset-contract'
 
 import { Asset } from '~/domain/content/asset.entity'
 import { ContentError } from '~/domain/content/content.error'
@@ -24,6 +26,11 @@ export interface DocView {
   doc: DocSnapshot
   role: DocRole
   members: DocMemberView[]
+}
+
+/** A saved version with the person who saved it, when they are still in the organization. */
+export type DocVersionView = Omit<DocVersionRecord, 'authorId'> & {
+  author: { id: string; name: string; image: string | null } | null
 }
 
 export interface CollabTokenView {
@@ -45,6 +52,7 @@ export class DocUseCases {
     private readonly assets: Pick<AssetRepository, 'ownsReferences'>,
     private readonly access: ContentAccess,
     private readonly tokens: CollabTokenIssuer,
+    private readonly text: Pick<DocTextStore, 'listVersions'>,
     private readonly newId: () => string,
     private readonly now: () => Date
   ) {}
@@ -77,6 +85,22 @@ export class DocUseCases {
   async get(scope: ContentScope, id: string): Promise<DocView> {
     await this.access.authorize(scope, 'read')
     return this.view(scope, await this.load(scope, id))
+  }
+
+  /**
+   * The saved versions of a document, newest first. Everyone who can open the document can see its
+   * history; saving and restoring go through the collaboration connection, where the role is checked.
+   */
+  async listVersions(scope: ContentScope, id: string): Promise<DocVersionView[]> {
+    await this.access.authorize(scope, 'read')
+    await this.load(scope, id)
+    const versions = await this.text.listVersions(scope.organizationId, id, DOC_SNAPSHOT_LIST_LIMIT)
+    const authorIds = [...new Set(versions.flatMap(version => (version.authorId ? [version.authorId] : [])))]
+    const profiles = await this.docs.profiles(scope.organizationId, authorIds)
+    return versions.map(({ authorId, ...version }) => {
+      const profile = profiles.find(candidate => candidate.userId === authorId)
+      return { ...version, author: profile ? { id: profile.userId, name: profile.name, image: profile.image } : null }
+    })
   }
 
   async shareWithWorkspace(scope: ContentScope, id: string, role: DocWorkspaceRole): Promise<DocView> {

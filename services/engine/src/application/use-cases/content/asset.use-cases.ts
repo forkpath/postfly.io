@@ -65,7 +65,7 @@ export class AssetUseCases {
     private readonly access: ContentAccess,
     private readonly now: () => Date,
     private readonly search: AssetSearch,
-    private readonly docText: DocTextStore
+    private readonly docText: Pick<DocTextStore, 'removeAll'>
   ) {}
 
   /** How much the organization keeps: every asset type is listed, also the ones it has none of. */

@@ -1,5 +1,5 @@
 import type { AuthenticatedSession } from './content.presenter'
-import type { CollabToken, Doc } from '@libs/asset-contract'
+import type { CollabToken, Doc, ListDocSnapshotsRes } from '@libs/asset-contract'
 
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, UseFilters } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
@@ -13,7 +13,7 @@ import {
   SetDocMemberCommand,
   ShareDocCommand
 } from '~/application/commands/content/content.commands'
-import { GetDocQuery } from '~/application/queries/content/content.queries'
+import { GetDocQuery, ListDocVersionsQuery } from '~/application/queries/content/content.queries'
 
 import {
   CreateDocDto,
@@ -24,7 +24,7 @@ import {
   UpdateDocDto
 } from './content.dto'
 import { ContentFilter } from './content.filter'
-import { contentScope, presentCollabToken, presentDoc } from './content.presenter'
+import { contentScope, presentCollabToken, presentDoc, presentDocVersions } from './content.presenter'
 
 /**
  * Rich-text documents: who may open them and the pass to the collaboration server. The text is edited
@@ -51,6 +51,16 @@ export class DocController {
   @Get(':id')
   async get(@Session() session: AuthenticatedSession, @Param() params: EntityParamsDto): Promise<Doc> {
     return presentDoc(await this.queries.execute(new GetDocQuery(contentScope(session, params), params.id)))
+  }
+
+  @Get(':id/versions')
+  async versions(
+    @Session() session: AuthenticatedSession,
+    @Param() params: EntityParamsDto
+  ): Promise<ListDocSnapshotsRes> {
+    return presentDocVersions(
+      await this.queries.execute(new ListDocVersionsQuery(contentScope(session, params), params.id))
+    )
   }
 
   @Patch(':id')

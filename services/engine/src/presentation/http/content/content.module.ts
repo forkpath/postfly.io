@@ -143,9 +143,14 @@ const now = () => new Date()
     },
     {
       provide: DocUseCases,
-      useFactory: (docs: DocRepository, assets: AssetRepository, access: ContentAccess, tokens: CollabTokenIssuer) =>
-        new DocUseCases(docs, assets, access, tokens, randomUUID, now),
-      inject: [DOC_REPOSITORY, ASSET_REPOSITORY, CONTENT_ACCESS, COLLAB_TOKEN_ISSUER]
+      useFactory: (
+        docs: DocRepository,
+        assets: AssetRepository,
+        access: ContentAccess,
+        tokens: CollabTokenIssuer,
+        docText: DocTextStore
+      ) => new DocUseCases(docs, assets, access, tokens, docText, randomUUID, now),
+      inject: [DOC_REPOSITORY, ASSET_REPOSITORY, CONTENT_ACCESS, COLLAB_TOKEN_ISSUER, DOC_TEXT_STORE]
     },
     ...CONTENT_COMMAND_HANDLERS,
     ...CONTENT_QUERY_HANDLERS
