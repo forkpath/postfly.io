@@ -1,9 +1,9 @@
-import type { CollabToken, DocRole } from '@libs/asset-contract'
+import type { CollabToken, DocRole, DocVersionError, DocVersionEvent, DocVersionRequest } from '@libs/asset-contract'
 
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider'
 import * as Y from 'yjs'
 
-import { docRoleCanEdit } from '@libs/asset-contract'
+import { docRoleCanEdit, docVersionEventSchema } from '@libs/asset-contract'
 
 /** Why a document cannot be opened for collaboration. */
 export type CollabDenial = 'forbidden' | 'not_found' | 'rejected'
@@ -41,14 +41,32 @@ export interface CollabSessionOptions {
   onChange?: (state: CollabSessionState) => void
   /** How many times in a row a stale token is replaced before giving up. */
   maxTokenRetries?: number
+  /** How long a version request waits for the server's answer. */
+  versionTimeoutMs?: number
   /** Only for tests that run outside a browser. */
   WebSocketPolyfill?: unknown
 }
+
+/** `offline`: not sent, there is no connection. `timeout`: sent, but no answer came back in time. */
+export type VersionOutcome =
+  | { ok: true; snapshotId: string }
+  | { ok: false; error: DocVersionError | 'offline' | 'timeout' }
+export type VersionChange = Extract<DocVersionEvent, { type: 'version.changed' }>
+type VersionAsk = { type: 'version.save'; label?: string } | { type: 'version.restore'; snapshotId: string }
+
+export const VERSION_TIMEOUT_MS = 15_000
 
 export interface CollabSession {
   readonly document: Y.Doc
   readonly provider: HocuspocusProvider
   readonly state: CollabSessionState
+  /**
+   * Saves a version of the document as it stands on the server, or puts an earlier version back for
+   * everyone. Both act on the live document, so they need the connection.
+   */
+  requestVersion(ask: VersionAsk): Promise<VersionOutcome>
+  /** Called whenever anyone, this session included, saves or restores a version. */
+  onVersionChange(listener: (change: VersionChange) => void): () => void
   destroy(): void
 }
 
@@ -122,6 +140,27 @@ export function createCollabSession(options: CollabSessionOptions): CollabSessio
     }
   }
 
+  const versionWaits = new Map<string, (outcome: VersionOutcome) => void>()
+  const versionListeners = new Set<(change: VersionChange) => void>()
+  let versionRequests = 0
+  const onStateless = (payload: string) => {
+    let event: DocVersionEvent
+    try {
+      event = docVersionEventSchema.parse(JSON.parse(payload))
+    } catch {
+      // Not a version message, or one from a newer server: nothing here understands it.
+      return
+    }
+    if (event.type === 'version.changed') {
+      for (const listener of versionListeners) listener(event)
+      return
+    }
+    const settle = versionWaits.get(event.requestId)
+    if (!settle) return
+    if (event.ok && event.snapshotId) settle({ ok: true, snapshotId: event.snapshotId })
+    else settle({ ok: false, error: event.error ?? 'failed' })
+  }
+
   const retryWithFreshToken = (provider: HocuspocusProvider) => {
     if (destroyed || state.denied) return
     if (tokenRetries >= maxTokenRetries) {
@@ -147,6 +186,7 @@ export function createCollabSession(options: CollabSessionOptions): CollabSessio
       tokenRetries = 0
     },
     onSynced: ({ state: synced }) => update({ synced }),
+    onStateless: ({ payload }) => onStateless(payload),
     onUnsyncedChanges: ({ number }) => update({ pendingChanges: number > 0 }),
     onAuthenticationFailed: ({ reason }) => {
       update({ synced: false })
@@ -169,8 +209,33 @@ export function createCollabSession(options: CollabSessionOptions): CollabSessio
     get state() {
       return state
     },
+    requestVersion(ask) {
+      if (destroyed || state.connection !== 'online' || !state.synced) {
+        return Promise.resolve({ ok: false, error: 'offline' })
+      }
+      const requestId = `${document.clientID}-${++versionRequests}`
+      const request: DocVersionRequest = { ...ask, requestId }
+      return new Promise<VersionOutcome>(resolve => {
+        const timer = setTimeout(
+          () => versionWaits.get(requestId)?.({ ok: false, error: 'timeout' }),
+          options.versionTimeoutMs ?? VERSION_TIMEOUT_MS
+        )
+        versionWaits.set(requestId, outcome => {
+          clearTimeout(timer)
+          versionWaits.delete(requestId)
+          resolve(outcome)
+        })
+        provider.sendStateless(JSON.stringify(request))
+      })
+    },
+    onVersionChange(listener) {
+      versionListeners.add(listener)
+      return () => versionListeners.delete(listener)
+    },
     destroy() {
       if (destroyed) return
+      for (const settle of [...versionWaits.values()]) settle({ ok: false, error: 'offline' })
+      versionListeners.clear()
       destroyed = true
       provider.destroy()
       socket.destroy()

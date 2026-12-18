@@ -1,5 +1,5 @@
 // @vitest-environment node
-import type { CollabSession, CollabSessionState } from './collab-session'
+import type { CollabSession, CollabSessionState, VersionChange } from './collab-session'
 import type { CollabToken, DocRole } from '@libs/asset-contract'
 
 import { Server } from '@hocuspocus/server'
@@ -10,6 +10,7 @@ import { collabEndpointFor, createCollabSession } from './collab-session'
 
 const NAME = 'doc:org-1:doc-1'
 const USER = { id: 'user-1', name: 'Mina', image: null, color: '#5b8def' }
+const SNAPSHOT_ID = '66666666-6666-4666-8666-666666666666'
 
 async function until(check: () => boolean, what: string, timeoutMs = 4000) {
   const started = Date.now()
@@ -36,6 +37,26 @@ describe('@m1.2 collab session', () => {
       async onAuthenticate({ token, connectionConfig }) {
         if (token.startsWith('viewer')) connectionConfig.readOnly = true
         else if (!accepted.has(token)) throw Object.assign(new Error(''), { reason: token })
+      },
+      // A stand-in for the version handling of the real server: the label decides the answer.
+      async onStateless({ payload, connection, document }) {
+        const request = JSON.parse(payload) as { type: string; requestId: string; label?: string; snapshotId?: string }
+        if (request.label === 'silent') return
+        connection.sendStateless('not json')
+        connection.sendStateless(JSON.stringify({ type: 'something.newer' }))
+        connection.sendStateless(JSON.stringify({ type: 'version.result', requestId: 'someone-else', ok: true }))
+        if (connection.readOnly) {
+          connection.sendStateless(
+            JSON.stringify({ type: 'version.result', requestId: request.requestId, ok: false, error: 'read_only' })
+          )
+          return
+        }
+        const snapshotId = request.snapshotId ?? SNAPSHOT_ID
+        connection.sendStateless(
+          JSON.stringify({ type: 'version.result', requestId: request.requestId, ok: true, snapshotId })
+        )
+        const change = request.type === 'version.save' ? 'saved' : 'restored'
+        document.broadcastStateless(JSON.stringify({ type: 'version.changed', change, snapshotId, userId: USER.id }))
       }
     })
     await server.listen()
@@ -192,6 +213,54 @@ describe('@m1.2 collab session', () => {
     session.destroy()
     session.destroy()
     expect(destroyed).toEqual([NAME])
+  })
+
+  it('P-2.4 M1.2-A5 saves and restores versions over the connection and tells everyone in the document', async () => {
+    const a = open(async () => issue('good', 'owner'))
+    const b = open(async () => issue('good'))
+    const viewer = open(async () => issue('viewer', 'viewer'))
+    await until(
+      () => a.session.state.synced && b.session.state.synced && viewer.session.state.synced,
+      'everyone to sync'
+    )
+    const heard: VersionChange[] = []
+    const stop = b.session.onVersionChange(change => heard.push(change))
+
+    expect(await a.session.requestVersion({ type: 'version.save', label: 'First draft' })).toEqual({
+      ok: true,
+      snapshotId: SNAPSHOT_ID
+    })
+    const earlier = '77777777-7777-4777-8777-777777777777'
+    expect(await a.session.requestVersion({ type: 'version.restore', snapshotId: earlier })).toEqual({
+      ok: true,
+      snapshotId: earlier
+    })
+    await until(() => heard.length === 2, 'the other person to hear about both')
+    expect(heard).toEqual([
+      { type: 'version.changed', change: 'saved', snapshotId: SNAPSHOT_ID, userId: USER.id },
+      { type: 'version.changed', change: 'restored', snapshotId: earlier, userId: USER.id }
+    ])
+
+    // 只读的人被服务端拒绝；不再监听的人听不到后面的变化。
+    expect(await viewer.session.requestVersion({ type: 'version.save' })).toEqual({ ok: false, error: 'read_only' })
+    stop()
+    await a.session.requestVersion({ type: 'version.save' })
+    expect(heard).toHaveLength(2)
+  })
+
+  it('P-2.4 M1.2-A5 does not leave a version request hanging without a connection or an answer', async () => {
+    const { session } = open(async () => issue('good'), { versionTimeoutMs: 50 })
+    expect(await session.requestVersion({ type: 'version.save' })).toEqual({ ok: false, error: 'offline' })
+    await until(() => session.state.synced, 'the session to sync')
+    expect(await session.requestVersion({ type: 'version.save', label: 'silent' })).toEqual({
+      ok: false,
+      error: 'timeout'
+    })
+
+    const waiting = session.requestVersion({ type: 'version.save', label: 'silent' })
+    session.destroy()
+    expect(await waiting).toEqual({ ok: false, error: 'offline' })
+    expect(await session.requestVersion({ type: 'version.save' })).toEqual({ ok: false, error: 'offline' })
   })
 
   function seeded() {

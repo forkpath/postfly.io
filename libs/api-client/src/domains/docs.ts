@@ -1,10 +1,18 @@
 import type { ApiClient } from '../lib/client'
-import type { CollabToken, CreateDocReq, Doc, SetDocMemberReq, UpdateDocReq } from '@libs/asset-contract'
+import type {
+  CollabToken,
+  CreateDocReq,
+  Doc,
+  ListDocSnapshotsRes,
+  SetDocMemberReq,
+  UpdateDocReq
+} from '@libs/asset-contract'
 
 import {
   collabTokenSchema,
   createDocReqSchema,
   docSchema,
+  listDocSnapshotsResSchema,
   setDocMemberReqSchema,
   updateDocReqSchema
 } from '@libs/asset-contract'
@@ -27,7 +35,8 @@ const base = (organizationId: string) => `/organizations/${encodeURIComponent(or
 
 export const docKeys = {
   all: (organizationId: string) => [...contentKeys.organization(organizationId), 'docs'] as const,
-  doc: (organizationId: string, id: string) => [...docKeys.all(organizationId), 'detail', id] as const
+  doc: (organizationId: string, id: string) => [...docKeys.all(organizationId), 'detail', id] as const,
+  versions: (organizationId: string, id: string) => [...docKeys.all(organizationId), 'versions', id] as const
 } as const
 
 export const docRequests = {
@@ -35,6 +44,9 @@ export const docRequests = {
     docSchema.parse(await api.post<unknown>(base(organizationId), createDocReqSchema.parse(input))),
   get: async (api: ApiClient, { organizationId, id }: DocScope) =>
     docSchema.parse(await api.get<unknown>(`${base(organizationId)}/${id}`)),
+  /** 保存过的版本，新的在前。保存和恢复不走这里：它们作用在打开着的文档上，经协作连接发出。 */
+  versions: async (api: ApiClient, { organizationId, id }: DocScope) =>
+    listDocSnapshotsResSchema.parse(await api.get<unknown>(`${base(organizationId)}/${id}/versions`)),
   /** 令牌 5 分钟有效，不缓存：每次连接或续期都重新取，拿到的是当下的角色。 */
   collabToken: async (api: ApiClient, { organizationId, id }: DocScope) =>
     collabTokenSchema.parse(await api.post<unknown>(`${base(organizationId)}/${id}/collab-token`))
@@ -44,6 +56,10 @@ export const docQueries = {
   doc: createQueryOptionsWithParams<Doc, Error, Doc, DocScope>((api, params) => ({
     queryKey: docKeys.doc(params.organizationId, params.id),
     queryFn: () => docRequests.get(api, params)
+  })),
+  versions: createQueryOptionsWithParams<ListDocSnapshotsRes, Error, ListDocSnapshotsRes, DocScope>((api, params) => ({
+    queryKey: docKeys.versions(params.organizationId, params.id),
+    queryFn: () => docRequests.versions(api, params)
   }))
 }
 

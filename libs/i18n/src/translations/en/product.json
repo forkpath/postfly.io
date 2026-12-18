@@ -400,6 +400,42 @@
       "ownerOnly": "Only the owner can change who has access.",
       "failed": "Couldn't update access. Try again.",
       "done": "Done"
+    },
+    "history": {
+      "button": "Version history",
+      "title": "Version history",
+      "description": "Save a version to come back to. One is also kept every 30 minutes while people are editing.",
+      "name": "Version name",
+      "namePlaceholder": "Name this version (optional)",
+      "save": "Save version",
+      "saving": "Saving…",
+      "empty": "No versions yet. Save one before a big change.",
+      "loadFailed": "Couldn't load the versions. Close and open this panel to try again.",
+      "kind": {
+        "manual": "Saved version",
+        "auto": "Automatic version",
+        "rollback": "Before a restore"
+      },
+      "restore": "Restore",
+      "restoreOf": "Restore {{name}} from {{when}}",
+      "confirm": "Restore this version",
+      "confirmHint": "Everyone in the document will see this version. What's there now is kept as a version first, so nothing is lost.",
+      "cancel": "Cancel",
+      "restoring": "Restoring…",
+      "viewOnly": "You can look at the versions. Only people who can edit can save or restore one.",
+      "offline": "Connect to save or restore a version.",
+      "error": {
+        "invalid": "That version name can't be used.",
+        "read_only": "You can only view this document, so versions can't be changed.",
+        "not_found": "That version is no longer available.",
+        "failed": "Something went wrong. Try again.",
+        "offline": "You're offline. Connect and try again.",
+        "timeout": "The server didn't answer. Try again."
+      },
+      "restoredBy": "{{name}} restored an earlier version.",
+      "restoredBySomeone": "An earlier version was restored.",
+      "restoredByYou": "You restored an earlier version. The text before that is kept in the history.",
+      "dismiss": "Dismiss"
     }
   }
 }
