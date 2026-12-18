@@ -25,21 +25,23 @@ import {
 } from '@libs/ui-web'
 
 import { appConfig } from '~/config/app'
+import { Message, sendMessage } from '~/lib/messaging'
 import { billingQueries } from '~/modules/billing/lib/api'
 
 import { Logout } from './logout'
 
 const AnonymousUser = () => {
   const { t } = useTranslation('auth')
+  // Signing in on the web does not sign the extension in: it asks for its own session instead.
   return (
-    <a
-      href={`${appConfig.url}/auth/login`}
+    <button
+      type="button"
       className={cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'rounded-full')}
-      target="_blank"
+      onClick={() => void sendMessage(Message.SIGN_IN_START)}
     >
       <Icons.LogIn className="size-4" />
       <div className="sr-only">{t('login.cta')}</div>
-    </a>
+    </button>
   )
 }
 

@@ -2,7 +2,7 @@ import { createClient } from '@libs/api-client'
 import { Platform } from '@libs/common'
 
 import { appConfig } from '~/config/app'
-import { getAuthCookieHeader } from '~/lib/auth-cookie'
+import { clearAuthToken, getAuthToken } from '~/lib/auth/token'
 
 // engine 的业务接口有全局前缀 /api/v1（见 services/engine/src/main.ts 的 setGlobalPrefix）。
 // better-auth 走 authClient 不经过该前缀；其他业务 API 都要带 /api/v1。
@@ -13,15 +13,24 @@ export const apiClient = createClient({
   }
 })
 
-// ⚠️ 关键 boilerplate —— 勿删。
-// background service worker 调用本 apiClient 时，Chrome 不会自动携带登录 cookie
-// （SW 无浏览上下文，SameSite=Lax cookie 按跨站丢弃）。这里统一注入，使 apiClient
-// 在 popup / background 任意上下文都能带上登录态。详细原理见 ~/lib/auth-cookie.ts。
-// 在 popup 等页面上下文里这次注入是冗余的，但无害（chrome.cookies 调用毫秒级）。
+// 插件用自己的会话令牌，不带 Web 的 cookie：popup、background（右键菜单、消息处理等）
+// 任意上下文发出的请求都在这里带上令牌。未登录时不带，服务端按未登录处理。
 apiClient.interceptors.request.use(async config => {
-  const cookieHeader = await getAuthCookieHeader()
-  if (cookieHeader) {
-    config.headers.set('Cookie', cookieHeader)
+  const token = await getAuthToken()
+  if (token) {
+    config.headers.set('Authorization', `Bearer ${token}`)
   }
   return config
 })
+
+// 服务端不再认这个令牌（在 Web 的安全设置里被撤销，或已过期）：忘掉它，插件回到未登录。
+apiClient.interceptors.response.use(undefined, async (error: unknown) => {
+  if (isUnauthorized(error)) await clearAuthToken()
+  throw error
+})
+
+function isUnauthorized(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('response' in error)) return false
+  const { response } = error
+  return typeof response === 'object' && response !== null && 'status' in response && response.status === 401
+}

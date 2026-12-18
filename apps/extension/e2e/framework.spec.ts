@@ -42,16 +42,16 @@ test('storage persists across extension page reloads', async ({ context, page, e
   )
 })
 
-test('popup asks signed-out visitors to sign in on the web', async ({ page, extensionId }, testInfo) => {
+test('popup asks signed-out visitors to sign in', async ({ page, extensionId }, testInfo) => {
   await page.goto(`chrome-extension://${extensionId}/popup.html`)
-  await expect(page.getByTestId('popup-sign-in')).toHaveAttribute('href', /\/auth\/login$/)
+  await expect(page.getByTestId('popup-sign-in')).toBeEnabled()
   await expect(page.getByTestId('popup-recent-empty')).toHaveCount(0)
   await page.reload()
   await expect(page.getByTestId('popup-sign-in')).toBeVisible()
   await testInfo.attach('popup-signed-out', { body: await page.screenshot(), contentType: 'image/png' })
 })
 
-test('popup follows the web session and shows the empty recent saves list', async ({
+test('popup shows the empty recent saves list while its own session is valid', async ({
   context,
   page,
   extensionId
@@ -83,6 +83,7 @@ test('popup follows the web session and shows the empty recent saves list', asyn
     })
   )
   await page.goto(`chrome-extension://${extensionId}/popup.html`)
+  await page.evaluate(() => chrome.storage.local.set({ authToken: 'token' }))
   await expect(page.getByTestId('popup-recent-empty')).toBeVisible()
   await expect(page.getByTestId('popup-open-library')).toHaveAttribute('href', /\/library$/)
   await expect(page.getByTestId('popup-sign-in')).toHaveCount(0)
