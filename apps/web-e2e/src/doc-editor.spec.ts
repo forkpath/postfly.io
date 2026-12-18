@@ -1,0 +1,236 @@
+import type { APIRequestContext, Browser, BrowserContext, Page, WebSocketRoute } from '@playwright/test'
+
+import { expect, test } from '@playwright/test'
+
+/* eslint-disable playwright/no-skipped-test -- needs two seeded accounts, the engine, pulse and the databases */
+
+const apiBaseURL = process.env['E2E_API_BASE_URL'] ?? 'http://localhost:8000'
+const origin = new URL(process.env['BASE_URL'] ?? apiBaseURL).origin
+const ownerEmail = process.env['E2E_OWNER_EMAIL']
+const ownerPassword = process.env['E2E_OWNER_PASSWORD']
+const memberEmail = process.env['E2E_MEMBER_EMAIL']
+const memberPassword = process.env['E2E_MEMBER_PASSWORD']
+
+async function signIn(request: APIRequestContext, email: string | undefined, password: string | undefined) {
+  const response = await request.post(`${apiBaseURL}/api/auth/sign-in/email`, {
+    headers: { Origin: origin },
+    data: { email, password, rememberMe: false }
+  })
+  expect(response.ok(), `sign in: ${response.status()} ${await response.text()}`).toBe(true)
+}
+
+async function auth<T>(request: APIRequestContext, method: 'get' | 'post', path: string, data?: object): Promise<T> {
+  const response = await request[method](`${apiBaseURL}/api/auth/organization/${path}`, {
+    headers: { Origin: origin },
+    data
+  })
+  expect(response.ok(), `${path}: ${response.status()} ${await response.text()}`).toBe(true)
+  return (await response.json()) as T
+}
+
+/**
+ * Puts the second account in the first account's workspace (invited and accepted through the same
+ * API the product uses) and makes that workspace the one the second account opens.
+ */
+async function shareWorkspace(owner: APIRequestContext, member: APIRequestContext): Promise<string> {
+  const [workspace] = await auth<Array<{ id: string }>>(owner, 'get', 'list')
+  const organizationId = workspace.id
+  const { members } = await auth<{ members: Array<{ user: { email: string } }> }>(
+    owner,
+    'get',
+    `list-members?organizationId=${organizationId}`
+  )
+  const joined = members.filter(entry => entry.user.email === memberEmail).length
+  const pending = await auth<Array<{ id: string; organizationId: string }>>(member, 'get', 'list-user-invitations')
+  const waiting = pending.filter(invitation => invitation.organizationId === organizationId)
+  const invitationIds = [
+    ...waiting.map(invitation => invitation.id),
+    ...(joined + waiting.length === 0
+      ? [
+          (
+            await auth<{ id: string }>(owner, 'post', 'invite-member', {
+              email: memberEmail,
+              role: 'member',
+              organizationId
+            })
+          ).id
+        ]
+      : [])
+  ]
+  for (const invitationId of invitationIds.slice(0, 1 - joined)) {
+    await auth(member, 'post', 'accept-invitation', { invitationId })
+  }
+  await auth(member, 'post', 'set-active', { organizationId })
+  return organizationId
+}
+
+async function openAs(browser: Browser, email: string | undefined, password: string | undefined) {
+  const context = await browser.newContext()
+  await signIn(context.request, email, password)
+  return context
+}
+
+const editorOf = (page: Page) => page.getByTestId('doc-editor-content')
+
+/** Creates a document from Studio as the owner and returns its address. */
+async function createDoc(page: Page, title: string): Promise<string> {
+  await page.goto('/studio')
+  await page.getByTestId('studio-new-doc').click()
+  await expect(page).toHaveURL(/\/studio\/[^/]+$/)
+  await expect(page.getByTestId('doc-status')).toHaveAttribute('data-status', 'saved')
+  const field = page.getByTestId('doc-title')
+  await field.fill(title)
+  await field.press('Enter')
+  await expect(field).toHaveValue(title)
+  return new URL(page.url()).pathname
+}
+
+/** Deletes the document for good so runs do not pile up. */
+async function removeDoc(request: APIRequestContext, organizationId: string, path: string) {
+  const asset = `${apiBaseURL}/api/v1/organizations/${organizationId}/assets/${path.split('/').pop()}`
+  await request.delete(asset, { headers: { Origin: origin } })
+  await request.delete(`${asset}/permanent`, { headers: { Origin: origin } })
+}
+
+test.describe('@m1.2 document editor', () => {
+  test.skip(!ownerEmail || !ownerPassword, 'E2E owner credentials are required')
+  test.skip(!memberEmail || !memberPassword, 'E2E member credentials are required')
+
+  let owner: BrowserContext
+  let member: BrowserContext
+  let organizationId: string
+
+  test.beforeEach(async ({ browser }) => {
+    owner = await openAs(browser, ownerEmail, ownerPassword)
+    member = await openAs(browser, memberEmail, memberPassword)
+    organizationId = await shareWorkspace(owner.request, member.request)
+  })
+
+  test.afterEach(async () => {
+    await owner.close()
+    await member.close()
+  })
+
+  // M1.2-A1：两个浏览器打开同一篇文档，一方输入，另一方 1 秒内看到，并能看到对方的光标和头像。
+  test('P-2.4 M1.2-A1 two people edit one document and see each other within a second', async () => {
+    const first = await owner.newPage()
+    const title = `e2e-doc-${Date.now()}`
+    const path = await createDoc(first, title)
+
+    await editorOf(first).click()
+    await first.keyboard.type('# Kyoto in 3 days')
+    await first.keyboard.press('Enter')
+    await first.keyboard.type('Be at the Yasaka Pagoda by 7 a.m.')
+    await expect(first.getByTestId('doc-outline').getByRole('button', { name: 'Kyoto in 3 days' })).toBeVisible()
+    await expect(first.getByTestId('doc-word-count')).toContainText('13 words')
+
+    const second = await member.newPage()
+    await second.goto(path)
+    await expect(second.getByTestId('doc-title')).toHaveValue(title)
+    await expect(editorOf(second)).toContainText('Be at the Yasaka Pagoda by 7 a.m.')
+    await expect(second.getByRole('heading', { level: 1, name: 'Kyoto in 3 days' })).toBeVisible()
+
+    // Both faces show in both top bars, and the status line counts both people.
+    for (const page of [first, second]) {
+      await expect(page.getByTestId('doc-presence').getByRole('listitem')).toHaveCount(2)
+      await expect(page.getByTestId('doc-status')).toContainText('2 editing')
+    }
+
+    // What one types reaches the other inside a second, in both directions.
+    await editorOf(second).click()
+    await second.keyboard.press('Control+End')
+    await second.keyboard.type(' The lanes are yours.')
+    await expect(editorOf(first)).toContainText('The lanes are yours.', { timeout: 1000 })
+    await first.keyboard.type(' Go early.')
+    await expect(editorOf(second)).toContainText('Go early.', { timeout: 1000 })
+
+    // Each sees the other's caret with their name on it.
+    await expect(first.getByTestId('doc-remote-caret')).toHaveCount(1)
+    await expect(second.getByTestId('doc-remote-caret')).toHaveCount(1)
+    await expect(second.getByTestId('doc-remote-caret')).toContainText('developer')
+    await first.screenshot({ path: test.info().outputPath('doc-editor-two-people.png') })
+
+    // The document is in Studio's list and opens from there.
+    await second.goto('/studio')
+    await second.getByRole('link', { name: `Open ${title}` }).click()
+    await expect(editorOf(second)).toContainText('Go early.')
+
+    await removeDoc(owner.request, organizationId, path)
+  })
+
+  // M1.2-A2 / A3：断线期间的修改留在本机，刷新后还在，恢复连接后与对方的修改合并。
+  test('P-2.4 M1.2-A2 M1.2-A3 offline edits survive a reload and merge on reconnect', async () => {
+    const first = await owner.newPage()
+    const path = await createDoc(first, `e2e-offline-${Date.now()}`)
+    await editorOf(first).click()
+    await first.keyboard.type('Shared start.')
+    const second = await member.newPage()
+    await second.goto(path)
+    await expect(editorOf(second)).toContainText('Shared start.')
+
+    // The owner loses the collaboration server; the page itself still loads.
+    const line = {
+      cut: (socket: WebSocketRoute) => void socket.close(),
+      restored: (socket: WebSocketRoute) => void socket.connectToServer()
+    }
+    let state: keyof typeof line = 'cut'
+    await owner.routeWebSocket(/\/collab/, socket => line[state](socket))
+    await first.reload()
+    await expect(first.getByTestId('doc-status')).toHaveAttribute('data-status', 'offline')
+    await expect(editorOf(first)).toContainText('Shared start.')
+
+    await editorOf(first).click()
+    await first.keyboard.press('Control+End')
+    await first.keyboard.type(' Written offline.')
+    await editorOf(second).click()
+    await second.keyboard.type(' Written online.')
+    await expect(editorOf(second)).not.toContainText('Written offline.')
+
+    // A reload while still cut off keeps the offline text: it was stored in the browser.
+    await first.reload()
+    await expect(first.getByTestId('doc-status')).toHaveAttribute('data-status', 'offline')
+    await expect(editorOf(first)).toContainText('Shared start. Written offline.')
+    await expect(editorOf(first)).not.toContainText('Written online.')
+
+    // Back online, both sides end up with both edits.
+    state = 'restored'
+    await first.reload()
+    await expect(first.getByTestId('doc-status')).toHaveAttribute('data-status', 'saved')
+    for (const page of [first, second]) {
+      for (const text of ['Shared start.', 'Written offline.', 'Written online.']) {
+        await expect(editorOf(page)).toContainText(text)
+      }
+    }
+
+    await removeDoc(owner.request, organizationId, path)
+  })
+
+  // M1.2-A11：只读成员能看不能改，也不能改共享设置。
+  test('P-2.4 M1.2-A11 a viewer reads the document but cannot change it or its sharing', async () => {
+    const first = await owner.newPage()
+    const path = await createDoc(first, `e2e-viewer-${Date.now()}`)
+    await editorOf(first).click()
+    await first.keyboard.type('Only the owner wrote this.')
+
+    await first.getByRole('button', { name: 'Share' }).click()
+    const dialog = first.getByTestId('doc-share-dialog')
+    await dialog.getByRole('combobox', { name: 'Everyone in this workspace' }).click()
+    await first.getByRole('option', { name: 'Can view' }).click()
+    await expect(dialog.getByRole('combobox', { name: 'Everyone in this workspace' })).toContainText('Can view')
+    await dialog.getByRole('button', { name: 'Done' }).click()
+
+    const second = await member.newPage()
+    await second.goto(path)
+    await expect(editorOf(second)).toContainText('Only the owner wrote this.')
+    await expect(second.getByTestId('doc-status')).toContainText('View only')
+    await expect(editorOf(second)).toHaveAttribute('contenteditable', 'false')
+    await expect(second.getByTestId('doc-title')).toHaveAttribute('readonly', '')
+
+    // The viewer can see who has access but cannot change it.
+    await second.getByRole('button', { name: 'Share' }).click()
+    await expect(second.getByTestId('doc-share-dialog')).toContainText('Only the owner can change who has access.')
+    await expect(second.getByRole('combobox', { name: 'Everyone in this workspace' })).toBeDisabled()
+
+    await removeDoc(owner.request, organizationId, path)
+  })
+})

@@ -22,7 +22,7 @@ playwright.config.ts 与 spec 从进程 env 读取；没有启用文件中的 do
 | `E2E_API_BASE_URL`                                                 | 隔离 Engine 地址             | 默认 http://localhost:8000                      | 测试服务地址；不会自动启动 Engine                                            |
 | `E2E_OWNER_EMAIL` / `E2E_OWNER_PASSWORD`                           | 测试 owner 登录凭据          | 认证场景需要，否则 skip                         | 隔离 DB 预置用户                                                             |
 | `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`                           | 平台管理员登录凭据           | 管理员侧栏场景需要，否则 skip                   | 隔离 DB 预置的平台 admin，不能用组织 admin 替代                              |
-| `E2E_MEMBER_EMAIL` / `E2E_MEMBER_PASSWORD` / `E2E_ORGANIZATION_ID` | 普通成员凭据与预置组织       | 成员权限场景需要，否则 skip                     | 隔离数据准备；组织需对应 owner/member                                        |
+| `E2E_MEMBER_EMAIL` / `E2E_MEMBER_PASSWORD` / `E2E_ORGANIZATION_ID` | 普通成员凭据与预置组织       | 成员权限、文档协作场景需要，否则 skip           | 隔离数据准备；组织需对应 owner/member                                        |
 | `E2E_INVITEE_EMAIL` / `E2E_EMAIL_MOCK_ENABLED`                     | 收件人及邀请测试门禁         | EMAIL_MOCK_ENABLED 必须为 true 才运行邀请场景   | 隔离邮箱/测试替身；flag 不会自动部署 mock                                    |
 | `E2E_STRIPE_VARIANT_ID` / `E2E_PROVIDER_MOCK_ENABLED`              | 测试套餐 ID 与 checkout 门禁 | PROVIDER_MOCK_ENABLED=true 才运行 checkout 场景 | 现有 billing catalog 的 variant ID（不是直接填写任意 price ID）与已部署 mock |
 
