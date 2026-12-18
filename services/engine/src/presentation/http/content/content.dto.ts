@@ -3,11 +3,14 @@ import { createZodDto } from 'nestjs-zod'
 import {
   assetBatchReqSchema,
   completeUploadReqSchema,
+  createDocCommentReqSchema,
+  createDocCommentThreadReqSchema,
   createDocReqSchema,
   createProjectReqSchema,
   createSavedViewReqSchema,
   createTagReqSchema,
   createUploadReqSchema,
+  docCommentThreadParamsSchema,
   docMemberParamsSchema,
   entityParamsSchema,
   listAssetsReqSchema,
@@ -16,6 +19,7 @@ import {
   setDocMemberReqSchema,
   signUploadPartsReqSchema,
   updateAssetReqSchema,
+  updateDocCommentThreadReqSchema,
   updateDocReqSchema,
   updateProjectReqSchema,
   updateSavedViewReqSchema,
@@ -53,3 +57,7 @@ export class CreateDocDto extends createZodDto(createDocReqSchema) {}
 export class UpdateDocDto extends createZodDto(updateDocReqSchema) {}
 export class DocMemberParamsDto extends createZodDto(docMemberParamsSchema) {}
 export class SetDocMemberDto extends createZodDto(setDocMemberReqSchema) {}
+export class DocCommentThreadParamsDto extends createZodDto(docCommentThreadParamsSchema) {}
+export class CreateDocCommentThreadDto extends createZodDto(createDocCommentThreadReqSchema) {}
+export class CreateDocCommentDto extends createZodDto(createDocCommentReqSchema) {}
+export class UpdateDocCommentThreadDto extends createZodDto(updateDocCommentThreadReqSchema) {}

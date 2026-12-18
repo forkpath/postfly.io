@@ -4,6 +4,7 @@ import type {
   AssetVersion,
   CollabToken,
   Doc,
+  DocCommentThread,
   Job,
   ListAssetsReq,
   ListDocSnapshotsRes,
@@ -13,6 +14,7 @@ import type {
   UploadSession,
   UploadStatusRes
 } from '@libs/asset-contract'
+import type { DocCommentThreadView } from '~/application/use-cases/content/doc-comment.use-cases'
 import type { CollabTokenView, DocVersionView, DocView } from '~/application/use-cases/content/doc.use-cases'
 import type { UploadStatusView, UploadView } from '~/application/use-cases/content/upload.use-cases'
 import type { AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
@@ -173,6 +175,15 @@ export function presentDoc(view: DocView): Doc {
 
 export function presentDocVersions(versions: DocVersionView[]): ListDocSnapshotsRes {
   return { items: versions.map(version => ({ ...version, createdAt: version.createdAt.toISOString() })) }
+}
+
+export function presentDocCommentThread(thread: DocCommentThreadView): DocCommentThread {
+  return {
+    ...thread,
+    comments: thread.comments.map(comment => ({ ...comment, createdAt: comment.createdAt.toISOString() })),
+    createdAt: thread.createdAt.toISOString(),
+    updatedAt: thread.updatedAt.toISOString()
+  }
 }
 
 export function presentCollabToken(view: CollabTokenView): CollabToken {
