@@ -59,7 +59,9 @@ export class DocUseCases {
 
   async create(
     scope: ContentScope,
-    input: { title?: string; projectId?: string | null; tagIds?: string[] }
+    input: { title?: string; projectId?: string | null; tagIds?: string[] },
+    /** Runs once the document's id is known and before the document exists, e.g. to store its first text. */
+    prepare?: (id: string) => Promise<void>
   ): Promise<DocView> {
     await this.access.authorize(scope, 'write')
     const projectId = input.projectId ?? null
@@ -78,6 +80,7 @@ export class DocUseCases {
       now
     }).snapshot()
     const doc = Doc.create({ id, organizationId: scope.organizationId, ownerId: scope.userId, now }).snapshot()
+    await prepare?.(id)
     await this.docs.create(asset, doc)
     return this.view(scope, { asset, doc })
   }

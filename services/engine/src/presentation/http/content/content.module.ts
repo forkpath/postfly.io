@@ -6,6 +6,7 @@ import type {
   CollabTokenIssuer,
   ContentEventPublisher,
   DocCommentRepository,
+  DocImportReader,
   DocRepository,
   JobRepository,
   MultipartStorage,
@@ -28,6 +29,7 @@ import { CONTENT_QUERY_HANDLERS } from '~/application/queries/content/content.qu
 import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
 import { CONTENT_ACCESS } from '~/application/use-cases/content/content-access'
 import { DocCommentUseCases } from '~/application/use-cases/content/doc-comment.use-cases'
+import { DocImportUseCases } from '~/application/use-cases/content/doc-import.use-cases'
 import { DocUseCases } from '~/application/use-cases/content/doc.use-cases'
 import { ProjectUseCases, TagUseCases } from '~/application/use-cases/content/project.use-cases'
 import { SavedViewUseCases } from '~/application/use-cases/content/saved-view.use-cases'
@@ -38,6 +40,7 @@ import {
   COLLAB_TOKEN_ISSUER,
   CONTENT_EVENT_PUBLISHER,
   DOC_COMMENT_REPOSITORY,
+  DOC_IMPORT_READER,
   DOC_REPOSITORY,
   DOC_TEXT_STORE,
   DocTextStore,
@@ -50,6 +53,7 @@ import {
 } from '~/domain/content/content.ports'
 import { createCollabTokenIssuer } from '~/infrastructure/content/collab-token.issuer'
 import { ContentAccessPolicy } from '~/infrastructure/content/content-access.policy'
+import { SchemaDocImportReader } from '~/infrastructure/content/doc-import.reader'
 import { ElasticsearchAssetSearch } from '~/infrastructure/content/elasticsearch-asset-search'
 import { MongoDocTextStore } from '~/infrastructure/content/mongo-doc-text.store'
 import { PrismaAssetRepository, PrismaJobRepository } from '~/infrastructure/content/prisma-asset.repository'
@@ -160,6 +164,15 @@ const now = () => new Date()
       ) => new DocUseCases(docs, assets, access, tokens, docText, randomUUID, now),
       inject: [DOC_REPOSITORY, ASSET_REPOSITORY, CONTENT_ACCESS, COLLAB_TOKEN_ISSUER, DOC_TEXT_STORE]
     },
+    {
+      provide: DocImportUseCases,
+      useFactory: (docs: DocUseCases, reader: DocImportReader, docText: DocTextStore, events: ContentEventPublisher) =>
+        new DocImportUseCases(docs, reader, docText, events, now, (docId, error) =>
+          new Logger('DocImport').warn(`Imported document ${docId} was not announced for indexing: ${String(error)}`)
+        ),
+      inject: [DocUseCases, DOC_IMPORT_READER, DOC_TEXT_STORE, CONTENT_EVENT_PUBLISHER]
+    },
+    { provide: DOC_IMPORT_READER, useClass: SchemaDocImportReader },
     {
       provide: DocCommentUseCases,
       useFactory: (docs: DocRepository, comments: DocCommentRepository, access: ContentAccess) =>

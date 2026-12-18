@@ -8,6 +8,7 @@ import { Session } from '@libs/auth-server/nest'
 
 import {
   CreateDocCommand,
+  ImportDocCommand,
   IssueCollabTokenCommand,
   RemoveDocMemberCommand,
   SetDocMemberCommand,
@@ -19,6 +20,7 @@ import {
   CreateDocDto,
   DocMemberParamsDto,
   EntityParamsDto,
+  ImportDocDto,
   OrganizationParamsDto,
   SetDocMemberDto,
   UpdateDocDto
@@ -46,6 +48,16 @@ export class DocController {
     @Body() input: CreateDocDto
   ): Promise<Doc> {
     return presentDoc(await this.commands.execute(new CreateDocCommand(contentScope(session, params), input)))
+  }
+
+  /** Turns an uploaded Markdown, text or HTML file into a document. */
+  @Post('import')
+  async import(
+    @Session() session: AuthenticatedSession,
+    @Param() params: OrganizationParamsDto,
+    @Body() input: ImportDocDto
+  ): Promise<Doc> {
+    return presentDoc(await this.commands.execute(new ImportDocCommand(contentScope(session, params), input)))
   }
 
   @Get(':id')

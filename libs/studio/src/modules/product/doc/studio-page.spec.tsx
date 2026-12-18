@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { DOC_MIME } from '@libs/asset-contract'
+import { DOC_IMPORT_ACCEPT, DOC_IMPORT_MAX_LENGTH, DOC_MIME } from '@libs/asset-contract'
 
 import { STUDIO_DOC_LIMIT, StudioPage } from './studio-page'
 
@@ -143,5 +143,61 @@ describe('@m1.2 P-2.4 Studio', () => {
     fireEvent.click(screen.getByTestId('studio-new-doc'))
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('product:studio.createFailed'))
     expect(server.navigate).not.toHaveBeenCalled()
+  })
+
+  /** A picked file. The test DOM's File cannot be read as text, which every browser's can. */
+  const file = (content: string, name: string) =>
+    Object.assign(new File([content], name), { text: () => Promise.resolve(content) })
+  const pick = (picked: File) =>
+    fireEvent.change(screen.getByTestId('studio-import-file'), { target: { files: [picked] } })
+
+  it('C-2.2 M1.2-A6 imports a Markdown file as a document named after the file and opens it', async () => {
+    renderStudio()
+    await screen.findAllByRole('link')
+    expect(screen.getByTestId('studio-import-file').getAttribute('accept')).toBe(DOC_IMPORT_ACCEPT)
+    pick(file('# Kyoto\n\n- temples\n', 'Kyoto plan.md'))
+    await waitFor(() => expect(server.navigate).toHaveBeenCalledWith({ to: `/studio/${id(9)}` }))
+    expect(server.post).toHaveBeenCalledWith(`/organizations/${ORG}/docs/import`, {
+      format: 'markdown',
+      content: '# Kyoto\n\n- temples\n',
+      title: 'Kyoto plan'
+    })
+    expect(screen.queryByTestId('studio-import-problem')).toBeNull()
+  })
+
+  it('C-2.2 reads text and HTML files by their ending', async () => {
+    renderStudio()
+    await screen.findAllByRole('link')
+    pick(file('plain', 'notes.TXT'))
+    await waitFor(() => expect(server.post).toHaveBeenCalledTimes(1))
+    pick(file('<p>page</p>', 'page.htm'))
+    await waitFor(() => expect(server.post).toHaveBeenCalledTimes(2))
+    expect(server.post.mock.calls.map(call => (call[1] as { format: string; title: string }).format)).toEqual([
+      'text',
+      'html'
+    ])
+  })
+
+  it('C-2.2 refuses other kinds of file and files over the limit without sending them', async () => {
+    renderStudio()
+    await screen.findAllByRole('link')
+    pick(file('PK', 'report.docx'))
+    expect((await screen.findByTestId('studio-import-problem')).textContent).toBe('product:studio.importUnsupported')
+    pick(file('x'.repeat(DOC_IMPORT_MAX_LENGTH + 1), 'huge.txt'))
+    await waitFor(() =>
+      expect(screen.getByTestId('studio-import-problem').textContent).toBe('product:studio.importTooLarge')
+    )
+    expect(server.post).not.toHaveBeenCalled()
+  })
+
+  it('C-2.2 says when an import fails and clears the message on the next try', async () => {
+    server.post.mockRejectedValueOnce(new Error('offline'))
+    renderStudio()
+    await screen.findAllByRole('link')
+    pick(file('hello', 'a.md'))
+    expect((await screen.findByTestId('studio-import-problem')).textContent).toBe('product:studio.importFailed')
+    pick(file('hello', 'a.md'))
+    await waitFor(() => expect(server.navigate).toHaveBeenCalled())
+    expect(screen.queryByTestId('studio-import-problem')).toBeNull()
   })
 })

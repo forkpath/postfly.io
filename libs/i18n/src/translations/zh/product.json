@@ -312,6 +312,12 @@
     "subtitle_one": "{{count}} 篇文档",
     "subtitle_other": "{{count}} 篇文档",
     "new": "新建文档",
+    "import": "导入",
+    "importing": "正在导入…",
+    "importHint": "把 Markdown、TXT 或 HTML 文件导入为文档",
+    "importFailed": "导入失败，请重试。",
+    "importUnsupported": "只能导入 Markdown、TXT 和 HTML 文件。",
+    "importTooLarge": "文件太大，无法导入。上限是 1 MB 文本。",
     "document": "文档",
     "untitled": "未命名",
     "empty": {

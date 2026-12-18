@@ -1,11 +1,17 @@
 import {
+  ASSET_TITLE_MAX_LENGTH,
   assetTypeFromMime,
   COLLAB_COLORS,
   collabColor,
   collabDocumentName,
   createDocReqSchema,
+  DOC_IMPORT_ACCEPT,
+  DOC_IMPORT_MAX_LENGTH,
   DOC_MIME,
+  docImportFormatOf,
+  docImportTitleOf,
   docRoleCanEdit,
+  importDocReqSchema,
   parseCollabDocumentName,
   setDocMemberReqSchema,
   strongerDocRole,
@@ -46,5 +52,41 @@ describe('@m1.2 doc contract', () => {
 
   it('does not let a file upload pose as a rich-text document', () => {
     expect(assetTypeFromMime(DOC_MIME)).toBeNull()
+  })
+})
+
+describe('@m1.2 C-2.2 importing files as documents', () => {
+  it('tells how to read a file from its name and what to call the document', () => {
+    expect(
+      ['plan.md', 'Plan.MARKDOWN', 'notes.txt', 'page.html', 'page.htm', ' a.b.md '].map(docImportFormatOf)
+    ).toEqual(['markdown', 'markdown', 'text', 'html', 'html', 'markdown'])
+    expect(['report.docx', 'photo.png', 'README', 'md', ''].map(docImportFormatOf)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null
+    ])
+    expect(docImportTitleOf('Kyoto plan.md')).toBe('Kyoto plan')
+    expect(docImportTitleOf('a.b.txt')).toBe('a.b')
+    expect(docImportTitleOf('.md')).toBeUndefined()
+    expect(docImportTitleOf(`${'x'.repeat(400)}.md`)).toHaveLength(ASSET_TITLE_MAX_LENGTH)
+    expect(DOC_IMPORT_ACCEPT.split(',').map(ending => docImportFormatOf(`file${ending}`))).not.toContain(null)
+  })
+
+  it('accepts a file within the limit and nothing the importer cannot read', () => {
+    expect(importDocReqSchema.parse({ format: 'text', content: '', title: ' Notes ' })).toEqual({
+      format: 'text',
+      content: '',
+      title: 'Notes'
+    })
+    expect(importDocReqSchema.safeParse({ format: 'text', content: 'x'.repeat(DOC_IMPORT_MAX_LENGTH) }).success).toBe(
+      true
+    )
+    expect(
+      importDocReqSchema.safeParse({ format: 'text', content: 'x'.repeat(DOC_IMPORT_MAX_LENGTH + 1) }).success
+    ).toBe(false)
+    expect(importDocReqSchema.safeParse({ format: 'docx', content: 'x' }).success).toBe(false)
+    expect(importDocReqSchema.safeParse({ format: 'text', content: 'x', ownerId: 'someone' }).success).toBe(false)
   })
 })

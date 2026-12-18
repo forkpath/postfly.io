@@ -221,7 +221,7 @@ export class JobUseCases {
   constructor(
     private readonly jobs: JobRepository,
     private readonly access: ContentAccess,
-    private readonly events: ContentEventPublisher,
+    private readonly events: Pick<ContentEventPublisher, 'jobQueued'>,
     private readonly now: () => Date,
     private readonly logger: { warn(message: string): void }
   ) {}

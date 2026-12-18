@@ -4,7 +4,14 @@ import type { JobSnapshot } from './job.entity'
 import type { ProjectSnapshot, TagSnapshot } from './project.entity'
 import type { SavedViewSnapshot } from './saved-view.entity'
 import type { UploadSession } from './upload-session'
-import type { AssetCreatedPayload, DocCommentStatus, DocRole, DocSnapshotKind, JobType } from '@libs/asset-contract'
+import type {
+  AssetCreatedPayload,
+  DocCommentStatus,
+  DocImportFormat,
+  DocRole,
+  DocSnapshotKind,
+  JobType
+} from '@libs/asset-contract'
 
 export interface Page<TItem> {
   items: TItem[]
@@ -114,6 +121,13 @@ export interface DocTextStore {
   removeAll(assetIds: string[]): Promise<void>
   /** Saved versions of one document of the organization, newest first, without their text. */
   listVersions(organizationId: string, docId: string, limit: number): Promise<DocVersionRecord[]>
+  /** Stores the text a new document starts with, before anyone has opened it. */
+  seed(input: { docId: string; organizationId: string; state: Uint8Array; now: Date }): Promise<void>
+}
+
+/** Turns an uploaded Markdown, text or HTML file into the stored form of a document's text. */
+export interface DocImportReader {
+  read(format: DocImportFormat, content: string): Uint8Array
 }
 
 /** One saved version of a document, as the history lists it. */
@@ -177,6 +191,8 @@ export interface ContentEventPublisher {
   assetCreated(context: ContentEventContext, payload: AssetCreatedPayload): Promise<void>
   /** Tells the job's queue group to run it. Carries the job's id, so repeats of it are recognised. */
   jobQueued(context: ContentEventContext, job: { id: string; type: JobType }): Promise<void>
+  /** The stored text of a document changed outside an editing session; the worker re-reads it. */
+  docChanged(context: ContentEventContext, docId: string): Promise<void>
 }
 
 export const ASSET_REPOSITORY = Symbol('AssetRepository')
@@ -185,6 +201,7 @@ export const PROJECT_REPOSITORY = Symbol('ProjectRepository')
 export const TAG_REPOSITORY = Symbol('TagRepository')
 export const ASSET_SEARCH = Symbol('AssetSearch')
 export const DOC_TEXT_STORE = Symbol('DocTextStore')
+export const DOC_IMPORT_READER = Symbol('DocImportReader')
 export const SAVED_VIEW_REPOSITORY = Symbol('SavedViewRepository')
 export const UPLOAD_SESSION_STORE = Symbol('UploadSessionStore')
 export const MULTIPART_STORAGE = Symbol('MultipartStorage')

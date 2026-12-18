@@ -5,6 +5,7 @@ import type {
   CreateDocReq,
   Doc,
   DocCommentThread,
+  ImportDocReq,
   ListDocCommentThreadsRes,
   ListDocSnapshotsRes,
   SetDocMemberReq,
@@ -18,6 +19,7 @@ import {
   createDocReqSchema,
   docCommentThreadSchema,
   docSchema,
+  importDocReqSchema,
   listDocCommentThreadsResSchema,
   listDocSnapshotsResSchema,
   setDocMemberReqSchema,
@@ -51,6 +53,9 @@ export const docKeys = {
 export const docRequests = {
   create: async (api: ApiClient, { organizationId, ...input }: OrganizationScope & CreateDocReq) =>
     docSchema.parse(await api.post<unknown>(base(organizationId), createDocReqSchema.parse(input))),
+  /** 把 Markdown、TXT、HTML 文件的内容导入成一篇文档；文件本身不保留。 */
+  import: async (api: ApiClient, { organizationId, ...input }: OrganizationScope & ImportDocReq) =>
+    docSchema.parse(await api.post<unknown>(`${base(organizationId)}/import`, importDocReqSchema.parse(input))),
   get: async (api: ApiClient, { organizationId, id }: DocScope) =>
     docSchema.parse(await api.get<unknown>(`${base(organizationId)}/${id}`)),
   /** 保存过的版本，新的在前。保存和恢复不走这里：它们作用在打开着的文档上，经协作连接发出。 */
@@ -84,6 +89,9 @@ export const docQueries = {
 export const docMutations = {
   create: createMutationWithParamsFactory<Doc, Error, CreateDocReq, OrganizationScope>(
     (api, input, { organizationId }) => docRequests.create(api, { organizationId, ...input })
+  ),
+  import: createMutationWithParamsFactory<Doc, Error, ImportDocReq, OrganizationScope>(
+    (api, input, { organizationId }) => docRequests.import(api, { organizationId, ...input })
   ),
   share: createMutationWithParamsFactory<Doc, Error, { id: string } & UpdateDocReq, OrganizationScope>(
     async (api, { id, ...data }, { organizationId }) =>

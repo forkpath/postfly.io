@@ -9,11 +9,13 @@ import {
   assetDetailSchema,
   COLLAB_TOKEN_TTL_SECONDS,
   collabTokenSchema,
+  DOC_IMPORT_MAX_LENGTH,
   DOC_MIME,
   docSchema,
   listAssetsResSchema,
   listDocSnapshotsResSchema
 } from '@libs/asset-contract'
+import { docJsonToText, docStateToJson } from '@libs/doc-schema'
 import { DocContentDao, DocSnapshotDao } from '@libs/mongo-dao'
 import { prisma } from '@libs/pg-dao'
 import { collabTokenSecretFromEnvironment, createCollabTokenCodec } from '@libs/server-collab'
@@ -276,6 +278,66 @@ describe('@m1.2 Documents over production HTTP and PostgreSQL', () => {
       (await request(route(`/docs/${doc.id}/versions`, otherOrgId), 'GET', undefined, stranger.cookie)).status
     ).toBe(404)
     expect((await request(route('/docs/not-a-uuid/versions'))).status).toBe(400)
+  })
+
+  it('C-2.2 M1.2-A6 imports a Markdown file as a document with its structure, inside the organization', async () => {
+    const content = [
+      '# Kyoto in 3 days',
+      'See [the map](https://example.com/map).',
+      '- temples\n- food',
+      '| Place | Opens |\n| --- | --- |\n| Kiyomizu-dera | 6:00 |',
+      '```ts\nconst days = 3\n```',
+      '<script>alert(1)</script>'
+    ].join('\n\n')
+    const doc = await data(
+      await request(route('/docs/import'), 'POST', { format: 'markdown', content, title: 'Kyoto' }),
+      docSchema,
+      201
+    )
+    expect(doc).toMatchObject({ title: 'Kyoto', role: 'owner' })
+    const stored = await app.get(DocContentDao).load(doc.id)
+    expect(stored?.organizationId).toBe(orgId)
+    const json = docStateToJson(stored?.state ?? new Uint8Array())
+    expect(json.content?.map(node => node.type)).toEqual(['heading', 'paragraph', 'bulletList', 'table', 'codeBlock'])
+    expect(JSON.stringify(json)).toContain('https://example.com/map')
+    expect(JSON.stringify(json)).not.toContain('alert')
+    // 它就是一篇普通文档：资产库里看得到，别的组织看不到。
+    expect((await data(await request(route(`/docs/${doc.id}`)), docSchema)).id).toBe(doc.id)
+    expect((await request(route(`/docs/${doc.id}`, otherOrgId), 'GET', undefined, stranger.cookie)).status).toBe(404)
+
+    // 纯文本和 HTML 也能导入；没有标题时用默认标题。
+    const plain = await data(
+      await request(route('/docs/import'), 'POST', { format: 'text', content: 'one\n\ntwo' }, member.cookie),
+      docSchema,
+      201
+    )
+    expect(plain.role).toBe('owner')
+    const html = await data(
+      await request(route('/docs/import'), 'POST', { format: 'html', content: '<h2>Notes</h2><p>hello</p>' }),
+      docSchema,
+      201
+    )
+    expect(docJsonToText(docStateToJson((await app.get(DocContentDao).load(html.id))?.state ?? new Uint8Array()))).toBe(
+      'Notes\nhello'
+    )
+
+    // 比默认请求体上限大的文件也收；超过导入上限的不收。
+    const large = 'word '.repeat(60_000)
+    expect((await request(route('/docs/import'), 'POST', { format: 'text', content: large })).status).toBe(201)
+    const tooLarge = 'x'.repeat(DOC_IMPORT_MAX_LENGTH + 1)
+    expect((await request(route('/docs/import'), 'POST', { format: 'text', content: tooLarge })).status).toBe(400)
+
+    expect((await request(route('/docs/import'), 'POST', { format: 'docx', content: 'x' })).status).toBe(400)
+    expect((await request(route('/docs/import'), 'POST', { format: 'text' })).status).toBe(400)
+    expect((await request(route('/docs/import'), 'POST', { format: 'text', content: 'x' }, '')).status).toBe(401)
+    expect(
+      (await request(route('/docs/import'), 'POST', { format: 'text', content: 'x' }, stranger.cookie)).status
+    ).toBe(403)
+    const before = await prisma.asset.count({ where: { organizationId: orgId } })
+    expect(
+      (await request(route('/docs/import'), 'POST', { format: 'text', content: 'x', projectId: randomUUID() })).status
+    ).toBe(400)
+    expect(await prisma.asset.count({ where: { organizationId: orgId } })).toBe(before)
   })
 
   it('rejects malformed input', async () => {

@@ -312,6 +312,12 @@
     "subtitle_one": "{{count}} document",
     "subtitle_other": "{{count}} documents",
     "new": "New document",
+    "import": "Import",
+    "importing": "Importing…",
+    "importHint": "Import a Markdown, text or HTML file as a document",
+    "importFailed": "Couldn't import that file. Try again.",
+    "importUnsupported": "Only Markdown, text and HTML files can be imported.",
+    "importTooLarge": "That file is too large to import. The limit is 1 MB of text.",
     "document": "Document",
     "untitled": "Untitled",
     "empty": {

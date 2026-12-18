@@ -82,7 +82,7 @@ export class UploadUseCases {
     private readonly sessions: UploadSessionStore,
     private readonly storage: MultipartStorage,
     private readonly assets: AssetRepository,
-    private readonly events: ContentEventPublisher,
+    private readonly events: Pick<ContentEventPublisher, 'assetCreated'>,
     private readonly access: ContentAccess,
     private readonly newId: () => string,
     private readonly now: () => Date,

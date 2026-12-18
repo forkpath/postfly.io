@@ -1989,6 +1989,12 @@ export type I18nTranslations = {
             "subtitle_one": string;
             "subtitle_other": string;
             "new": string;
+            "import": string;
+            "importing": string;
+            "importHint": string;
+            "importFailed": string;
+            "importUnsupported": string;
+            "importTooLarge": string;
             "document": string;
             "untitled": string;
             "empty": {

@@ -69,6 +69,46 @@ export const createDocReqSchema = z.strictObject({
 })
 export type CreateDocReq = z.infer<typeof createDocReqSchema>
 
+/** The most text one imported file may hold, in characters. */
+export const DOC_IMPORT_MAX_LENGTH = 1_000_000
+
+export const docImportFormatSchema = z.enum(['markdown', 'text', 'html'])
+export type DocImportFormat = z.infer<typeof docImportFormatSchema>
+
+/** A Markdown, text or HTML file to turn into a document; the file itself is not kept. */
+export const importDocReqSchema = createDocReqSchema.extend({
+  format: docImportFormatSchema,
+  content: z.string().max(DOC_IMPORT_MAX_LENGTH)
+})
+export type ImportDocReq = z.infer<typeof importDocReqSchema>
+
+/** File name endings that can be imported, as a file picker takes them. */
+export const DOC_IMPORT_ACCEPT = '.md,.markdown,.txt,.html,.htm'
+
+const DOC_IMPORT_FORMATS: Record<string, DocImportFormat> = {
+  md: 'markdown',
+  markdown: 'markdown',
+  txt: 'text',
+  html: 'html',
+  htm: 'html'
+}
+
+/** How to read a file, going by its name; null when it is not something that can be imported. */
+export function docImportFormatOf(fileName: string): DocImportFormat | null {
+  const ending = /\.([a-z]+)$/i.exec(fileName.trim())?.[1]?.toLowerCase()
+  return (ending && DOC_IMPORT_FORMATS[ending]) || null
+}
+
+/** The title an imported file starts with: its name without the ending. */
+export function docImportTitleOf(fileName: string): string | undefined {
+  const title = fileName
+    .trim()
+    .replace(/\.[a-z]+$/i, '')
+    .trim()
+    .slice(0, ASSET_TITLE_MAX_LENGTH)
+  return title === '' ? undefined : title
+}
+
 export const updateDocReqSchema = z.strictObject({ workspaceRole: docWorkspaceRoleSchema })
 export type UpdateDocReq = z.infer<typeof updateDocReqSchema>
 
