@@ -109,7 +109,7 @@ pnpm nx run extension:e2e
 pnpm nx run extension:smoke
 ```
 
-`extension:e2e` 自动构建 `build-e2e/chrome-mv3-e2e`，使用固定本地地址并关闭可选监控/分析提供商，每个用例创建并清理独立 Chromium profile。它验证五个扩展页面的 background messaging、重新加载、真实 storage，以及 content script 的交互。只替换外部 HTTP 认证响应，不替换扩展消息或 storage。测试构建没有认证绕过，与正式产物目录隔离。
+`extension:e2e` 自动构建 `build-e2e/chrome-mv3-e2e`，使用固定本地地址并关闭可选监控/分析提供商，每个用例创建并清理独立 Chromium profile。它验证五个扩展页面的 background messaging、重新加载、真实 storage，以及插件登录和右键存图（页面内取图、上传、未登录暂存后续传）。页面发出的认证请求由 Playwright 替换；后台脚本的请求 Playwright 拦不到，由 `e2e/stub-server.ts` 在测试构建写死的本地地址上应答，用例文件因此串行执行。扩展消息、storage、权限和注入页面的代码都是真实的。测试构建没有认证绕过，与正式产物目录隔离。
 
 在 `apps/extension/e2e` 添加用例并从 `./fixtures` 导入 `test` 和 `expect`。fixture 提供真实 `context`、`page`、`extensionId`，自动收集页面错误、trace、失败截图并关闭浏览器、删除 profile。报告位于 `dist/test-results/extension/e2e`；查看 HTML 报告可用 `pnpm exec playwright show-report dist/test-results/extension/e2e/html`。Firefox 的构建检查不等于 Firefox 扩展运行验收。
 
