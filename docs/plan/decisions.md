@@ -39,6 +39,7 @@
 | D-028 | 2026-12-18 | M1.2 | 文档保存后的字数与正文搜索：pulse 发 `doc.changed`，worker 从已存正文推导        | 待复盘 |
 | D-029 | 2026-12-18 | M1.2 | 文档版本：保存与恢复走协作连接，恢复是一次普通编辑，恢复前的内容先留一版         | 待复盘 |
 | D-030 | 2026-12-18 | M1.2 | 文档评论：线程挂在正文标记上，能打开文档的人都能回复，脱离由 worker 跟随保存判定 | 待复盘 |
+| D-031 | 2026-12-18 | M1.2 | 文档导入：文件内容在服务端按文档结构转换，生成一篇普通文档，原文件不保留         | 待复盘 |
 
 ## D-001 决策记录放在仓库
 
@@ -352,3 +353,17 @@
 - **理由**：标记随文字一起参与协作合并，位置不需要另外维护；判定放在 worker 里，保存一次算一次，重复投递结果不变，也不依赖任何人开着页面。通知只是「去重新取」的提醒，不带内容，所以只读成员也可以发，不会成为绕过权限写数据的通道。
 - **代价**：刚发起的线程在「带标记的那次保存」到达 worker 之前，服务端可能短暂记为已脱离（开着文档的人看不到这个中间状态，因为界面按编辑器里的标记算）。没有 @ 提及和通知；评论不能编辑，只能删除整个线程；账号被删除后评论保留，作者显示为空。离线时不能发起评论。恢复旧版本会把正文换成那个版本的内容，之后才加的线程因此脱离。桌面端与 Web 共用这套界面，桌面端的自动化用例没有单独覆盖评论面板。
 - **如果要改**：约定与上限在 `libs/asset-contract/src/lib/doc-comment.ts`；权限规则在 `services/engine/src/application/use-cases/content/doc-comment.use-cases.ts`；脱离判定在 `services/worker/src/jobs/doc-changed.handler.ts`；通知转发在 `libs/server-collab/src/lib/collab-server.ts`；界面在 `libs/studio/src/modules/product/doc/comments-panel.tsx`、`comment-anchors.ts`。
+
+## D-031 文档导入：文件内容在服务端按文档结构转换，生成一篇普通文档，原文件不保留
+
+- **背景**：计划要求 Markdown、TXT、HTML 上传后转成富文本文档（C-2.2），验收要求标题、列表、表格、代码块、链接完整保留。需要定：在哪里转换、导入的文件要不要留一份、文件多大、夹带的脚本怎么处理。
+- **选择**：
+  - 入口在 Studio 的「导入」按钮：浏览器读出文件文本，一次发给 engine（`POST organizations/:id/docs/import`，带格式、文本和可选标题），标题默认取文件名去掉扩展名。格式按扩展名判断：`.md` / `.markdown`、`.txt`、`.html` / `.htm`，其他文件当场拒绝，不发请求。
+  - 转换只在服务端做（`@libs/doc-schema/server` 的 `importToDocJson`，沿用 D-025）：Markdown 先按 GitHub 风格（表格、任务列表、删除线）转成 HTML，再和 HTML 导入走同一条路，由文档的 schema 过滤，schema 不认识的东西（脚本、样式、iframe、事件属性、`javascript:` 链接）进不了文档。纯文本按空行分段，保留单个换行，文本里像标记的内容原样当文字。
+  - Markdown 里同一个列表混着普通条目和打勾条目时，按连续的同类条目拆成普通列表和任务列表。
+  - 导入的 HTML 里带的评论锚点和资产嵌入会去掉：它们属于原来的文档，不属于这份副本。
+  - 导入结果是一篇普通文档，归导入的人所有，之后和新建的文档没有区别；原文件不保留，也不占存储配额。正文在文档建立之前先写入 MongoDB，建文档失败时再删掉，保证不会出现「有文档、没正文」；之后由 engine 发一条 `doc.changed`，worker 照常算字数、进搜索。
+  - 上限是 100 万字符（约 1 MB 文本）。超过的文件在浏览器里就拒绝，服务端再校验一次。这个接口单独放宽了请求体上限，其他接口不变。
+- **理由**：转换放在服务端，Web、桌面和以后的移动端、浏览器插件得到的结果一致，安全过滤也只有一处；浏览器不用带 Markdown 解析器。导入成普通文档而不是「文件 + 文档」两份，资产库里不会出现重复条目。
+- **代价**：资产库里已经上传的 Markdown / TXT 文件还不能一键转成文档，只能重新从 Studio 导入（以后可以给资产详情加「转为文档」，复用同一个转换）。图片不导入：Markdown 和 HTML 里的图片会被丢掉，因为文档里的图片应当是资产库里的资产，这要等资产嵌入在编辑器里可用。HTML 导入只保留结构，不保留样式和版式。一次只能导入一个文件，不能拖拽。通知搜索失败时不让导入失败：文档已建好，只记一条警告，等下一次编辑保存时进搜索。DOCX 导入属 M4.1。
+- **如果要改**：转换在 `libs/doc-schema/src/lib/import.ts`；上限和扩展名在 `libs/asset-contract/src/lib/doc.ts`（`DOC_IMPORT_MAX_LENGTH`、`DOC_IMPORT_ACCEPT`、`docImportFormatOf`）；服务端流程在 `services/engine/src/application/use-cases/content/doc-import.use-cases.ts`，请求体上限在 `services/engine/src/application.ts`；界面在 `libs/studio/src/modules/product/doc/studio-page.tsx`。
