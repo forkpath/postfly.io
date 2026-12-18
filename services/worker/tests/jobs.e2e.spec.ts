@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { INestApplication } from '@nestjs/common'
-import type { AssetCreatedPayload, AssetType } from '@libs/asset-contract'
+import type { AssetCreatedPayload, AssetType, DocChangedPayload } from '@libs/asset-contract'
 import type { EventEnvelopeV1 } from '@libs/platform-contract'
 
 import { NestFactory } from '@nestjs/core'
@@ -22,11 +22,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   ASSET_CREATED_EVENT,
   assetStorageKey,
+  DOC_CHANGED_EVENT,
+  DOC_MIME,
   JOB_QUEUES,
   JOB_UPDATED_EVENT,
   jobQueueName,
   jobUpdatedPayloadSchema
 } from '@libs/asset-contract'
+import { docJsonToState } from '@libs/doc-schema'
+import { DocContentDao } from '@libs/mongo-dao'
 import { Prisma, prisma } from '@libs/pg-dao'
 import { isEventEnvelopeV1, PLATFORM_EVENT_EXCHANGE, PULSE_ORGANIZATION_EVENTS_CHANNEL } from '@libs/platform-contract'
 import { ASSET_SEARCH_INDEX, AssetSearchIndex } from '@libs/server-elasticsearch'
@@ -481,6 +485,108 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     expect(await find(`trip ${word}`)).toEqual([])
     expect(await find(word)).toEqual([byTitle])
     expect(await find(word, otherOrganizationId)).toEqual([elsewhere])
+  })
+
+  it('@m1.2 P-2.4 M1.2-A7 M1.2-A12 follows a saved document: word count, body text in search, a repeated message handled once', async () => {
+    const contents = app.get(DocContentDao)
+    const indexer = app.get(SearchIndexer)
+    const index = app.get<AssetSearchIndex>(ASSET_SEARCH_INDEX)
+    const word = `beacon${randomUUID().replace(/-/g, '').slice(0, 10)}`
+    const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
+    const find = async (q: string, owner = organizationId) => {
+      await index.refresh()
+      return index.matchingIds(owner, q)
+    }
+    const write = (docId: string, lines: string[], owner = organizationId) =>
+      contents.store({
+        docId,
+        organizationId: owner,
+        state: docJsonToState({ type: 'doc', content: lines.map(paragraph) }),
+        now: new Date()
+      })
+    const newDocument = async (owner = organizationId) =>
+      (
+        await prisma.asset.create({
+          data: {
+            // Engine names every asset with a UUID; the column default is only a fallback.
+            id: randomUUID(),
+            organizationId: owner,
+            userId,
+            type: 'doc',
+            title: 'Untitled',
+            status: 'ready',
+            mime: DOC_MIME,
+            sizeBytes: 0n,
+            doc: { create: { organizationId: owner } }
+          }
+        })
+      ).id
+    const changed = (docId: string, actorOrganizationId = organizationId): EventEnvelopeV1<DocChangedPayload> => ({
+      id: randomUUID(),
+      type: DOC_CHANGED_EVENT,
+      version: 1,
+      occurredAt: new Date().toISOString(),
+      correlationId: randomUUID(),
+      actor: { userId, organizationId: actorOrganizationId },
+      payload: { docId }
+    })
+    const send = (envelope: EventEnvelopeV1<DocChangedPayload>) =>
+      amqp.publish(PLATFORM_EVENT_EXCHANGE, DOC_CHANGED_EVENT, envelope, { persistent: true, messageId: envelope.id })
+    const handled = (id: string) =>
+      prisma.inboxMessage.findUnique({
+        where: { consumer_messageId: { consumer: 'worker.jobs.index.v1', messageId: id } }
+      })
+    const wordCount = async (docId: string) =>
+      (await prisma.doc.findUniqueOrThrow({ where: { assetId: docId } })).wordCount
+
+    const docId = await newDocument()
+    const elsewhere = await newDocument(otherOrganizationId)
+    await write(docId, [`The ${word} keeper wrote every night`, '灯塔守夜人'])
+    await write(elsewhere, [`Another ${word} story`], otherOrganizationId)
+
+    const first = changed(docId)
+    await send(first)
+    await expect.poll(async () => (await handled(first.id))?.status).toBe('processed')
+    expect(await wordCount(docId)).toBe(11)
+    const afterFirst = (await asset(docId)).updatedAt
+
+    // The same message delivered again is recognised by its id and not run a second time.
+    await send(first)
+    const marker = changed(elsewhere, otherOrganizationId)
+    await send(marker)
+    await expect.poll(async () => (await handled(marker.id))?.status).toBe('processed')
+    expect(await handled(first.id)).toMatchObject({ status: 'processed', attemptCount: 1 })
+    expect((await asset(docId)).updatedAt).toEqual(afterFirst)
+
+    // A new message for text that did not change leaves the count and the asset as they are.
+    const again = changed(docId)
+    await send(again)
+    await expect.poll(async () => (await handled(again.id))?.status).toBe('processed')
+    expect(await wordCount(docId)).toBe(11)
+    expect((await asset(docId)).updatedAt).toEqual(afterFirst)
+
+    // A sentence from the body finds the document, in its own organization only.
+    await indexer.sync(new Date())
+    expect(await find(`${word} keeper wrote`)).toEqual([docId])
+    expect(await find('守夜人')).toContain(docId)
+    expect(await find(word, otherOrganizationId)).toEqual([elsewhere])
+
+    // A message naming another organization's document changes nothing there.
+    await write(elsewhere, [`Another ${word} story`, 'with more words now'], otherOrganizationId)
+    const forged = changed(elsewhere)
+    await send(forged)
+    await expect.poll(async () => (await handled(forged.id))?.status).toBe('processed')
+    expect(await wordCount(elsewhere)).toBe(3)
+
+    // An edit is picked up by the next message and the next indexing pass.
+    await write(docId, ['Rewritten from scratch'])
+    const edit = changed(docId)
+    await send(edit)
+    await expect.poll(async () => (await handled(edit.id))?.status).toBe('processed')
+    expect(await wordCount(docId)).toBe(3)
+    await indexer.sync(new Date())
+    expect(await find(`${word} keeper`)).toEqual([])
+    expect(await find('rewritten scratch')).toContain(docId)
   })
 
   it('@m1.1 draws a WebP thumbnail for pictures and video and a waveform for audio, stored as a rendition', async () => {

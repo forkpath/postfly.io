@@ -1,3 +1,4 @@
+import type { DocContentDao } from '@libs/mongo-dao'
 import type { PrismaService } from '@libs/pg-dao'
 import type { AssetSearchDocument, AssetSearchIndex } from '@libs/server-elasticsearch'
 
@@ -6,6 +7,7 @@ import { Logger } from '@nestjs/common'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  SEARCH_INDEX_BODY_LIMIT,
   SEARCH_INDEX_OVERLAP_MS,
   SEARCH_INDEX_REMOVAL_MARGIN_MS,
   SearchIndexer,
@@ -14,6 +16,8 @@ import {
 
 // The indexer only needs the client's shape; the real module opens a database connection on import.
 vi.mock('@libs/pg-dao', () => ({ PrismaService: class {} }))
+// Same for the document store: its module pulls in the database driver.
+vi.mock('@libs/mongo-dao', () => ({ DocContentDao: class {} }))
 
 const now = new Date('2026-12-18T00:00:00.000Z')
 const at = (secondsAgo: number) => new Date(now.getTime() - secondsAgo * 1000)
@@ -26,6 +30,7 @@ interface Row {
   project: { name: string } | null
   tags: Array<{ tag: { name: string } }>
   versions: Array<{ storageKey: string }>
+  doc: { assetId: string } | null
 }
 
 const row = (id: string, updatedAt: Date, extra: Partial<Row> = {}): Row => ({
@@ -36,13 +41,17 @@ const row = (id: string, updatedAt: Date, extra: Partial<Row> = {}): Row => ({
   project: null,
   tags: [],
   versions: [{ storageKey: `org/org-1/asset/${id}/v1/${id}.png` }],
+  doc: null,
   ...extra
 })
 
 type Where = { OR: [{ updatedAt: { gt: Date } }, { updatedAt: Date; id: { gt: string } }] }
 
 /** An in-memory asset table that honours the keyset the indexer pages with, and a recording index. */
-function harness(rows: Row[], newest: Date | null = null) {
+function harness(rows: Row[], newest: Date | null = null, bodies: Record<string, string> = {}) {
+  const texts = vi.fn(
+    async (ids: string[]) => new Map(ids.flatMap(id => (id in bodies ? [[id, bodies[id]] as [string, string]] : [])))
+  )
   const findMany = vi.fn(async ({ where, take }: { where: Where; take: number }) => {
     const [later, same] = where.OR
     return rows
@@ -67,9 +76,10 @@ function harness(rows: Row[], newest: Date | null = null) {
   }
   const indexer = new SearchIndexer(
     { asset: { findMany } } as unknown as PrismaService,
+    { texts } as unknown as DocContentDao,
     index as unknown as AssetSearchIndex
   )
-  return { indexer, index, findMany, written }
+  return { indexer, index, findMany, written, texts }
 }
 
 describe('@m1.1 P-4.2 SearchIndexer', () => {
@@ -97,6 +107,31 @@ describe('@m1.1 P-4.2 SearchIndexer', () => {
       updatedAt: at(5),
       syncedAt: now
     })
+  })
+
+  it('@m1.2 P-2.4 adds the body text of documents written in the editor, read once per page of rows', async () => {
+    const h = harness(
+      [
+        row('doc-1', at(9), { doc: { assetId: 'doc-1' }, versions: [] }),
+        row('picture', at(8)),
+        row('doc-empty', at(7), { doc: { assetId: 'doc-empty' }, versions: [] })
+      ],
+      null,
+      { 'doc-1': 'The lighthouse keeper wrote every night.' }
+    )
+    await h.indexer.sync(now)
+    // Only editor documents are looked up; one without derived text keeps its names alone.
+    expect(h.texts).toHaveBeenCalledExactlyOnceWith(['doc-1', 'doc-empty'])
+    const text = Object.fromEntries(h.written.map(document => [document.id, document.text]))
+    expect(text['doc-1']).toEqual(['Title doc-1', 'The lighthouse keeper wrote every night.'])
+    expect(text['doc-empty']).toEqual(['Title doc-empty'])
+    expect(text['picture']).toEqual(['Title picture', 'picture.png'])
+  })
+
+  it('@m1.2 leaves the end of a very long document out of the index', () => {
+    const body = 'x'.repeat(SEARCH_INDEX_BODY_LIMIT + 10)
+    const document = toSearchDocument(row('long', at(1), { doc: { assetId: 'long' }, versions: [] }), now, body)
+    expect(document.text[1]).toHaveLength(SEARCH_INDEX_BODY_LIMIT)
   })
 
   it('writes only what changed since the newest change the index holds, minus the overlap', async () => {
@@ -138,7 +173,7 @@ describe('@m1.1 P-4.2 SearchIndexer', () => {
 
   it('does nothing without a search index', async () => {
     const findMany = vi.fn()
-    const indexer = new SearchIndexer({ asset: { findMany } } as unknown as PrismaService, null)
+    const indexer = new SearchIndexer({ asset: { findMany } } as unknown as PrismaService, {} as DocContentDao, null)
     expect(await indexer.sync(now, true)).toEqual({ indexed: 0, removed: 0 })
     indexer.onApplicationBootstrap()
     await indexer.onModuleDestroy()

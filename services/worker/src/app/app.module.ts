@@ -8,6 +8,7 @@ import { ASSET_SEARCH_INDEX, assetSearchIndexFromEnvironment } from '@libs/serve
 import { RabbitmqModule } from '@libs/server-rabbitmq'
 import { RedisModule } from '@libs/server-redis'
 
+import { DocChangedHandler } from '~/jobs/doc-changed.handler'
 import { JobDispatcher } from '~/jobs/job-dispatch'
 import { JobEventsPublisher } from '~/jobs/job-events.publisher'
 import { JobQueueSubscriber } from '~/jobs/job-queue.subscriber'
@@ -84,6 +85,7 @@ const workerConfig = () => ({
     JobDispatcher,
     MediaMetadataJob,
     MediaPreviewJob,
+    DocChangedHandler,
     JobQueueSubscriber,
     JobScheduler,
     TrashPurger,
