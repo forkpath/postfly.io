@@ -71,7 +71,7 @@ export const JOB_QUEUE_TRIGGERS: Readonly<Record<JobQueue, readonly string[]>> =
   flow: [],
   ingest: [],
   publish: [],
-  index: [],
+  index: ['doc.changed'],
   notify: []
 }
 
