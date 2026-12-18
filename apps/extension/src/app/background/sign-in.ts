@@ -25,7 +25,7 @@ let polling: Promise<void> | null = null
  * opens, so the waiting happens here; the state lives in storage, and this is called again when
  * the worker starts and when the popup opens, in case the browser stopped the worker meanwhile.
  */
-export function resumeSignIn(): void {
+function resumeSignIn(): void {
   polling ??= finishSignIn(deps)
     .catch(error => logger.error('Extension sign-in failed:', error))
     .finally(() => {
@@ -33,13 +33,13 @@ export function resumeSignIn(): void {
     })
 }
 
-export function registerSignIn(): void {
-  onMessage(Message.SIGN_IN_START, async () => {
-    const pending = await startSignIn(deps)
-    await browser.tabs.create({ url: pending.approvalUrl })
-    resumeSignIn()
-  })
-  onMessage(Message.SIGN_IN_RESUME, () => resumeSignIn())
-  onMessage(Message.SIGN_IN_CANCEL, () => cancelSignIn(signInStore))
+// Registered when this module loads, like the other message handlers: WXT reads the background
+// entry at install time without any configuration, and it leaves side-effect imports out then.
+onMessage(Message.SIGN_IN_START, async () => {
+  const pending = await startSignIn(deps)
+  await browser.tabs.create({ url: pending.approvalUrl })
   resumeSignIn()
-}
+})
+onMessage(Message.SIGN_IN_RESUME, () => resumeSignIn())
+onMessage(Message.SIGN_IN_CANCEL, () => cancelSignIn(signInStore))
+resumeSignIn()
