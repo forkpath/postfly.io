@@ -1,6 +1,6 @@
 import type { ContentScope } from './content-access'
 import type { AssetSnapshot } from '~/domain/content/asset.entity'
-import type { DocMemberProfile } from '~/domain/content/content.ports'
+import type { DocMemberProfile, DocVersionRecord } from '~/domain/content/content.ports'
 import type { DocSnapshot } from '~/domain/content/doc.entity'
 
 import { describe, expect, it, vi } from 'vitest'
@@ -35,7 +35,7 @@ function harness() {
     'org-1': ['user-owner', 'user-colleague'],
     'org-2': ['user-owner']
   }
-  const state = { references: true }
+  const state: { references: boolean; versions: DocVersionRecord[] } = { references: true, versions: [] }
   const docs = {
     create: vi.fn(async (asset: AssetSnapshot, doc: DocSnapshot) => {
       rows.set(doc.id, { asset, doc })
@@ -69,15 +69,17 @@ function harness() {
     }))
   }
   const assets = { ownsReferences: vi.fn(async () => state.references) }
+  const text = { listVersions: vi.fn(async (): Promise<DocVersionRecord[]> => state.versions) }
   const useCases = new DocUseCases(
     docs,
     assets,
     access,
     tokens,
+    text,
     () => `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`,
     () => now
   )
-  return { useCases, docs, tokens, rows, people, state }
+  return { useCases, docs, tokens, text, rows, people, state }
 }
 
 describe('@m1.2 DocUseCases', () => {
@@ -194,6 +196,41 @@ describe('@m1.2 DocUseCases', () => {
     expect(await reason(() => useCases.create(outsider, {}))).toBe('forbidden:forbidden')
     expect(await reason(() => useCases.issueCollabToken(outsider, asset.id))).toBe('forbidden:forbidden')
     expect(tokens.issue).not.toHaveBeenCalled()
+  })
+
+  it('P-2.4 M1.2-A5 lists saved versions with who saved them, for everyone who can open the document', async () => {
+    const { useCases, state, text } = harness()
+    const { asset } = await useCases.create(owner, {})
+    await useCases.shareWithWorkspace(owner, asset.id, 'viewer')
+    state.versions = [
+      { id: 'v-3', kind: 'rollback', label: null, authorId: 'user-colleague', wordCount: 12, createdAt: now },
+      { id: 'v-2', kind: 'auto', label: null, authorId: null, wordCount: 9, createdAt: now },
+      { id: 'v-1', kind: 'manual', label: 'First draft', authorId: 'user-gone', wordCount: 4, createdAt: now }
+    ]
+    // 只读成员也能看历史。
+    const versions = await useCases.listVersions(colleague, asset.id)
+    expect(text.listVersions).toHaveBeenCalledWith('org-1', asset.id, 100)
+    expect(versions).toEqual([
+      {
+        id: 'v-3',
+        kind: 'rollback',
+        label: null,
+        wordCount: 12,
+        createdAt: now,
+        author: { id: 'user-colleague', name: 'colleague', image: null }
+      },
+      { id: 'v-2', kind: 'auto', label: null, wordCount: 9, createdAt: now, author: null },
+      // 保存的人已经离开组织：不再显示是谁。
+      { id: 'v-1', kind: 'manual', label: 'First draft', wordCount: 4, createdAt: now, author: null }
+    ])
+  })
+
+  it('P-2.4 M1.2-A11 keeps the version list inside the organization', async () => {
+    const { useCases, text } = harness()
+    const { asset } = await useCases.create(owner, {})
+    expect(await reason(() => useCases.listVersions(elsewhere, asset.id))).toBe('not_found:not_found')
+    expect(await reason(() => useCases.listVersions(outsider, asset.id))).toBe('forbidden:forbidden')
+    expect(text.listVersions).not.toHaveBeenCalled()
   })
 
   it('does not open a document that sits in the trash', async () => {

@@ -1,7 +1,7 @@
 import type { Usage } from '@libs/asset-contract'
 import type { AssetView, VersionDownload } from '~/application/use-cases/content/asset.use-cases'
 import type { ContentScope } from '~/application/use-cases/content/content-access'
-import type { DocView } from '~/application/use-cases/content/doc.use-cases'
+import type { DocVersionView, DocView } from '~/application/use-cases/content/doc.use-cases'
 import type { UploadStatusView } from '~/application/use-cases/content/upload.use-cases'
 import type { AssetVersionSnapshot } from '~/domain/content/asset.entity'
 import type { AssetFilter, JobFilter, Page, PageRequest } from '~/domain/content/content.ports'
@@ -100,6 +100,15 @@ export class GetDocQuery extends Query<DocView> {
   }
 }
 
+export class ListDocVersionsQuery extends Query<DocVersionView[]> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly id: string
+  ) {
+    super()
+  }
+}
+
 @QueryHandler(GetUploadStatusQuery)
 export class GetUploadStatusHandler implements IQueryHandler<GetUploadStatusQuery> {
   constructor(@Inject(UploadUseCases) private readonly useCases: UploadUseCases) {}
@@ -179,6 +188,14 @@ export class GetDocHandler implements IQueryHandler<GetDocQuery> {
   }
 }
 
+@QueryHandler(ListDocVersionsQuery)
+export class ListDocVersionsHandler implements IQueryHandler<ListDocVersionsQuery> {
+  constructor(@Inject(DocUseCases) private readonly useCases: DocUseCases) {}
+  execute(query: ListDocVersionsQuery) {
+    return this.useCases.listVersions(query.scope, query.id)
+  }
+}
+
 export const CONTENT_QUERY_HANDLERS = [
   GetUploadStatusHandler,
   ListAssetsHandler,
@@ -190,5 +207,6 @@ export const CONTENT_QUERY_HANDLERS = [
   ListProjectsHandler,
   ListTagsHandler,
   ListSavedViewsHandler,
-  GetDocHandler
+  GetDocHandler,
+  ListDocVersionsHandler
 ]

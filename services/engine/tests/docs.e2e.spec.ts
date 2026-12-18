@@ -11,7 +11,8 @@ import {
   collabTokenSchema,
   DOC_MIME,
   docSchema,
-  listAssetsResSchema
+  listAssetsResSchema,
+  listDocSnapshotsResSchema
 } from '@libs/asset-contract'
 import { DocContentDao, DocSnapshotDao } from '@libs/mongo-dao'
 import { prisma } from '@libs/pg-dao'
@@ -224,6 +225,57 @@ describe('@m1.2 Documents over production HTTP and PostgreSQL', () => {
     expect(await prisma.docMember.count({ where: { docId: doc.id } })).toBe(0)
     expect(await contents.load(doc.id)).toBeNull()
     expect(await snapshots.list(doc.id, 10)).toEqual([])
+  })
+
+  it('P-2.4 M1.2-A5 M1.2-A11 lists the saved versions of a document, newest first, only inside its organization', async () => {
+    const doc = await data(await request(route('/docs'), 'POST', { title: 'History' }), docSchema, 201)
+    await data(await request(route(`/docs/${doc.id}`), 'PATCH', { workspaceRole: 'viewer' }), docSchema)
+    expect(await data(await request(route(`/docs/${doc.id}/versions`)), listDocSnapshotsResSchema)).toEqual({
+      items: []
+    })
+
+    const snapshots = app.get(DocSnapshotDao)
+    const version = (kind: 'manual' | 'auto', minutes: number, organizationId = orgId) => ({
+      id: randomUUID(),
+      docId: doc.id,
+      organizationId,
+      state: new Uint8Array([1, 2, 3]),
+      kind,
+      authorId: kind === 'manual' ? owner.id : null,
+      label: kind === 'manual' ? 'First draft' : null,
+      wordCount: minutes,
+      createdAt: new Date(Date.UTC(2026, 0, 1, 0, minutes))
+    })
+    const first = version('manual', 1)
+    const second = version('auto', 2)
+    // 一条写着别的组织的版本：永远不会被列出来。
+    const foreign = version('manual', 3, otherOrgId)
+    for (const entry of [first, second, foreign]) await snapshots.create(entry)
+
+    // 只读成员也能看历史；响应里没有正文状态，也没有组织字段。
+    const response = await request(route(`/docs/${doc.id}/versions`), 'GET', undefined, member.cookie)
+    const raw = await response.clone().text()
+    const listed = await data(response, listDocSnapshotsResSchema)
+    expect(listed.items).toEqual([
+      { id: second.id, kind: 'auto', label: null, author: null, wordCount: 2, createdAt: '2026-01-01T00:02:00.000Z' },
+      {
+        id: first.id,
+        kind: 'manual',
+        label: 'First draft',
+        author: expect.objectContaining({ id: owner.id }),
+        wordCount: 1,
+        createdAt: '2026-01-01T00:01:00.000Z'
+      }
+    ])
+    expect(raw).not.toContain('organizationId')
+    expect(raw).not.toContain('state')
+
+    expect((await request(route(`/docs/${doc.id}/versions`), 'GET', undefined, '')).status).toBe(401)
+    expect((await request(route(`/docs/${doc.id}/versions`), 'GET', undefined, stranger.cookie)).status).toBe(403)
+    expect(
+      (await request(route(`/docs/${doc.id}/versions`, otherOrgId), 'GET', undefined, stranger.cookie)).status
+    ).toBe(404)
+    expect((await request(route('/docs/not-a-uuid/versions'))).status).toBe(400)
   })
 
   it('rejects malformed input', async () => {
