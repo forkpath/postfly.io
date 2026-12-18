@@ -18,6 +18,7 @@
       "@libs/billing-contract": ["libs/billing-contract/src/index.ts"],
       "@libs/i18n": ["libs/i18n/src/index.ts"],
       "@libs/platform-contract": ["libs/platform-contract/src/index.ts"],
+      "@libs/doc-schema": ["libs/doc-schema/src/index.ts"],
       "@libs/server-rabbitmq": ["libs/server-rabbitmq/src/index.ts"],
       "@libs/server-kernel": ["libs/server-kernel/src/index.ts"],
       "@libs/asset-contract": ["libs/asset-contract/src/index.ts"],

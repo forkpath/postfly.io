@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import type { INestApplication } from '@nestjs/common'
-import type { DocRole } from '@libs/asset-contract'
+import type { DocRole, DocVersionEvent } from '@libs/asset-contract'
 
 import { NestFactory } from '@nestjs/core'
 import { WsAdapter } from '@nestjs/platform-ws'
@@ -10,7 +11,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { collabDocumentName, DOC_CHANGED_EVENT, DOC_MIME } from '@libs/asset-contract'
-import { DocContentDao } from '@libs/mongo-dao'
+import { docJsonToState, docJsonToText, yDocToDocJson } from '@libs/doc-schema'
+import { DocContentDao, DocSnapshotDao } from '@libs/mongo-dao'
 import { prisma } from '@libs/pg-dao'
 import { isEventEnvelopeV1, PLATFORM_EVENT_EXCHANGE } from '@libs/platform-contract'
 import { collabTokenSecretFromEnvironment, createCollabTokenCodec } from '@libs/server-collab'
@@ -128,6 +130,12 @@ describe('@m1.2 Pulse /collab on two instances', () => {
 
   const text = (client: Client) => client.doc.getText('t').toString()
 
+  function docOf(state: Uint8Array): Y.Doc {
+    const doc = new Y.Doc()
+    Y.applyUpdate(doc, state)
+    return doc
+  }
+
   async function storedText(docId: string): Promise<string | null> {
     const stored = await apps[0]?.get(DocContentDao).load(docId)
     if (!stored) return null
@@ -206,6 +214,90 @@ describe('@m1.2 Pulse /collab on two instances', () => {
     expect(anonymous.failures[0]).toBe('malformed')
 
     expect(await storedText(docId)).toBeNull()
+  })
+
+  it('P-2.4 M1.2-A5 M1.2-A11 saves a version, restores it for people on both instances, and keeps versions per organization', async () => {
+    const docId = await newDocument()
+    const name = collabDocumentName(organizationId, docId)
+    const snapshots = (apps[0] as INestApplication).get(DocSnapshotDao)
+    const a = connect(0, name, token(docId, 'owner'))
+    const b = connect(1, name, token(docId, 'editor'))
+    const viewer = connect(1, name, token(docId, 'viewer'))
+    await until(() => a.provider.isSynced && b.provider.isSynced && viewer.provider.isSynced, 'all to sync')
+
+    const events = new Map<Client, DocVersionEvent[]>([a, b, viewer].map(client => [client, []]))
+    for (const [client, heard] of events) {
+      client.provider.on('stateless', ({ payload }: { payload: string }) => heard.push(JSON.parse(payload)))
+    }
+    const ask = async (client: Client, request: Record<string, unknown>) => {
+      const requestId = randomUUID()
+      client.provider.sendStateless(JSON.stringify({ ...request, requestId }))
+      const answer = () =>
+        events.get(client)?.find(event => event.type === 'version.result' && event.requestId === requestId)
+      await until(() => answer() !== undefined, `an answer to ${String(request['type'])}`)
+      return answer() as Extract<DocVersionEvent, { type: 'version.result' }>
+    }
+    const rich = (client: Client) => docJsonToText(yDocToDocJson(client.doc))
+    const paragraph = (line: string) => ({ type: 'paragraph', content: [{ type: 'text', text: line }] })
+
+    // Real rich text, as the editor writes it.
+    Y.applyUpdate(a.doc, docJsonToState({ type: 'doc', content: [paragraph('Plan A'), paragraph('Ship on Friday')] }))
+    await until(() => rich(b) === 'Plan A\nShip on Friday', 'the text to reach the other instance')
+
+    const saved = await ask(a, { type: 'version.save', label: 'Plan A' })
+    expect(saved.ok).toBe(true)
+    await until(
+      () => (events.get(b) ?? []).some(event => event.type === 'version.changed'),
+      'b to hear about the version'
+    )
+
+    // The text moves on after the version was saved.
+    const second = b.doc.getXmlFragment('default').get(1) as Y.XmlElement
+    ;(second.get(0) as Y.XmlText).insert(0, 'Maybe do not ')
+    await until(() => rich(a) === 'Plan A\nMaybe do not Ship on Friday', 'the change to reach the first instance')
+
+    // A viewer cannot restore; an editor on the other instance can, and everyone sees it.
+    expect(await ask(viewer, { type: 'version.restore', snapshotId: saved.snapshotId })).toMatchObject({
+      ok: false,
+      error: 'read_only'
+    })
+    expect(await ask(b, { type: 'version.restore', snapshotId: saved.snapshotId })).toMatchObject({ ok: true })
+    for (const client of [a, b, viewer]) {
+      await until(() => rich(client) === 'Plan A\nShip on Friday', 'everyone to see the restored text')
+    }
+    await until(
+      () => (events.get(a) ?? []).some(event => event.type === 'version.changed' && event.change === 'restored'),
+      'the first instance to hear about the restore'
+    )
+
+    const kept = await snapshots.list(docId, 10)
+    expect(kept.map(version => [version.kind, version.label, version.authorId, version.wordCount])).toEqual([
+      ['rollback', null, userId, 8],
+      ['manual', 'Plan A', userId, 5]
+    ])
+    expect(kept.every(version => version.organizationId === organizationId)).toBe(true)
+    await until(async () => {
+      const stored = await (apps[0] as INestApplication).get(DocContentDao).load(docId)
+      return stored !== null && docJsonToText(yDocToDocJson(docOf(stored.state))) === 'Plan A\nShip on Friday'
+    }, 'the restored text to be saved')
+
+    // Another organization cannot restore our version into its own document.
+    const outsider = await createIdentity()
+    const otherOrganizationId = (await createOrganization(outsider.id)).id
+    const theirDocId = await newDocument(outsider.id, otherOrganizationId)
+    const them = connect(
+      0,
+      collabDocumentName(otherOrganizationId, theirDocId),
+      token(theirDocId, 'owner', otherOrganizationId)
+    )
+    await until(() => them.provider.isSynced, 'the other organization to sync')
+    events.set(them, [])
+    them.provider.on('stateless', ({ payload }: { payload: string }) => events.get(them)?.push(JSON.parse(payload)))
+    expect(await ask(them, { type: 'version.restore', snapshotId: saved.snapshotId })).toMatchObject({
+      ok: false,
+      error: 'not_found'
+    })
+    expect(await snapshots.list(theirDocId, 10)).toEqual([])
   })
 
   it('P-2.4 does not write text back for a document deleted during the session', async () => {
