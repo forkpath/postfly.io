@@ -10,6 +10,8 @@ import { encodeStateAsUpdate } from 'yjs'
 
 import {
   DOC_AUTO_SNAPSHOT_INTERVAL_MS,
+  DOC_COMMENTS_CHANGED,
+  docCommentsChangedSchema,
   docRoleCanEdit,
   docVersionRequestSchema,
   parseCollabDocumentName
@@ -246,13 +248,19 @@ export function collabConfiguration(options: CollabServerOptions): Partial<Confi
 
     // Version requests: save the document as it is now, or make it read like a saved version.
     async onStateless({ connection, document, documentName, payload }) {
-      if (!versions) return
       let raw: unknown
       try {
         raw = JSON.parse(payload)
       } catch {
         return
       }
+      // Comments changed through the API: pass the nudge on so everyone in the document reads them
+      // again. It carries no data, so a reader may send it too.
+      if (docCommentsChangedSchema.safeParse(raw).success) {
+        document.broadcastStateless(JSON.stringify({ type: DOC_COMMENTS_CHANGED }))
+        return
+      }
+      if (!versions) return
       const fields = (typeof raw === 'object' && raw !== null ? raw : {}) as { type?: unknown; requestId?: unknown }
       if (typeof fields.type !== 'string' || !fields.type.startsWith('version.')) return
       const requestId = typeof fields.requestId === 'string' ? fields.requestId.slice(0, 64) : ''

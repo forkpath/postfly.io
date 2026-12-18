@@ -74,6 +74,8 @@ export const ModelName = {
   SavedView: 'SavedView',
   Doc: 'Doc',
   DocMember: 'DocMember',
+  DocCommentThread: 'DocCommentThread',
+  DocComment: 'DocComment',
   InboxMessage: 'InboxMessage',
   FeatureFlag: 'FeatureFlag'
 } as const
@@ -438,6 +440,36 @@ export const DocMemberScalarFieldEnum = {
 } as const
 
 export type DocMemberScalarFieldEnum = (typeof DocMemberScalarFieldEnum)[keyof typeof DocMemberScalarFieldEnum]
+
+
+export const DocCommentThreadScalarFieldEnum = {
+  id: 'id',
+  docId: 'docId',
+  organizationId: 'organizationId',
+  authorId: 'authorId',
+  quote: 'quote',
+  status: 'status',
+  resolvedBy: 'resolvedBy',
+  resolvedAt: 'resolvedAt',
+  detachedAt: 'detachedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DocCommentThreadScalarFieldEnum = (typeof DocCommentThreadScalarFieldEnum)[keyof typeof DocCommentThreadScalarFieldEnum]
+
+
+export const DocCommentScalarFieldEnum = {
+  id: 'id',
+  threadId: 'threadId',
+  organizationId: 'organizationId',
+  authorId: 'authorId',
+  body: 'body',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DocCommentScalarFieldEnum = (typeof DocCommentScalarFieldEnum)[keyof typeof DocCommentScalarFieldEnum]
 
 
 export const InboxMessageScalarFieldEnum = {

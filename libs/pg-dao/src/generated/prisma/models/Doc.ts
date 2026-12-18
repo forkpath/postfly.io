@@ -235,6 +235,7 @@ export type DocWhereInput = {
   asset?: Prisma.XOR<Prisma.AssetScalarRelationFilter, Prisma.AssetWhereInput>
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   members?: Prisma.DocMemberListRelationFilter
+  commentThreads?: Prisma.DocCommentThreadListRelationFilter
 }
 
 export type DocOrderByWithRelationInput = {
@@ -248,6 +249,7 @@ export type DocOrderByWithRelationInput = {
   asset?: Prisma.AssetOrderByWithRelationInput
   organization?: Prisma.OrganizationOrderByWithRelationInput
   members?: Prisma.DocMemberOrderByRelationAggregateInput
+  commentThreads?: Prisma.DocCommentThreadOrderByRelationAggregateInput
 }
 
 export type DocWhereUniqueInput = Prisma.AtLeast<{
@@ -264,6 +266,7 @@ export type DocWhereUniqueInput = Prisma.AtLeast<{
   asset?: Prisma.XOR<Prisma.AssetScalarRelationFilter, Prisma.AssetWhereInput>
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   members?: Prisma.DocMemberListRelationFilter
+  commentThreads?: Prisma.DocCommentThreadListRelationFilter
 }, "assetId">
 
 export type DocOrderByWithAggregationInput = {
@@ -303,6 +306,7 @@ export type DocCreateInput = {
   asset: Prisma.AssetCreateNestedOneWithoutDocInput
   organization: Prisma.OrganizationCreateNestedOneWithoutDocsInput
   members?: Prisma.DocMemberCreateNestedManyWithoutDocInput
+  commentThreads?: Prisma.DocCommentThreadCreateNestedManyWithoutDocInput
 }
 
 export type DocUncheckedCreateInput = {
@@ -314,6 +318,7 @@ export type DocUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.DocMemberUncheckedCreateNestedManyWithoutDocInput
+  commentThreads?: Prisma.DocCommentThreadUncheckedCreateNestedManyWithoutDocInput
 }
 
 export type DocUpdateInput = {
@@ -325,6 +330,7 @@ export type DocUpdateInput = {
   asset?: Prisma.AssetUpdateOneRequiredWithoutDocNestedInput
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutDocsNestedInput
   members?: Prisma.DocMemberUpdateManyWithoutDocNestedInput
+  commentThreads?: Prisma.DocCommentThreadUpdateManyWithoutDocNestedInput
 }
 
 export type DocUncheckedUpdateInput = {
@@ -336,6 +342,7 @@ export type DocUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.DocMemberUncheckedUpdateManyWithoutDocNestedInput
+  commentThreads?: Prisma.DocCommentThreadUncheckedUpdateManyWithoutDocNestedInput
 }
 
 export type DocCreateManyInput = {
@@ -516,6 +523,20 @@ export type DocUpdateOneRequiredWithoutMembersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.DocUpdateToOneWithWhereWithoutMembersInput, Prisma.DocUpdateWithoutMembersInput>, Prisma.DocUncheckedUpdateWithoutMembersInput>
 }
 
+export type DocCreateNestedOneWithoutCommentThreadsInput = {
+  create?: Prisma.XOR<Prisma.DocCreateWithoutCommentThreadsInput, Prisma.DocUncheckedCreateWithoutCommentThreadsInput>
+  connectOrCreate?: Prisma.DocCreateOrConnectWithoutCommentThreadsInput
+  connect?: Prisma.DocWhereUniqueInput
+}
+
+export type DocUpdateOneRequiredWithoutCommentThreadsNestedInput = {
+  create?: Prisma.XOR<Prisma.DocCreateWithoutCommentThreadsInput, Prisma.DocUncheckedCreateWithoutCommentThreadsInput>
+  connectOrCreate?: Prisma.DocCreateOrConnectWithoutCommentThreadsInput
+  upsert?: Prisma.DocUpsertWithoutCommentThreadsInput
+  connect?: Prisma.DocWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.DocUpdateToOneWithWhereWithoutCommentThreadsInput, Prisma.DocUpdateWithoutCommentThreadsInput>, Prisma.DocUncheckedUpdateWithoutCommentThreadsInput>
+}
+
 export type DocCreateWithoutOrganizationInput = {
   workspaceRole?: $Enums.DocWorkspaceRole
   wordCount?: number
@@ -524,6 +545,7 @@ export type DocCreateWithoutOrganizationInput = {
   updatedAt?: Date | string
   asset: Prisma.AssetCreateNestedOneWithoutDocInput
   members?: Prisma.DocMemberCreateNestedManyWithoutDocInput
+  commentThreads?: Prisma.DocCommentThreadCreateNestedManyWithoutDocInput
 }
 
 export type DocUncheckedCreateWithoutOrganizationInput = {
@@ -534,6 +556,7 @@ export type DocUncheckedCreateWithoutOrganizationInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.DocMemberUncheckedCreateNestedManyWithoutDocInput
+  commentThreads?: Prisma.DocCommentThreadUncheckedCreateNestedManyWithoutDocInput
 }
 
 export type DocCreateOrConnectWithoutOrganizationInput = {
@@ -583,6 +606,7 @@ export type DocCreateWithoutAssetInput = {
   updatedAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutDocsInput
   members?: Prisma.DocMemberCreateNestedManyWithoutDocInput
+  commentThreads?: Prisma.DocCommentThreadCreateNestedManyWithoutDocInput
 }
 
 export type DocUncheckedCreateWithoutAssetInput = {
@@ -593,6 +617,7 @@ export type DocUncheckedCreateWithoutAssetInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.DocMemberUncheckedCreateNestedManyWithoutDocInput
+  commentThreads?: Prisma.DocCommentThreadUncheckedCreateNestedManyWithoutDocInput
 }
 
 export type DocCreateOrConnectWithoutAssetInput = {
@@ -619,6 +644,7 @@ export type DocUpdateWithoutAssetInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutDocsNestedInput
   members?: Prisma.DocMemberUpdateManyWithoutDocNestedInput
+  commentThreads?: Prisma.DocCommentThreadUpdateManyWithoutDocNestedInput
 }
 
 export type DocUncheckedUpdateWithoutAssetInput = {
@@ -629,6 +655,7 @@ export type DocUncheckedUpdateWithoutAssetInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.DocMemberUncheckedUpdateManyWithoutDocNestedInput
+  commentThreads?: Prisma.DocCommentThreadUncheckedUpdateManyWithoutDocNestedInput
 }
 
 export type DocCreateWithoutMembersInput = {
@@ -639,6 +666,7 @@ export type DocCreateWithoutMembersInput = {
   updatedAt?: Date | string
   asset: Prisma.AssetCreateNestedOneWithoutDocInput
   organization: Prisma.OrganizationCreateNestedOneWithoutDocsInput
+  commentThreads?: Prisma.DocCommentThreadCreateNestedManyWithoutDocInput
 }
 
 export type DocUncheckedCreateWithoutMembersInput = {
@@ -649,6 +677,7 @@ export type DocUncheckedCreateWithoutMembersInput = {
   contentUpdatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  commentThreads?: Prisma.DocCommentThreadUncheckedCreateNestedManyWithoutDocInput
 }
 
 export type DocCreateOrConnectWithoutMembersInput = {
@@ -675,6 +704,7 @@ export type DocUpdateWithoutMembersInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   asset?: Prisma.AssetUpdateOneRequiredWithoutDocNestedInput
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutDocsNestedInput
+  commentThreads?: Prisma.DocCommentThreadUpdateManyWithoutDocNestedInput
 }
 
 export type DocUncheckedUpdateWithoutMembersInput = {
@@ -685,6 +715,67 @@ export type DocUncheckedUpdateWithoutMembersInput = {
   contentUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commentThreads?: Prisma.DocCommentThreadUncheckedUpdateManyWithoutDocNestedInput
+}
+
+export type DocCreateWithoutCommentThreadsInput = {
+  workspaceRole?: $Enums.DocWorkspaceRole
+  wordCount?: number
+  contentUpdatedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  asset: Prisma.AssetCreateNestedOneWithoutDocInput
+  organization: Prisma.OrganizationCreateNestedOneWithoutDocsInput
+  members?: Prisma.DocMemberCreateNestedManyWithoutDocInput
+}
+
+export type DocUncheckedCreateWithoutCommentThreadsInput = {
+  assetId: string
+  organizationId: string
+  workspaceRole?: $Enums.DocWorkspaceRole
+  wordCount?: number
+  contentUpdatedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  members?: Prisma.DocMemberUncheckedCreateNestedManyWithoutDocInput
+}
+
+export type DocCreateOrConnectWithoutCommentThreadsInput = {
+  where: Prisma.DocWhereUniqueInput
+  create: Prisma.XOR<Prisma.DocCreateWithoutCommentThreadsInput, Prisma.DocUncheckedCreateWithoutCommentThreadsInput>
+}
+
+export type DocUpsertWithoutCommentThreadsInput = {
+  update: Prisma.XOR<Prisma.DocUpdateWithoutCommentThreadsInput, Prisma.DocUncheckedUpdateWithoutCommentThreadsInput>
+  create: Prisma.XOR<Prisma.DocCreateWithoutCommentThreadsInput, Prisma.DocUncheckedCreateWithoutCommentThreadsInput>
+  where?: Prisma.DocWhereInput
+}
+
+export type DocUpdateToOneWithWhereWithoutCommentThreadsInput = {
+  where?: Prisma.DocWhereInput
+  data: Prisma.XOR<Prisma.DocUpdateWithoutCommentThreadsInput, Prisma.DocUncheckedUpdateWithoutCommentThreadsInput>
+}
+
+export type DocUpdateWithoutCommentThreadsInput = {
+  workspaceRole?: Prisma.EnumDocWorkspaceRoleFieldUpdateOperationsInput | $Enums.DocWorkspaceRole
+  wordCount?: Prisma.IntFieldUpdateOperationsInput | number
+  contentUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  asset?: Prisma.AssetUpdateOneRequiredWithoutDocNestedInput
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutDocsNestedInput
+  members?: Prisma.DocMemberUpdateManyWithoutDocNestedInput
+}
+
+export type DocUncheckedUpdateWithoutCommentThreadsInput = {
+  assetId?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  workspaceRole?: Prisma.EnumDocWorkspaceRoleFieldUpdateOperationsInput | $Enums.DocWorkspaceRole
+  wordCount?: Prisma.IntFieldUpdateOperationsInput | number
+  contentUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  members?: Prisma.DocMemberUncheckedUpdateManyWithoutDocNestedInput
 }
 
 export type DocCreateManyOrganizationInput = {
@@ -704,6 +795,7 @@ export type DocUpdateWithoutOrganizationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   asset?: Prisma.AssetUpdateOneRequiredWithoutDocNestedInput
   members?: Prisma.DocMemberUpdateManyWithoutDocNestedInput
+  commentThreads?: Prisma.DocCommentThreadUpdateManyWithoutDocNestedInput
 }
 
 export type DocUncheckedUpdateWithoutOrganizationInput = {
@@ -714,6 +806,7 @@ export type DocUncheckedUpdateWithoutOrganizationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.DocMemberUncheckedUpdateManyWithoutDocNestedInput
+  commentThreads?: Prisma.DocCommentThreadUncheckedUpdateManyWithoutDocNestedInput
 }
 
 export type DocUncheckedUpdateManyWithoutOrganizationInput = {
@@ -732,10 +825,12 @@ export type DocUncheckedUpdateManyWithoutOrganizationInput = {
 
 export type DocCountOutputType = {
   members: number
+  commentThreads: number
 }
 
 export type DocCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   members?: boolean | DocCountOutputTypeCountMembersArgs
+  commentThreads?: boolean | DocCountOutputTypeCountCommentThreadsArgs
 }
 
 /**
@@ -755,6 +850,13 @@ export type DocCountOutputTypeCountMembersArgs<ExtArgs extends runtime.Types.Ext
   where?: Prisma.DocMemberWhereInput
 }
 
+/**
+ * DocCountOutputType without action
+ */
+export type DocCountOutputTypeCountCommentThreadsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DocCommentThreadWhereInput
+}
+
 
 export type DocSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   assetId?: boolean
@@ -767,6 +869,7 @@ export type DocSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   asset?: boolean | Prisma.AssetDefaultArgs<ExtArgs>
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   members?: boolean | Prisma.Doc$membersArgs<ExtArgs>
+  commentThreads?: boolean | Prisma.Doc$commentThreadsArgs<ExtArgs>
   _count?: boolean | Prisma.DocCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["doc"]>
 
@@ -809,6 +912,7 @@ export type DocInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   asset?: boolean | Prisma.AssetDefaultArgs<ExtArgs>
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   members?: boolean | Prisma.Doc$membersArgs<ExtArgs>
+  commentThreads?: boolean | Prisma.Doc$commentThreadsArgs<ExtArgs>
   _count?: boolean | Prisma.DocCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type DocIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -826,6 +930,7 @@ export type $DocPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     asset: Prisma.$AssetPayload<ExtArgs>
     organization: Prisma.$OrganizationPayload<ExtArgs>
     members: Prisma.$DocMemberPayload<ExtArgs>[]
+    commentThreads: Prisma.$DocCommentThreadPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     assetId: string
@@ -1232,6 +1337,7 @@ export interface Prisma__DocClient<T, Null = never, ExtArgs extends runtime.Type
   asset<T extends Prisma.AssetDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AssetDefaultArgs<ExtArgs>>): Prisma.Prisma__AssetClient<runtime.Types.Result.GetResult<Prisma.$AssetPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   organization<T extends Prisma.OrganizationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrganizationDefaultArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   members<T extends Prisma.Doc$membersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Doc$membersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DocMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  commentThreads<T extends Prisma.Doc$commentThreadsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Doc$commentThreadsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DocCommentThreadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1690,6 +1796,30 @@ export type Doc$membersArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   distinct?: Prisma.DocMemberScalarFieldEnum | Prisma.DocMemberScalarFieldEnum[]
+}
+
+/**
+ * Doc.commentThreads
+ */
+export type Doc$commentThreadsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DocCommentThread
+   */
+  select?: Prisma.DocCommentThreadSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DocCommentThread
+   */
+  omit?: Prisma.DocCommentThreadOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DocCommentThreadInclude<ExtArgs> | null
+  where?: Prisma.DocCommentThreadWhereInput
+  orderBy?: Prisma.DocCommentThreadOrderByWithRelationInput | Prisma.DocCommentThreadOrderByWithRelationInput[]
+  cursor?: Prisma.DocCommentThreadWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DocCommentThreadScalarFieldEnum | Prisma.DocCommentThreadScalarFieldEnum[]
 }
 
 /**
