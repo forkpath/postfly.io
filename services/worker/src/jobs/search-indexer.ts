@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common'
 
+import { DocContentDao } from '@libs/mongo-dao'
 import { PrismaService } from '@libs/pg-dao'
 import { ASSET_SEARCH_INDEX, AssetSearchDocument, AssetSearchIndex } from '@libs/server-elasticsearch'
 
@@ -17,6 +18,8 @@ const positive = (value: string | undefined, fallback: number) => {
 export const SEARCH_INDEX_OVERLAP_MS = 30_000
 /** A full pass leaves documents written this recently alone, in case another process wrote them. */
 export const SEARCH_INDEX_REMOVAL_MARGIN_MS = 5 * 60_000
+/** Body text of a document beyond this many characters is not searchable. */
+export const SEARCH_INDEX_BODY_LIMIT = 200_000
 
 interface AssetRow {
   id: string
@@ -26,16 +29,24 @@ interface AssetRow {
   project: { name: string } | null
   tags: Array<{ tag: { name: string } }>
   versions: Array<{ storageKey: string }>
+  /** Present for documents written in the editor; their body text lives beside the stored state. */
+  doc: { assetId: string } | null
 }
 
-export function toSearchDocument(row: AssetRow, syncedAt: Date): AssetSearchDocument {
+export function toSearchDocument(row: AssetRow, syncedAt: Date, body?: string): AssetSearchDocument {
   // The last key segment of an original is the uploaded file name.
   const fileNames = row.versions.map(version => version.storageKey.slice(version.storageKey.lastIndexOf('/') + 1))
   return {
     id: row.id,
     organizationId: row.organizationId,
     title: row.title,
-    text: [row.title, ...fileNames, ...(row.project ? [row.project.name] : []), ...row.tags.map(link => link.tag.name)],
+    text: [
+      row.title,
+      ...fileNames,
+      ...(row.project ? [row.project.name] : []),
+      ...row.tags.map(link => link.tag.name),
+      ...(body ? [body.slice(0, SEARCH_INDEX_BODY_LIMIT)] : [])
+    ],
     updatedAt: row.updatedAt,
     syncedAt
   }
@@ -44,7 +55,8 @@ export function toSearchDocument(row: AssetRow, syncedAt: Date): AssetSearchDocu
 /**
  * Keeps the search index in step with the asset table by polling: every change to an asset (and
  * to the name of its project or tags) moves its updated_at, so reading rows past the newest
- * updated_at the index holds picks up everything. Documents are written by asset id, so reading a
+ * updated_at the index holds picks up everything; a document's body text arrives the same way,
+ * because the doc.changed handler moves updated_at after deriving it. Documents are written by asset id, so reading a
  * row twice, two workers indexing at once, or a crash halfway only repeats a write. A full pass
  * after start-up and once a day rebuilds from the first row and drops documents of assets that
  * no longer exist. The index is a copy: losing it costs one full pass.
@@ -61,6 +73,7 @@ export class SearchIndexer implements OnApplicationBootstrap, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly contents: DocContentDao,
     @Inject(ASSET_SEARCH_INDEX) private readonly index: AssetSearchIndex | null
   ) {}
 
@@ -119,12 +132,14 @@ export class SearchIndexer implements OnApplicationBootstrap, OnModuleDestroy {
           updatedAt: true,
           project: { select: { name: true } },
           tags: { select: { tag: { select: { name: true } } } },
-          versions: { where: { kind: 'original' }, select: { storageKey: true } }
+          versions: { where: { kind: 'original' }, select: { storageKey: true } },
+          doc: { select: { assetId: true } }
         }
       })
       const last = rows[rows.length - 1]
       if (!last) break
-      await index.upsert(rows.map(row => toSearchDocument(row, now)))
+      const bodies = await this.contents.texts(rows.filter(row => row.doc).map(row => row.id))
+      await index.upsert(rows.map(row => toSearchDocument(row, now, bodies.get(row.id))))
       indexed += rows.length
       after = { updatedAt: last.updatedAt, id: last.id }
       if (rows.length < batchSize) break
