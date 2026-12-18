@@ -21,6 +21,7 @@ import { Route as AuthErrorRouteImport } from './routes/auth/error'
 import { Route as AuthJoinRouteImport } from './routes/auth/join'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
+import { Route as AppStudioDocIdRouteImport } from './routes/_app/studio_.$docId'
 import { Route as AuthPasswordForgotRouteImport } from './routes/auth/password/forgot'
 import { Route as AuthPasswordUpdateRouteImport } from './routes/auth/password/update'
 
@@ -83,6 +84,11 @@ const AuthRegisterRoute = AuthRegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => AuthRoute,
 } as any)
+const AppStudioDocIdRoute = AppStudioDocIdRouteImport.update({
+  id: '/studio_/$docId',
+  path: '/studio/$docId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AuthPasswordForgotRoute = AuthPasswordForgotRouteImport.update({
   id: '/password/forgot',
   path: '/password/forgot',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/auth/join': typeof AuthJoinRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
+  '/studio/$docId': typeof AppStudioDocIdRoute
   '/auth/password/forgot': typeof AuthPasswordForgotRoute
   '/auth/password/update': typeof AuthPasswordUpdateRoute
 }
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/auth/join': typeof AuthJoinRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
+  '/studio/$docId': typeof AppStudioDocIdRoute
   '/auth/password/forgot': typeof AuthPasswordForgotRoute
   '/auth/password/update': typeof AuthPasswordUpdateRoute
 }
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/auth/join': typeof AuthJoinRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
+  '/_app/studio_/$docId': typeof AppStudioDocIdRoute
   '/auth/password/forgot': typeof AuthPasswordForgotRoute
   '/auth/password/update': typeof AuthPasswordUpdateRoute
 }
@@ -155,6 +164,7 @@ export interface FileRouteTypes {
     | '/auth/join'
     | '/auth/login'
     | '/auth/register'
+    | '/studio/$docId'
     | '/auth/password/forgot'
     | '/auth/password/update'
   fileRoutesByTo: FileRoutesByTo
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/auth/join'
     | '/auth/login'
     | '/auth/register'
+    | '/studio/$docId'
     | '/auth/password/forgot'
     | '/auth/password/update'
   id:
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/auth/join'
     | '/auth/login'
     | '/auth/register'
+    | '/_app/studio_/$docId'
     | '/auth/password/forgot'
     | '/auth/password/update'
   fileRoutesById: FileRoutesById
@@ -282,6 +294,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRegisterRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_app/studio_/$docId': {
+      id: '/_app/studio_/$docId'
+      path: '/studio/$docId'
+      fullPath: '/studio/$docId'
+      preLoaderRoute: typeof AppStudioDocIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/auth/password/forgot': {
       id: '/auth/password/forgot'
       path: '/password/forgot'
@@ -305,6 +324,7 @@ interface AppRouteChildren {
   AppPublishRoute: typeof AppPublishRoute
   AppRadarRoute: typeof AppRadarRoute
   AppStudioRoute: typeof AppStudioRoute
+  AppStudioDocIdRoute: typeof AppStudioDocIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -313,6 +333,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPublishRoute: AppPublishRoute,
   AppRadarRoute: AppRadarRoute,
   AppStudioRoute: AppStudioRoute,
+  AppStudioDocIdRoute: AppStudioDocIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

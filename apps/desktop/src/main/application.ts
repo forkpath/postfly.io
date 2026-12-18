@@ -3,12 +3,13 @@ import './instrument'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { app, BrowserWindow, net, protocol, session } from 'electron'
+import { app, BrowserWindow, ipcMain, net, protocol, session } from 'electron'
 
 import { registerAllHandlers } from '~/main/handlers/index'
 
 import { resolveApiEndpoint } from './api-endpoint'
 import { APP_ENTRY, APP_ORIGIN, APP_SCHEME, createAppProtocolHandler, decideNavigation } from './app-protocol'
+import { COLLAB_ENDPOINT_CHANNEL, collabEndpointOf } from './collab-endpoint'
 import { registerSmokeReport } from './smoke'
 import { registerUpdateHandlers } from './updates/ipc'
 import { createUpdateService } from './updates/runtime'
@@ -76,6 +77,7 @@ app.whenReady().then(() => {
   }
   const apiEndpoint = resolveApiEndpoint(process.env.VITE_API_ENDPOINT as string, metadata)
   installWebOriginBridge(session.defaultSession, APP_ORIGIN, new URL(apiEndpoint).origin)
+  ipcMain.handle(COLLAB_ENDPOINT_CHANNEL, () => collabEndpointOf(apiEndpoint))
   protocol.handle(
     APP_SCHEME,
     createAppProtocolHandler({
