@@ -40,6 +40,7 @@ function upload(overrides: Partial<Parameters<typeof Asset.fromUpload>[0]> = {})
     tagIds: [ids.tag, ids.tag],
     source: 'upload',
     sourceUrl: null,
+    sourceTitle: null,
     now,
     ...overrides
   })

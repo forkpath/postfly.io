@@ -41,6 +41,7 @@ const asset: AssetSnapshot = {
   projectId: null,
   source: 'upload',
   sourceUrl: null,
+  sourceTitle: null,
   status: 'ready',
   mime: 'video/mp4',
   sizeBytes: 1024,

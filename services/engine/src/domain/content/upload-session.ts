@@ -22,6 +22,7 @@ export interface UploadSession {
   tagIds: string[]
   source: AssetSource
   sourceUrl: string | null
+  sourceTitle: string | null
   expiresAt: Date
   /** Set once the asset exists, so a repeated completion returns the same result. */
   completed: { assetId: string; jobId: string } | null

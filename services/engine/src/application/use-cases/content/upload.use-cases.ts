@@ -44,6 +44,7 @@ export interface BeginUploadInput {
   tagIds?: string[]
   source: AssetSource
   sourceUrl?: string
+  sourceTitle?: string
 }
 
 export interface UploadView {
@@ -127,6 +128,7 @@ export class UploadUseCases {
       tagIds,
       source: input.source,
       sourceUrl: input.sourceUrl ?? null,
+      sourceTitle: input.sourceTitle ?? null,
       expiresAt: new Date(this.now().getTime() + this.policy.sessionTtlMs),
       completed: null
     }
@@ -218,6 +220,7 @@ export class UploadUseCases {
       tagIds: session.tagIds,
       source: session.source,
       sourceUrl: session.sourceUrl,
+      sourceTitle: session.sourceTitle,
       now
     })
     const job = Job.queue({

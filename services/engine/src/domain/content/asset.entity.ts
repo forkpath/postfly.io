@@ -14,6 +14,7 @@ export interface AssetSnapshot {
   projectId: string | null
   source: AssetSource
   sourceUrl: string | null
+  sourceTitle: string | null
   status: AssetStatus
   mime: string
   sizeBytes: number
@@ -64,6 +65,7 @@ export interface NewUploadedAsset {
   tagIds: string[]
   source: AssetSource
   sourceUrl: string | null
+  sourceTitle: string | null
   now: Date
 }
 
@@ -95,6 +97,7 @@ export class Asset {
       projectId: input.projectId,
       source: input.source,
       sourceUrl: input.sourceUrl,
+      sourceTitle: input.sourceTitle,
       status: 'processing',
       mime: input.mime,
       sizeBytes: input.sizeBytes,
@@ -148,6 +151,7 @@ export class Asset {
       projectId: input.projectId,
       source: 'upload',
       sourceUrl: null,
+      sourceTitle: null,
       status: 'ready',
       mime: DOC_MIME,
       sizeBytes: 0,

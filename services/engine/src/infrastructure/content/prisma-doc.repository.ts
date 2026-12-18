@@ -22,6 +22,7 @@ export class PrismaDocRepository implements DocRepository {
           projectId: asset.projectId,
           source: asset.source,
           sourceUrl: asset.sourceUrl,
+          sourceTitle: asset.sourceTitle,
           status: asset.status,
           mime: asset.mime,
           sizeBytes: BigInt(asset.sizeBytes),
