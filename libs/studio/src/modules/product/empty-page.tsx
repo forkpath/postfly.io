@@ -6,7 +6,7 @@ import { Badge } from '@libs/ui-web'
 import { PRODUCT_NAV } from './nav'
 import { ProductPage } from './product-shell'
 
-type EmptySection = Exclude<ProductSection, 'library' | 'home'>
+type EmptySection = Exclude<ProductSection, 'library' | 'home' | 'studio'>
 
 /** 还没实现的一级页面：先给出清楚的空状态，说明这里将来放什么。 */
 export function ProductEmptyPage({ section }: { section: EmptySection }) {

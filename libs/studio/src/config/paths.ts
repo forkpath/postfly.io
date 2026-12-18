@@ -19,6 +19,8 @@ const pathsConfig = {
     radar: '/radar',
     publish: '/publish'
   },
+  /** One document open in the Studio editor. */
+  doc: (id: string) => `/studio/${id}`,
   ai: {
     index: AI_PREFIX,
     chat: (id: string) => `${AI_PREFIX}/chat/${id}`

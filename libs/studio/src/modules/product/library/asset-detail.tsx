@@ -2,7 +2,7 @@ import type { AssetDetail as AssetDetailData, AssetVersion, Project, Tag } from 
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { ASSET_TITLE_MAX_LENGTH, assetMeta, formatBytes, TRASH_RETENTION_DAYS } from '@libs/asset-contract'
+import { ASSET_TITLE_MAX_LENGTH, assetMeta, DOC_MIME, formatBytes, TRASH_RETENTION_DAYS } from '@libs/asset-contract'
 import { useTranslation } from '@libs/i18n'
 import { cn } from '@libs/ui-core'
 import {
@@ -22,6 +22,8 @@ import {
   Skeleton
 } from '@libs/ui-web'
 
+import { GoLink } from '../../../common/components/go-link'
+import { pathsConfig } from '../../../config/paths'
 import { AssetThumbnail } from './asset-card'
 import { toggled } from './library-state'
 import { useAssetActions, useAssetDetail, useDownloadVersion, useVersionUrl } from './use-library'
@@ -186,6 +188,15 @@ export function AssetDetail({ assetId, projects, tags, onClose, onOpen }: AssetD
         {asset && (
           <>
             <Preview key={asset.id} asset={asset} onRefresh={refresh} />
+
+            {asset.mime === DOC_MIME && !trashed && (
+              <Button asChild variant="outline" size="sm" className="self-start">
+                <GoLink href={pathsConfig.doc(asset.id)}>
+                  <Icons.PenLine className="size-4" />
+                  {t('product:studio.openInStudio')}
+                </GoLink>
+              </Button>
+            )}
 
             {trashed && (
               <p role="status" className="glass-thin text-muted-foreground rounded-[14px] px-4 py-3 text-sm">

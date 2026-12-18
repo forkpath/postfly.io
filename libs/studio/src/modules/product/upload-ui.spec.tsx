@@ -24,6 +24,8 @@ vi.mock('@libs/api-client', async importOriginal => ({
   useApiClient: () => ({}),
   useUploadQueue: () => ({ ...queue, active: 0 })
 }))
+const createDoc = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }))
+vi.mock('./doc/studio-page', () => ({ useCreateDoc: () => createDoc }))
 vi.mock('./library/use-library', () => ({
   useLibraryReferences: () => ({
     projects: [{ id: 'project-1', name: 'Coastline' }],
@@ -159,6 +161,15 @@ describe('@m1.1 P-2.2 upload helpers', () => {
       'z.png',
       'a.png'
     ])
+  })
+})
+
+describe('@m1.2 P-2.4 New menu', () => {
+  it('starts a new document from the New menu', async () => {
+    renderUploads()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'product:topbar.new' }), { key: 'ArrowDown' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'product:studio.document' }))
+    expect(createDoc.mutate).toHaveBeenCalledWith({})
   })
 })
 
