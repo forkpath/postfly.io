@@ -1,14 +1,16 @@
-import type { CollabContentStore, CollabContext, CollabStoredEvent } from './collab-server'
-import type { DocRole } from '@libs/asset-contract'
+import { randomUUID } from 'node:crypto'
+import type { CollabContentStore, CollabContext, CollabStoredEvent, CollabVersionStore } from './collab-server'
+import type { DocRole, DocSnapshotKind, DocVersionEvent } from '@libs/asset-contract'
 
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider'
 import { Server } from '@hocuspocus/server'
 import * as Y from 'yjs'
 
-import { collabDocumentName } from '@libs/asset-contract'
+import { collabDocumentName, DOC_AUTO_SNAPSHOT_INTERVAL_MS } from '@libs/asset-contract'
 
 import {
   authorizeCollabToken,
+  COLLAB_RESTORE_ORIGIN,
   COLLAB_TOKEN_EXPIRED_CLOSE,
   collabConfiguration,
   createCollabServer,
@@ -315,5 +317,266 @@ describe('@m1.2 collab access rules', () => {
       complaints.mockRestore()
       vi.useRealTimers()
     }
+  })
+})
+
+interface KeptVersion {
+  id: string
+  docId: string
+  organizationId: string
+  text: string
+  kind: DocSnapshotKind
+  authorId: string | null
+  label: string | null
+  at: Date
+}
+
+const textOf = (state: Uint8Array) => {
+  const doc = new Y.Doc()
+  Y.applyUpdate(doc, state)
+  return doc.getText('t').toString()
+}
+
+describe('@m1.2 M1.2-A5 collab server versions', () => {
+  let server: Server<CollabContext>
+  let store: MemoryStore
+  let kept: KeptVersion[]
+  let clock: Date
+  let failNextSave: boolean
+  let origins: unknown[]
+  const sockets: HocuspocusProviderWebsocket[] = []
+  const providers: HocuspocusProvider[] = []
+
+  const versionStore: CollabVersionStore = {
+    async save(input) {
+      if (failNextSave) {
+        failNextSave = false
+        throw new Error('version store is down')
+      }
+      const id = randomUUID()
+      kept.push({ ...input, id, text: textOf(input.state), at: clock })
+      return { id }
+    },
+    async find({ docId, organizationId, id }) {
+      const version = kept.find(
+        item => item.id === id && item.docId === docId && item.organizationId === organizationId
+      )
+      if (!version) return null
+      const doc = new Y.Doc()
+      doc.getText('t').insert(0, version.text)
+      return Y.encodeStateAsUpdate(doc)
+    },
+    async latestAt({ docId }) {
+      return kept.filter(item => item.docId === docId).at(-1)?.at ?? null
+    }
+  }
+
+  beforeEach(async () => {
+    store = new MemoryStore()
+    kept = []
+    clock = new Date('2026-12-18T08:00:00.000Z')
+    failNextSave = false
+    origins = []
+    server = new Server<CollabContext>({
+      ...collabConfiguration({
+        tokens: codec,
+        store,
+        now: () => clock,
+        debounceMs: 20,
+        maxDebounceMs: 100,
+        logError: () => undefined,
+        versions: {
+          store: versionStore,
+          // The tests write plain text; the real restore works on the rich-text fragment.
+          restore: (live, saved, origin) => {
+            live.transact(() => {
+              const target = live.getText('t')
+              target.delete(0, target.length)
+              target.insert(0, textOf(saved))
+            }, origin)
+          }
+        }
+      }),
+      port: 0,
+      stopOnSignals: false,
+      async onChange({ transactionOrigin }) {
+        origins.push(transactionOrigin)
+      }
+    })
+    await server.listen()
+  })
+
+  afterEach(async () => {
+    for (const provider of providers.splice(0)) provider.destroy()
+    for (const socket of sockets.splice(0)) socket.destroy()
+    await server.destroy()
+  })
+
+  function join(role: DocRole) {
+    const doc = new Y.Doc()
+    const events: DocVersionEvent[] = []
+    const socket = new HocuspocusProviderWebsocket({ url: server.webSocketURL, WebSocketPolyfill: WebSocket })
+    const provider = new HocuspocusProvider({
+      websocketProvider: socket,
+      name: NAME,
+      document: doc,
+      // The token is signed at the test's clock so it stays valid when the clock moves on.
+      token: () => tokenFor(role, { at: clock }),
+      onStateless: ({ payload }) => events.push(JSON.parse(payload) as DocVersionEvent)
+    })
+    provider.attach()
+    sockets.push(socket)
+    providers.push(provider)
+    const result = (requestId: string) =>
+      events.find(event => event.type === 'version.result' && event.requestId === requestId)
+    const changes = () => events.filter(event => event.type === 'version.changed')
+    const ask = async (request: Record<string, unknown>) => {
+      const requestId = randomUUID()
+      provider.sendStateless(JSON.stringify({ ...request, requestId }))
+      await until(() => result(requestId) !== undefined, `an answer to ${String(request['type'])}`)
+      return result(requestId) as Extract<DocVersionEvent, { type: 'version.result' }>
+    }
+    return { doc, provider, events, changes, ask, text: () => doc.getText('t').toString() }
+  }
+
+  it('saves the document as it is now under a name and tells everyone in it', async () => {
+    const editor = join('editor')
+    const viewer = join('viewer')
+    await until(() => editor.provider.isSynced && viewer.provider.isSynced, 'both to sync')
+    editor.doc.getText('t').insert(0, 'first draft')
+    await until(() => viewer.text() === 'first draft', 'the text to reach the viewer')
+
+    const answer = await editor.ask({ type: 'version.save', label: '  Before the rewrite ' })
+    expect(answer).toMatchObject({ ok: true })
+    expect(kept).toHaveLength(1)
+    expect(kept[0]).toMatchObject({
+      id: answer.snapshotId,
+      docId: DOC,
+      organizationId: ORG,
+      text: 'first draft',
+      kind: 'manual',
+      authorId: 'user-editor',
+      label: 'Before the rewrite'
+    })
+    const announced = { type: 'version.changed', change: 'saved', snapshotId: answer.snapshotId, userId: 'user-editor' }
+    await until(() => viewer.changes().length === 1 && editor.changes().length === 1, 'both to hear about it')
+    expect(viewer.changes()).toEqual([announced])
+    expect(editor.changes()).toEqual([announced])
+  })
+
+  it('restores a saved version for everyone connected and keeps what it replaced', async () => {
+    const editor = join('editor')
+    const owner = join('owner')
+    await until(() => editor.provider.isSynced && owner.provider.isSynced, 'both to sync')
+    editor.doc.getText('t').insert(0, 'first draft')
+    const saved = await editor.ask({ type: 'version.save' })
+    editor.doc.getText('t').insert(11, ', then a risky rewrite')
+    await until(() => owner.text() === 'first draft, then a risky rewrite', 'the rewrite to reach the owner')
+
+    const answer = await owner.ask({ type: 'version.restore', snapshotId: saved.snapshotId })
+    expect(answer).toMatchObject({ ok: true, snapshotId: saved.snapshotId })
+    await until(() => editor.text() === 'first draft' && owner.text() === 'first draft', 'both to see the old text')
+
+    // The text that was replaced is a version of its own, so the restore can be undone.
+    expect(kept.map(version => [version.kind, version.text, version.authorId])).toEqual([
+      ['manual', 'first draft', 'user-editor'],
+      ['rollback', 'first draft, then a risky rewrite', 'user-owner']
+    ])
+    expect(origins).toContain(COLLAB_RESTORE_ORIGIN)
+    await until(
+      () => editor.changes().some(event => event.type === 'version.changed' && event.change === 'restored'),
+      'the editor to hear about the restore'
+    )
+    // The restored text is what gets stored, like any other edit.
+    await until(() => store.saved.has(DOC) && textOf(store.saved.get(DOC) as Uint8Array) === 'first draft', 'the save')
+
+    const undone = await editor.ask({ type: 'version.restore', snapshotId: kept[1]?.id })
+    expect(undone.ok).toBe(true)
+    await until(() => owner.text() === 'first draft, then a risky rewrite', 'the rewrite to come back')
+  })
+
+  it('refuses a viewer, an unknown version and a malformed request, and ignores other messages', async () => {
+    const editor = join('editor')
+    const viewer = join('viewer')
+    await until(() => editor.provider.isSynced && viewer.provider.isSynced, 'both to sync')
+    editor.doc.getText('t').insert(0, 'text')
+    const saved = await editor.ask({ type: 'version.save' })
+
+    expect(await viewer.ask({ type: 'version.save' })).toMatchObject({ ok: false, error: 'read_only' })
+    expect(await viewer.ask({ type: 'version.restore', snapshotId: saved.snapshotId })).toMatchObject({
+      ok: false,
+      error: 'read_only'
+    })
+    expect(await editor.ask({ type: 'version.restore', snapshotId: randomUUID() })).toMatchObject({
+      ok: false,
+      error: 'not_found'
+    })
+    expect(await editor.ask({ type: 'version.restore', snapshotId: 'not-an-id' })).toMatchObject({
+      ok: false,
+      error: 'invalid'
+    })
+    expect(await editor.ask({ type: 'version.save', label: 'x'.repeat(200) })).toMatchObject({
+      ok: false,
+      error: 'invalid'
+    })
+    expect(await editor.ask({ type: 'version.unknown' })).toMatchObject({ ok: false, error: 'invalid' })
+
+    // Not JSON, or not about versions: no answer and nothing kept.
+    editor.provider.sendStateless('not json')
+    editor.provider.sendStateless(JSON.stringify({ type: 'something.else', requestId: 'r' }))
+    failNextSave = true
+    expect(await editor.ask({ type: 'version.save' })).toMatchObject({ ok: false, error: 'failed' })
+    expect(kept).toHaveLength(1)
+    expect(editor.text()).toBe('text')
+    expect(editor.events.filter(event => event.type === 'version.result')).toHaveLength(6)
+  })
+
+  it('keeps a version on its own once per interval while saves keep coming', async () => {
+    const editor = join('editor')
+    await until(() => editor.provider.isSynced, 'the editor to sync')
+    const saves = () => [...store.saved.values()].map(textOf)[0]
+
+    // The first save starts the clock; nothing is kept yet.
+    editor.doc.getText('t').insert(0, 'a')
+    await until(() => saves() === 'a', 'the first save')
+    expect(kept).toHaveLength(0)
+
+    clock = new Date(clock.getTime() + DOC_AUTO_SNAPSHOT_INTERVAL_MS - 1000)
+    editor.doc.getText('t').insert(1, 'b')
+    await until(() => saves() === 'ab', 'a save inside the interval')
+    expect(kept).toHaveLength(0)
+
+    clock = new Date(clock.getTime() + 1000)
+    editor.doc.getText('t').insert(2, 'c')
+    await until(() => kept.length === 1, 'the timed version')
+    expect(kept[0]).toMatchObject({ kind: 'auto', authorId: null, label: null, text: 'abc' })
+    await until(() => editor.changes().length === 1, 'the editor to hear about it')
+    expect(editor.changes()[0]).toEqual({
+      type: 'version.changed',
+      change: 'saved',
+      snapshotId: kept[0]?.id,
+      userId: null
+    })
+
+    // The next save right after keeps nothing; a named version restarts the interval too.
+    editor.doc.getText('t').insert(3, 'd')
+    await until(() => saves() === 'abcd', 'the next save')
+    clock = new Date(clock.getTime() + DOC_AUTO_SNAPSHOT_INTERVAL_MS - 1000)
+    await editor.ask({ type: 'version.save' })
+    clock = new Date(clock.getTime() + 2000)
+    editor.doc.getText('t').insert(4, 'e')
+    await until(() => saves() === 'abcde', 'a save after the named version')
+    expect(kept.map(version => version.kind)).toEqual(['auto', 'manual'])
+
+    // Another instance kept one meanwhile: this instance sees it in the store and does not keep a second.
+    clock = new Date(clock.getTime() + DOC_AUTO_SNAPSHOT_INTERVAL_MS)
+    kept.push({ ...(kept[0] as KeptVersion), id: randomUUID(), at: new Date(clock.getTime() - 1000) })
+    editor.doc.getText('t').insert(5, 'f')
+    await until(() => saves() === 'abcdef', 'a save after the other instance kept a version')
+    expect(kept).toHaveLength(3)
+    clock = new Date(clock.getTime() + DOC_AUTO_SNAPSHOT_INTERVAL_MS)
+    editor.doc.getText('t').insert(6, 'g')
+    await until(() => kept.length === 4, 'the next timed version')
+    expect(kept[3]).toMatchObject({ kind: 'auto', text: 'abcdefg' })
   })
 })

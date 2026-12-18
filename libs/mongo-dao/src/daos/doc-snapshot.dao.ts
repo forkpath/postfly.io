@@ -61,6 +61,18 @@ export class DocSnapshotDao {
     return (await this.list(docId, 1))[0] ?? null
   }
 
+  /** Drops the oldest versions of one kind beyond the newest `keep`; returns how many went. */
+  async prune(docId: string, kind: DocSnapshotKind, keep: number): Promise<number> {
+    const extra = await this.model
+      .find({ docId, kind }, { _id: 1 })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(keep)
+      .lean()
+      .exec()
+    if (extra.length === 0) return 0
+    return (await this.model.deleteMany({ _id: { $in: extra.map(row => row._id) } }).exec()).deletedCount
+  }
+
   async removeAll(docId: string): Promise<number> {
     return (await this.model.deleteMany({ docId }).exec()).deletedCount
   }

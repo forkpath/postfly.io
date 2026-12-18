@@ -123,3 +123,71 @@ export function collabColor(userId: string): string {
   for (let index = 0; index < userId.length; index += 1) hash = (hash * 31 + userId.charCodeAt(index)) >>> 0
   return COLLAB_COLORS[hash % COLLAB_COLORS.length] as string
 }
+
+/** How a saved version came about: someone asked, the timer took it, or it was kept before a restore. */
+export const DOC_SNAPSHOT_KINDS = ['manual', 'auto', 'rollback'] as const
+export const docSnapshotKindSchema = z.enum(DOC_SNAPSHOT_KINDS)
+export type DocSnapshotKind = z.infer<typeof docSnapshotKindSchema>
+
+export const DOC_SNAPSHOT_LABEL_MAX_LENGTH = 80
+/** The history shows this many versions, newest first. */
+export const DOC_SNAPSHOT_LIST_LIMIT = 100
+/** While people are editing, a version is kept on its own this often. */
+export const DOC_AUTO_SNAPSHOT_INTERVAL_MS = 30 * 60 * 1000
+/** Versions kept on a timer beyond this many are dropped, oldest first. Named versions are never dropped. */
+export const DOC_AUTO_SNAPSHOT_KEEP = 48
+
+export const docSnapshotSchema = z.object({
+  id: idSchema,
+  kind: docSnapshotKindSchema,
+  label: z.string().nullable(),
+  /** Who saved it or restored over it; null for the ones kept on a timer or by someone since removed. */
+  author: z.object({ id: actorIdSchema, name: z.string(), image: z.string().nullable() }).nullable(),
+  wordCount: z.number().int().nonnegative(),
+  createdAt: isoDateSchema
+})
+export type DocSnapshot = z.infer<typeof docSnapshotSchema>
+
+export const listDocSnapshotsResSchema = z.object({ items: z.array(docSnapshotSchema) })
+export type ListDocSnapshotsRes = z.infer<typeof listDocSnapshotsResSchema>
+
+/**
+ * Version requests travel over the open collaboration connection, because saving and restoring act
+ * on the live document. The server answers the sender with a result and tells everyone in the
+ * document when the history changed.
+ */
+export const docVersionRequestSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('version.save'),
+    requestId: z.string().min(1).max(64),
+    label: z.string().trim().min(1).max(DOC_SNAPSHOT_LABEL_MAX_LENGTH).optional()
+  }),
+  z.strictObject({
+    type: z.literal('version.restore'),
+    requestId: z.string().min(1).max(64),
+    snapshotId: idSchema
+  })
+])
+export type DocVersionRequest = z.infer<typeof docVersionRequestSchema>
+
+export const DOC_VERSION_ERRORS = ['invalid', 'read_only', 'not_found', 'failed'] as const
+export const docVersionErrorSchema = z.enum(DOC_VERSION_ERRORS)
+export type DocVersionError = z.infer<typeof docVersionErrorSchema>
+
+export const docVersionEventSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('version.result'),
+    requestId: z.string(),
+    ok: z.boolean(),
+    error: docVersionErrorSchema.optional(),
+    snapshotId: idSchema.optional()
+  }),
+  z.object({
+    type: z.literal('version.changed'),
+    change: z.enum(['saved', 'restored']),
+    snapshotId: idSchema,
+    /** Who did it; null for a version kept on the timer. */
+    userId: actorIdSchema.nullable()
+  })
+])
+export type DocVersionEvent = z.infer<typeof docVersionEventSchema>
