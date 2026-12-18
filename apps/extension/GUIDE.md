@@ -262,10 +262,10 @@ nx run extension:typecheck
 
 `wxt.config.ts` 中的 `host_permissions` 会根据构建模式自动切换：
 
-| 模式          | 值                                       | 说明                               |
-| ------------- | ---------------------------------------- | ---------------------------------- |
-| `development` | `<all_urls>`                             | 方便本地调试，无需手动维护域名列表 |
-| `production`  | 从 `VITE_API_BASE_URL` / `VITE_URL` 派生 | 仅申请必要的域名权限               |
+| 模式          | 值                                                            | 说明                               |
+| ------------- | ------------------------------------------------------------- | ---------------------------------- |
+| `development` | `<all_urls>`                                                  | 方便本地调试，无需手动维护域名列表 |
+| `production`  | 从 `VITE_API_BASE_URL` / `VITE_URL` / `VITE_STORAGE_URL` 派生 | 仅申请必要的域名权限               |
 
 **为什么要收敛权限？**
 
@@ -273,13 +273,9 @@ nx run extension:typecheck
 - 窄权限让用户安装时看到的授权提示更友好，提升安装转化率。
 - Firefox Add-ons 同样对宽泛权限有更多人工审核环节。
 
-**如果扩展确实需要在所有网页上运行 content script**：
+**在任意网页上工作而不申请所有网站**：
 
-当前 `src/app/content/index.tsx` 中的 `matches: ['<all_urls>']` 是开发占位符。发布前应当：
-
-1. 明确 content script 真正需要注入的网站范围，将 `matches` 收窄到实际需要的 URL 模式。
-2. 如果确实需要全站注入，在商店提交时准备好「为什么需要访问所有网站」的说明文案。
-3. 考虑使用 `optional_host_permissions` + `chrome.permissions.request()` 让用户按需授权。
+右键存图不带常驻的 content script：人点右键菜单的那一下，浏览器经 `activeTab` 把当前标签页临时授权给插件，后台脚本再用 `scripting.executeScript` 把一小段自包含的函数注入页面（取图在 `src/lib/capture/image.ts`，提示在 `src/lib/capture/toast.ts`）。新的页面内功能优先沿用这种「由人的动作触发、按次注入」的方式；确实需要常驻脚本时，把 `matches` 收窄到实际需要的站点，或用 `optional_host_permissions` + `chrome.permissions.request()` 让人按需授权。
 
 ### CORS 与跨域鉴权
 

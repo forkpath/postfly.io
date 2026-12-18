@@ -8,6 +8,8 @@ import { clearAuthToken, getAuthToken } from '~/lib/auth/token'
 // better-auth 走 authClient 不经过该前缀；其他业务 API 都要带 /api/v1。
 export const apiClient = createClient({
   baseURL: `${appConfig.apiBaseUrl}/api/v1`,
+  // 只认自己的令牌：不把浏览器里 Web 的 cookie 带给接口，否则服务端会把请求算到 Web 的会话上。
+  withCredentials: false,
   headers: {
     'x-client-platform': Platform.EXTENSION
   }

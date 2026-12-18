@@ -45,6 +45,8 @@ jobs:
       VITE_PRODUCT_NAME: ${{ vars.VITE_PRODUCT_NAME }}
       VITE_URL: ${{ vars.VITE_URL }}
       VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+      # Optional: origin of the object storage that presigned uploads go to (see docs/development/environment.md).
+      VITE_STORAGE_URL: ${{ vars.VITE_STORAGE_URL }}
       VITE_DEFAULT_LOCALE: ${{ vars.VITE_DEFAULT_LOCALE }}
       VITE_THEME_MODE: ${{ vars.VITE_THEME_MODE }}
       VITE_ANALYTICS_PROVIDER: ${{ vars.VITE_ANALYTICS_PROVIDER }}

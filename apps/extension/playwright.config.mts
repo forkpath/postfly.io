@@ -2,10 +2,12 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: true,
+  // The specs that need an API share one stub server on the port the e2e build is compiled
+  // against (see e2e/stub-server.ts), so spec files run one after another.
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: 2,
+  workers: 1,
   timeout: 60000,
   expect: { timeout: 15000 },
   outputDir: '../../dist/test-results/extension/e2e/artifacts',

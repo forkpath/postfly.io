@@ -1,0 +1,137 @@
+import type { ImageRead } from './image'
+import type { CaptureQueue, PendingCapture } from './queue'
+
+import { base64ToBlob, imageFilename } from './image'
+import { QUEUE_MAX_AGE_MS, QUEUE_MAX_ITEMS } from './queue'
+
+/** What the person is told after choosing "Save image". */
+export type CaptureNotice =
+  | 'saving'
+  | 'saved'
+  /** Kept on this browser; it is saved once the person has signed in. */
+  | 'signIn'
+  /** Kept on this browser; it is saved when the server can be reached again. */
+  | 'retryLater'
+  | 'queueFull'
+  | 'unreadable'
+  | 'tooLarge'
+  | 'failed'
+
+/**
+ * How an upload ended. `signedOut` and `unreachable` can succeed later, so the capture waits in
+ * the queue; `rejected` cannot (the server refused this file), so it is not tried again.
+ */
+export type UploadOutcome = 'saved' | 'signedOut' | 'unreachable' | 'rejected'
+
+export interface ImageClick {
+  /** The tab the image is in; notices are shown there. */
+  readonly tabId: number
+  readonly frameId: number
+  readonly srcUrl: string
+  readonly pageUrl: string | null
+  readonly pageTitle: string | null
+}
+
+export interface CaptureDeps {
+  readonly readImage: (click: ImageClick) => Promise<ImageRead>
+  readonly signedIn: () => Promise<boolean>
+  /** Never throws. */
+  readonly upload: (capture: PendingCapture) => Promise<UploadOutcome>
+  readonly queue: CaptureQueue
+  /** Opens the web approval page, unless a sign-in is already waiting there. */
+  readonly startSignIn: () => Promise<void>
+  /** `tabId` null: there is no page to show it on (captures saved after signing in). */
+  readonly notify: (tabId: number | null, notice: CaptureNotice) => Promise<void>
+  /** How many captures wait, for the toolbar badge. */
+  readonly showWaiting: (count: number) => Promise<void>
+  readonly newId: () => string
+  readonly now: () => number
+}
+
+export interface Capture {
+  /** Saves the image the person right-clicked. Resolves with what they were told. */
+  saveImage(click: ImageClick): Promise<CaptureNotice>
+  /** Uploads waiting captures, oldest first. Safe to call at any time; runs one at a time. */
+  flush(): Promise<void>
+}
+
+const webAddress = (url: string | null): string | null => (url && /^https?:\/\//i.test(url) ? url : null)
+
+export function createCapture(deps: CaptureDeps): Capture {
+  let flushing: Promise<void> | null = null
+
+  /** Waiting captures that are still worth keeping; the ones that waited too long are dropped. */
+  async function waiting(): Promise<PendingCapture[]> {
+    const kept: PendingCapture[] = []
+    for (const capture of await deps.queue.list()) {
+      if (deps.now() - capture.createdAt > QUEUE_MAX_AGE_MS) await deps.queue.remove(capture.id)
+      else kept.push(capture)
+    }
+    return kept
+  }
+
+  async function enqueue(capture: PendingCapture): Promise<boolean> {
+    const kept = await waiting()
+    if (kept.length >= QUEUE_MAX_ITEMS) return false
+    await deps.queue.add(capture)
+    await deps.showWaiting(kept.length + 1)
+    return true
+  }
+
+  async function flushOnce(): Promise<void> {
+    if (!(await deps.signedIn())) return
+    let saved = 0
+    for (const capture of await waiting()) {
+      const outcome = await deps.upload(capture)
+      // Signed out again, or the server is away: keep this one and everything after it.
+      if (outcome === 'signedOut' || outcome === 'unreachable') break
+      await deps.queue.remove(capture.id)
+      if (outcome === 'saved') saved++
+    }
+    await deps.showWaiting((await waiting()).length)
+    if (saved > 0) await deps.notify(null, 'saved')
+  }
+
+  function flush(): Promise<void> {
+    flushing ??= flushOnce().finally(() => {
+      flushing = null
+    })
+    return flushing
+  }
+
+  async function saveImage(click: ImageClick): Promise<CaptureNotice> {
+    const tell = async (notice: CaptureNotice) => {
+      await deps.notify(click.tabId, notice)
+      return notice
+    }
+    await deps.notify(click.tabId, 'saving')
+
+    const read = await deps.readImage(click)
+    if (!read.ok) return tell(read.reason)
+    const createdAt = deps.now()
+    const capture: PendingCapture = {
+      id: deps.newId(),
+      filename: imageFilename(click.srcUrl, read.mime, createdAt),
+      mime: read.mime,
+      bytes: base64ToBlob(read.base64, read.mime),
+      sourceUrl: webAddress(click.pageUrl),
+      sourceTitle: click.pageTitle?.trim() || null,
+      createdAt
+    }
+
+    const outcome = (await deps.signedIn()) ? await deps.upload(capture) : 'signedOut'
+    if (outcome === 'saved') {
+      // The server answers again: anything that waited for it can go now.
+      void flush()
+      return tell('saved')
+    }
+    if (outcome === 'rejected') return tell('failed')
+
+    const kept = await enqueue(capture)
+    if (outcome === 'signedOut') await deps.startSignIn()
+    if (!kept) return tell('queueFull')
+    return tell(outcome === 'signedOut' ? 'signIn' : 'retryLater')
+  }
+
+  return { saveImage, flush }
+}
