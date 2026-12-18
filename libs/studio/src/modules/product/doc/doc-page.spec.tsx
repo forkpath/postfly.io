@@ -48,7 +48,17 @@ const world = vi.hoisted(() => ({
   patch: vi.fn(),
   state: null as unknown,
   people: [] as unknown[],
-  session: { provider: {} },
+  versionListener: null as null | ((change: unknown) => void),
+  historyProps: null as unknown,
+  session: {
+    provider: {},
+    onVersionChange: (listener: (change: unknown) => void) => {
+      world.versionListener = listener
+      return () => {
+        world.versionListener = null
+      }
+    }
+  },
   sessionOptions: null as unknown,
   editorProps: null as unknown
 }))
@@ -99,6 +109,12 @@ vi.mock('./doc-editor', () => ({
   DocEditor: (props: { editable: boolean; user: { name: string } }) => {
     world.editorProps = props
     return <div data-testid="editor" data-editable={props.editable} data-user={props.user.name} />
+  }
+}))
+vi.mock('./version-history', () => ({
+  VersionHistory: (props: { open: boolean }) => {
+    world.historyProps = props
+    return props.open ? <div data-testid="history" /> : null
   }
 }))
 vi.mock('./share-dialog', () => ({
@@ -248,6 +264,57 @@ describe('@m1.2 P-2.4 document page', () => {
     renderDoc()
     fireEvent.click(await screen.findByRole('button', { name: 'product:doc.share.button' }))
     expect(screen.getByTestId('share')).toBeTruthy()
+  })
+
+  it('M1.2-A5 opens the version history, which only an editor with a connection can change', async () => {
+    renderDoc()
+    fireEvent.click(await screen.findByRole('button', { name: 'product:doc.history.button' }))
+    expect(screen.getByTestId('history')).toBeTruthy()
+    expect(world.historyProps).toMatchObject({ docId: DOC_ID, canEdit: true, online: true, open: true })
+    cleanup()
+
+    world.state = { ...ONLINE, role: 'viewer', canEdit: false }
+    world.get.mockResolvedValue(doc({ role: 'viewer' }))
+    renderDoc()
+    await waitFor(() => expect(status().textContent).toContain('product:doc.status.viewOnly'))
+    expect(world.historyProps).toMatchObject({ canEdit: false, online: true, open: false })
+    cleanup()
+
+    window.localStorage.setItem(MEMORY_KEY, JSON.stringify({ title: 'Kyoto in 3 days', role: 'editor' }))
+    world.state = OFFLINE
+    renderDoc()
+    await screen.findByTestId('editor')
+    expect(world.historyProps).toMatchObject({ canEdit: true, online: false })
+  })
+
+  it('M1.2-A5 tells everyone in the document when an earlier version was put back, and by whom', async () => {
+    world.people = [
+      { id: 'user-1', name: 'Mina', color: '#5B7F3A', image: null },
+      { id: 'user-2', name: 'Leo', color: '#B5532E', image: null }
+    ]
+    world.get.mockResolvedValue(
+      doc({ members: [{ userId: 'user-3', name: 'Ada', email: 'ada@example.test', image: null, role: 'editor' }] })
+    )
+    renderDoc()
+    await waitFor(() => expect(title().value).toBe('Kyoto in 3 days'))
+    const changed = (change: string, userId: string | null) =>
+      act(() => world.versionListener?.({ type: 'version.changed', change, snapshotId: 's', userId }))
+
+    changed('saved', 'user-2')
+    expect(screen.queryByTestId('doc-restored')).toBeNull()
+
+    changed('restored', 'user-2')
+    expect(screen.getByTestId('doc-restored').textContent).toContain('product:doc.history.restoredBy {"name":"Leo"}')
+    // 不在场的人：从成员名单里找名字；找不到就不说是谁。
+    changed('restored', 'user-3')
+    expect(screen.getByTestId('doc-restored').textContent).toContain('product:doc.history.restoredBy {"name":"Ada"}')
+    changed('restored', 'user-gone')
+    expect(screen.getByTestId('doc-restored').textContent).toContain('product:doc.history.restoredBySomeone')
+    changed('restored', 'user-1')
+    expect(screen.getByTestId('doc-restored').textContent).toContain('product:doc.history.restoredByYou')
+
+    fireEvent.click(screen.getByRole('button', { name: 'product:doc.history.dismiss' }))
+    expect(screen.queryByTestId('doc-restored')).toBeNull()
   })
 
   it.each([

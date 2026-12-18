@@ -400,6 +400,42 @@
       "ownerOnly": "只有所有者可以修改访问权限。",
       "failed": "权限更新失败，请重试。",
       "done": "完成"
+    },
+    "history": {
+      "button": "版本历史",
+      "title": "版本历史",
+      "description": "保存一个版本，之后可以随时回到它。多人编辑期间，每 30 分钟也会自动保留一个。",
+      "name": "版本名称",
+      "namePlaceholder": "给这个版本起个名字（可选）",
+      "save": "保存版本",
+      "saving": "保存中…",
+      "empty": "还没有版本。大改之前先保存一个。",
+      "loadFailed": "版本列表加载失败。关闭后重新打开此面板再试。",
+      "kind": {
+        "manual": "手动保存的版本",
+        "auto": "自动保留的版本",
+        "rollback": "恢复前的内容"
+      },
+      "restore": "恢复",
+      "restoreOf": "恢复 {{when}} 的{{name}}",
+      "confirm": "恢复到这个版本",
+      "confirmHint": "文档里的所有人都会看到这个版本。当前内容会先保留为一个版本，不会丢失。",
+      "cancel": "取消",
+      "restoring": "恢复中…",
+      "viewOnly": "你可以查看版本。只有可编辑的成员才能保存或恢复版本。",
+      "offline": "联网后才能保存或恢复版本。",
+      "error": {
+        "invalid": "这个版本名称不可用。",
+        "read_only": "你只能查看这篇文档，无法更改版本。",
+        "not_found": "这个版本已经不存在。",
+        "failed": "出了点问题，请重试。",
+        "offline": "当前离线，联网后再试。",
+        "timeout": "服务器没有响应，请重试。"
+      },
+      "restoredBy": "{{name}} 恢复了较早的版本。",
+      "restoredBySomeone": "文档已恢复到较早的版本。",
+      "restoredByYou": "你恢复了较早的版本。恢复前的内容保留在版本历史里。",
+      "dismiss": "知道了"
     }
   }
 }

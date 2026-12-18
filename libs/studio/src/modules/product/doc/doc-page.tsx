@@ -22,6 +22,7 @@ import { forgetDocMemory, readDocMemory, writeDocMemory } from './doc-memory'
 import { ShareDialog } from './share-dialog'
 import { browserPersistence, useCollabEndpoint, useCollabSession } from './use-collab-session'
 import { useDocStats, usePresence, WORDS_PER_MINUTE } from './use-doc-view'
+import { VersionHistory } from './version-history'
 
 /** How often the title, role and sharing are read again while the document is open. */
 export const DOC_META_REFETCH_MS = 20_000
@@ -66,6 +67,9 @@ function DocView({ docId }: { docId: string }) {
   })
   const [editor, setEditor] = useState<Editor | null>(null)
   const [sharing, setSharing] = useState(false)
+  const [history, setHistory] = useState(false)
+  /** Who last put an earlier version back while this page was open; the text changed under everyone. */
+  const [restoredBy, setRestoredBy] = useState<{ userId: string | null } | null>(null)
   const stats = useDocStats(editor)
   const people = usePresence(session)
 
@@ -120,6 +124,17 @@ function DocView({ docId }: { docId: string }) {
     )
   )
 
+  useEffect(() => {
+    if (!session) return
+    return session.onVersionChange(change => {
+      if (change.change === 'restored') setRestoredBy({ userId: change.userId })
+    })
+  }, [session])
+  const restorer = restoredBy?.userId
+    ? (people.find(person => person.id === restoredBy.userId)?.name ??
+      doc?.members.find(member => member.userId === restoredBy.userId)?.name)
+    : undefined
+
   const user: CollabToken['user'] = state?.user ?? {
     id: me.id,
     name: me.name || me.email,
@@ -169,6 +184,17 @@ function DocView({ docId }: { docId: string }) {
         problem ? null : (
           <>
             <Presence people={people} />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="rounded-full"
+              aria-label={t('product:doc.history.button')}
+              title={t('product:doc.history.button')}
+              data-testid="doc-history-button"
+              onClick={() => setHistory(true)}
+            >
+              <Icons.ClockFading className="size-4.5" />
+            </Button>
             {doc ? (
               <Button variant="outline" size="sm" className="rounded-full" onClick={() => setSharing(true)}>
                 {t('product:doc.share.button')}
@@ -188,6 +214,25 @@ function DocView({ docId }: { docId: string }) {
             data-testid="doc-surface"
             data-ready={opened}
           >
+            {restoredBy ? (
+              <p
+                role="status"
+                data-testid="doc-restored"
+                className="glass-thin text-foreground mx-auto mb-6 flex max-w-2xl items-center gap-2 rounded-[14px] px-3 py-2 text-sm"
+              >
+                <Icons.Undo2 className="text-primary size-4 shrink-0" />
+                <span className="min-w-0 flex-1 text-pretty">
+                  {restoredBy.userId === me.id
+                    ? t('product:doc.history.restoredByYou')
+                    : restorer
+                      ? t('product:doc.history.restoredBy', { name: restorer })
+                      : t('product:doc.history.restoredBySomeone')}
+                </span>
+                <Button variant="ghost" size="sm" onClick={() => setRestoredBy(null)}>
+                  {t('product:doc.history.dismiss')}
+                </Button>
+              </p>
+            ) : null}
             {session && opened ? (
               <DocEditor session={session} user={user} editable={editable} labels={labels} onEditor={setEditor} />
             ) : (
@@ -200,6 +245,16 @@ function DocView({ docId }: { docId: string }) {
         </div>
       )}
       {doc ? <ShareDialog doc={doc} open={sharing} onOpenChange={setSharing} /> : null}
+      {problem ? null : (
+        <VersionHistory
+          docId={docId}
+          session={session}
+          canEdit={editable}
+          online={status === 'saved' || status === 'saving'}
+          open={history}
+          onOpenChange={setHistory}
+        />
+      )}
     </ProductPage>
   )
 }

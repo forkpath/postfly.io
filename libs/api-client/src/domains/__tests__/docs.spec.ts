@@ -81,4 +81,29 @@ describe('@m1.2 docs api', () => {
     post.mockResolvedValue({ ...token, token: '' })
     await expect(docRequests.collabToken(api, { organizationId, id: docId })).rejects.toThrow()
   })
+
+  it('P-2.4 M1.2-A5 reads the saved versions of a document and validates them', async () => {
+    const { api, get } = apiClient()
+    const versions = {
+      items: [
+        {
+          id: '55555555-5555-4555-8555-555555555555',
+          kind: 'manual',
+          label: 'First draft',
+          author: { id: 'user-1', name: 'Mia', image: null },
+          wordCount: 12,
+          createdAt: now
+        }
+      ]
+    }
+    get.mockResolvedValue(versions)
+    const query = docQueries.versions(api, { organizationId, id: docId })
+    expect(query.queryKey).toEqual(docKeys.versions('org-1', docId))
+    expect(query.queryKey).not.toEqual(docKeys.doc('org-1', docId))
+    expect(await query.queryFn({ queryKey: query.queryKey, signal: AbortSignal.abort() })).toEqual(versions)
+    expect(get).toHaveBeenCalledWith(`/organizations/org-1/docs/${docId}/versions`)
+
+    get.mockResolvedValue({ items: [{ ...versions.items[0], kind: 'draft' }] })
+    await expect(docRequests.versions(api, { organizationId, id: docId })).rejects.toThrow()
+  })
 })

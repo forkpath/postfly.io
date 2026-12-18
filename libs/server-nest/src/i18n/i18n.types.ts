@@ -2078,6 +2078,42 @@ export type I18nTranslations = {
                 "failed": string;
                 "done": string;
             };
+            "history": {
+                "button": string;
+                "title": string;
+                "description": string;
+                "name": string;
+                "namePlaceholder": string;
+                "save": string;
+                "saving": string;
+                "empty": string;
+                "loadFailed": string;
+                "kind": {
+                    "manual": string;
+                    "auto": string;
+                    "rollback": string;
+                };
+                "restore": string;
+                "restoreOf": string;
+                "confirm": string;
+                "confirmHint": string;
+                "cancel": string;
+                "restoring": string;
+                "viewOnly": string;
+                "offline": string;
+                "error": {
+                    "invalid": string;
+                    "read_only": string;
+                    "not_found": string;
+                    "failed": string;
+                    "offline": string;
+                    "timeout": string;
+                };
+                "restoredBy": string;
+                "restoredBySomeone": string;
+                "restoredByYou": string;
+                "dismiss": string;
+            };
         };
     };
     "validation": {
