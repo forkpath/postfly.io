@@ -20,6 +20,9 @@ export default defineConfig(({ command }) => {
       port: parseInt(process.env.DESKTOP_PORT as string, 10) || 4200,
       strictPort: true,
       host: 'localhost',
+      // Same reason as apps/web: with the devtools plugin piping the console, Vite's own
+      // forwarding (switched on when a coding agent starts the server) makes errors echo forever.
+      forwardConsole: false,
       proxy: {
         '/api': {
           target: 'http://localhost:8000',

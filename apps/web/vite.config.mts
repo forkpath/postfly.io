@@ -42,6 +42,10 @@ export default defineConfig(async ({ command }) => {
       port: parseInt(process.env.WEB_PORT as string, 10) || 3000,
       host: '0.0.0.0',
       strictPort: true,
+      // Vite turns this on by itself when a coding agent starts the server. The TanStack devtools
+      // plugin already pipes the console both ways, and the two together echo every browser error
+      // back and forth without end once two pages are open.
+      forwardConsole: false,
       allowedHosts: ['localhost', new URL(process.env.PUBLIC_ORIGIN || 'http://localhost').hostname],
       proxy: {
         '/api': {
