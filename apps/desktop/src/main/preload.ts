@@ -29,5 +29,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('window:maximizeChanged', listener)
     return () => ipcRenderer.removeListener('window:maximizeChanged', listener)
   },
+  // Channel name is repeated here: the preload bundle must not pull in main-process modules.
+  collabEndpoint: () => ipcRenderer.invoke('collab:endpoint'),
   platform: process.platform
 } satisfies ElectronWindowAPI)

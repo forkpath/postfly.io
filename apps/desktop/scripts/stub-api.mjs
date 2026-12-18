@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 
-// 桌面端端到端测试用的服务端替身：只实现登录、Home、Library 和上传用到的接口。
+import { Hocuspocus } from '@hocuspocus/server'
+import { WebSocketServer } from 'ws'
+
+// 桌面端端到端测试用的服务端替身：只实现登录、Home、Library、上传和文档协作用到的接口。
 // 它按真实服务端的规矩检查请求：登录要求 Origin 是服务端自己的 origin，业务接口要求会话 cookie，
 // 存储地址只对服务端的 origin 放行 CORS。这样测到的是桌面端主进程的转发、cookie 和跨源处理。
 const SESSION_COOKIE = 'postfly.session_token'
@@ -27,6 +30,9 @@ const ORGANIZATION = {
   metadata: null,
   createdAt: '2026-12-01T00:00:00.000Z'
 }
+const DOC_MIME = 'application/vnd.postfly.doc'
+const COLLAB_TOKEN = 'stub-collab-token'
+const documentNameOf = id => `doc:${ORGANIZATION_ID}:${id}`
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64'
@@ -70,6 +76,9 @@ export async function startStubApi(port = 0) {
     activeOrganizationId: null,
     assets: [],
     uploads: new Map(),
+    docs: new Map(),
+    /** 为 true 时协作服务连不上，其他接口照常。 */
+    collabDown: false,
     /** 每个请求一条："METHOD path"。 */
     requests: [],
     /** 测试关心的检查没通过时记在这里，结束前断言为空。 */
@@ -213,6 +222,49 @@ export async function startStubApi(port = 0) {
           }))
         })
       }
+      // ── 文档：新建、读取、协作令牌（正文不经过这些接口，走 /collab）──
+      if (request.method === 'POST' && rest === '/docs') {
+        const now = new Date().toISOString()
+        const created = asset(base, {
+          type: 'doc',
+          title: 'Untitled',
+          mime: DOC_MIME,
+          sizeBytes: 0,
+          width: null,
+          height: null,
+          thumbnailUrl: null,
+          createdAt: now,
+          updatedAt: now
+        })
+        const doc = {
+          id: created.id,
+          title: created.title,
+          projectId: null,
+          workspaceRole: 'editor',
+          role: 'owner',
+          wordCount: 0,
+          contentUpdatedAt: null,
+          deletedAt: null,
+          members: [{ userId: USER.id, name: USER.name, email: USER.email, image: null, role: 'owner' }],
+          createdAt: now,
+          updatedAt: now
+        }
+        state.assets.unshift(created)
+        state.docs.set(doc.id, doc)
+        return ok(response, doc, 201)
+      }
+      const docMatch = /^\/docs\/([^/]+)(\/collab-token)?$/.exec(rest)
+      const doc = docMatch ? state.docs.get(docMatch[1]) : undefined
+      if (docMatch && !doc) return json(response, 404, { code: 404, msg: 'Not found', data: null })
+      if (request.method === 'GET' && doc && !docMatch[2]) return ok(response, doc)
+      if (request.method === 'POST' && doc && docMatch[2])
+        return ok(response, {
+          token: COLLAB_TOKEN,
+          expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+          documentName: documentNameOf(doc.id),
+          role: 'owner',
+          user: { id: USER.id, name: USER.name, image: null, color: '#5B7F3A' }
+        })
       if (request.method === 'POST' && rest === '/uploads') {
         const body = JSON.parse((await readBody(request)).toString())
         const upload = {
@@ -263,6 +315,30 @@ export async function startStubApi(port = 0) {
     response.end()
   }
 
+  // ── 协作服务的替身：真实的 Hocuspocus，只认上面发出的令牌和已有的文档 ──
+  const hocuspocus = new Hocuspocus({
+    quiet: true,
+    async onAuthenticate({ token, documentName }) {
+      const known = [...state.docs.keys()].some(id => documentNameOf(id) === documentName)
+      if (token !== COLLAB_TOKEN || !known) throw Object.assign(new Error(''), { reason: 'invalid' })
+    }
+  })
+  const sockets = new WebSocketServer({ noServer: true })
+  server.on('upgrade', (request, socket, head) => {
+    const url = new URL(request.url, base)
+    state.requests.push(`WS ${url.pathname}`)
+    if (state.offline || state.collabDown || url.pathname !== '/collab') return socket.destroy()
+    sockets.handleUpgrade(request, socket, head, client => {
+      const connection = hocuspocus.handleConnection(client, new Request(url))
+      client.on('message', data =>
+        connection.handleMessage(new Uint8Array(data.buffer, data.byteOffset, data.byteLength))
+      )
+      client.on('pong', () => connection.touch())
+      client.on('close', (code, reason) => connection.handleClose({ code, reason: reason.toString() }))
+      client.on('error', () => undefined)
+    })
+  })
+
   await new Promise(resolve => server.listen(port, '127.0.0.1', resolve))
   base = `http://127.0.0.1:${server.address().port}`
   state.assets.push(
@@ -273,7 +349,18 @@ export async function startStubApi(port = 0) {
     base,
     state,
     credentials: { email: USER.email, password: 'correct-horse-battery' },
+    collab: {
+      url: `ws://127.0.0.1:${server.address().port}/collab`,
+      token: COLLAB_TOKEN,
+      documentNameOf,
+      /** 让协作服务连不上（断开现有连接并拒绝新的），或恢复。 */
+      setDown(down) {
+        state.collabDown = down
+        if (down) for (const client of sockets.clients) client.terminate()
+      }
+    },
     async close() {
+      for (const client of sockets.clients) client.terminate()
       server.closeAllConnections()
       await new Promise(resolve => server.close(resolve))
     }

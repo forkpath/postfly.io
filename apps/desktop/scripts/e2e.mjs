@@ -3,7 +3,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider'
 import { _electron as electron } from '@playwright/test'
+import * as Y from 'yjs'
 
 import { startStubApi } from './stub-api.mjs'
 import { executable, outputDirectory, packageTest, reportDirectory, testLaunchArgs, until } from './test-utils.mjs'
@@ -16,19 +18,60 @@ const stub = await startStubApi(unpackaged ? Number(process.env.DESKTOP_E2E_STUB
 const reports = await reportDirectory('e2e')
 const userData = await mkdtemp(path.join(os.tmpdir(), 'postfly-e2e-'))
 let app
-try {
-  if (!unpackaged) packageTest({ DESKTOP_TEST_API_ENDPOINT: stub.base })
+let peer
+
+async function launch() {
   app = await electron.launch({
     ...(unpackaged
       ? { args: ['.', '--no-sandbox', ...testLaunchArgs(userData)] }
       : { executablePath: await executable(outputDirectory()), args: testLaunchArgs(userData) }),
     timeout: 60000
   })
-  const page = await app.firstWindow({ timeout: 30000 })
-  page.on('pageerror', error => console.error('Renderer error:', error.message))
-  page.on('console', message => {
+  const window = await app.firstWindow({ timeout: 30000 })
+  window.on('pageerror', error => console.error('Renderer error:', error.message))
+  window.on('console', message => {
     if (message.type() === 'error') console.error(message.text())
   })
+  return window
+}
+
+async function signIn(window) {
+  await window.locator('input[type=email]').fill(stub.credentials.email)
+  await window.locator('input[type=password]').fill(stub.credentials.password)
+  await window.locator('button[type=submit]').click()
+  await window.waitForURL(/#\/home/)
+}
+
+/** 另一端的协作者：像 Web 上的编辑器一样，用协作令牌连到同一篇文档。 */
+function openPeer(docId) {
+  const document = new Y.Doc()
+  const socket = new HocuspocusProviderWebsocket({ url: stub.collab.url, WebSocketPolyfill: WebSocket })
+  const provider = new HocuspocusProvider({
+    websocketProvider: socket,
+    name: stub.collab.documentNameOf(docId),
+    document,
+    token: stub.collab.token
+  })
+  provider.attach()
+  provider.setAwarenessField('user', { id: 'user_web_peer', name: 'Web Peer', color: '#B5532E', image: null })
+  const fragment = document.getXmlFragment('default')
+  return {
+    text: () => fragment.toString(),
+    append(text) {
+      const paragraph = new Y.XmlElement('paragraph')
+      paragraph.insert(0, [new Y.XmlText(text)])
+      fragment.insert(fragment.length, [paragraph])
+    },
+    close() {
+      provider.destroy()
+      socket.destroy()
+    }
+  }
+}
+
+try {
+  if (!unpackaged) packageTest({ DESKTOP_TEST_API_ENDPOINT: stub.base })
+  let page = await launch()
 
   // ── 未登录：外壳、更新面板、preload 与窗口 IPC ──
   await page.reload()
@@ -56,10 +99,7 @@ try {
   assert.equal(await page.getByRole('tab', { name: /magic link/i }).count(), 0)
 
   // ── @m1.1 登录：请求经主进程转发，会话 cookie 留在主进程 ──
-  await page.locator('input[type=email]').fill(stub.credentials.email)
-  await page.locator('input[type=password]').fill(stub.credentials.password)
-  await page.locator('button[type=submit]').click()
-  await page.waitForURL(/#\/home/)
+  await signIn(page)
   assert.equal(await page.evaluate(() => document.cookie), '', 'the session cookie must not be readable by the page')
 
   // ── @m1.1 P-7.1 Home：最近添加与存储用量 ──
@@ -95,6 +135,48 @@ try {
   await page.waitForURL(/#\/library/)
   await page.getByRole('button', { name: `Open ${title}` }).waitFor()
   await page.screenshot({ path: path.join(reports, 'library.png') })
+
+  // ── @m1.2 P-2.4 Studio：新建文档；界面来自 app://postfly，协作连接直连服务端，与另一端实时同步 ──
+  await page.getByRole('link', { name: 'Studio' }).click()
+  await page.waitForURL(/#\/studio$/)
+  await page.getByTestId('studio-new-doc').click()
+  await page.waitForURL(/#\/studio\/[^/]+$/)
+  const docId = page.url().split('/').pop()
+  const saved = '[data-testid=doc-status][data-status=saved]'
+  const offline = '[data-testid=doc-status][data-status=offline]'
+  await page.locator(saved).waitFor()
+  assert.equal(await page.evaluate(() => window.electronAPI.collabEndpoint()), stub.collab.url)
+  assert(stub.state.requests.includes('WS /collab'), 'the editor must connect to the collaboration endpoint')
+
+  peer = openPeer(docId)
+  await page.getByTestId('doc-editor-content').click()
+  await page.keyboard.type('Written on the desktop.')
+  await until(() => peer.text().includes('Written on the desktop.'))
+  peer.append('Written on the web.')
+  await page.getByTestId('doc-editor-content').getByText('Written on the web.').waitFor()
+  await page.locator('[data-testid=doc-presence] li[data-user=user_web_peer]').waitFor()
+  await page.screenshot({ path: path.join(reports, 'doc.png') })
+
+  // ── @m1.2 协作服务连不上：修改留在本机；重开应用后还在，恢复后与另一端合并 ──
+  stub.collab.setDown(true)
+  await page.locator(offline).waitFor()
+  await page.keyboard.type(' Kept while offline.')
+  // 写入本机存储是异步的；等它落盘再关应用。
+  await page.waitForTimeout(1000)
+  await app.close()
+  page = await launch()
+  // 会话 cookie 不跨重启保留：重新登录后回到这篇文档。
+  await page.locator('input[type=password]').waitFor()
+  await signIn(page)
+  await page.evaluate(id => {
+    window.location.hash = `#/studio/${id}`
+  }, docId)
+  await page.locator(offline).waitFor()
+  await page.getByTestId('doc-editor-content').getByText('Kept while offline.').waitFor()
+  assert(!peer.text().includes('Kept while offline.'))
+  stub.collab.setDown(false)
+  await until(() => peer.text().includes('Kept while offline.'), 60000)
+  await page.locator(saved).waitFor()
   assert.deepEqual(stub.state.violations, [])
 
   // ── 服务端连不上：外壳仍可用 ──
@@ -102,7 +184,7 @@ try {
   await page.reload()
   await page.getByTestId('updates-open').click()
   await page.getByTestId('updates-status').waitFor()
-  console.log('Desktop UI, preload, window IPC, sign-in, Home, upload and Library passed')
+  console.log('Desktop UI, preload, window IPC, sign-in, Home, upload, Library and document editing passed')
 } catch (error) {
   for (const [i, page] of (app?.windows() ?? []).entries())
     await page.screenshot({ path: path.join(reports, `failure-${i}.png`) }).catch(() => undefined)
@@ -110,6 +192,7 @@ try {
   console.error('Stub API violations:', stub.state.violations.join('; ') || 'none')
   throw error
 } finally {
+  peer?.close()
   try {
     await app?.close()
   } finally {

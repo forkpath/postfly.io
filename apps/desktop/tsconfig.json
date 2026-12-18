@@ -18,6 +18,7 @@
       "@libs/auth-contract": ["libs/auth-contract/src/index.ts"],
       "@libs/billing-contract": ["libs/billing-contract/src/index.ts"],
       "@libs/asset-contract": ["libs/asset-contract/src/index.ts"],
+      "@libs/doc-schema": ["libs/doc-schema/src/index.ts"],
       "@libs/platform-contract": ["libs/platform-contract/src/index.ts"],
       "@libs/ui-core": ["libs/ui-core/src/index.ts"],
       "@libs/ui-core/assets": ["libs/ui-core/src/assets/index.ts"],

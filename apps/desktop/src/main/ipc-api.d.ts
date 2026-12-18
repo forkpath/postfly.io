@@ -8,6 +8,8 @@ export interface ElectronWindowAPI {
   close: () => void
   isMaximized: () => Promise<boolean>
   onMaximizeChange: (callback: (isMaximized: boolean) => void) => () => void
+  /** Where realtime document editing connects, for example wss://postfly.io/collab. */
+  collabEndpoint: () => Promise<string>
   platform: NodeJS.Platform
 }
 
