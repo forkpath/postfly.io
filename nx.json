@@ -101,6 +101,9 @@
         "env": "VITE_SENTRY_EXTENSION_DSN"
       },
       {
+        "env": "VITE_STORAGE_URL"
+      },
+      {
         "env": "VITE_STRIPE_PUBLISHABLE_KEY"
       },
       {
