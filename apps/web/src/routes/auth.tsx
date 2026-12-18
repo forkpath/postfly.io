@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
+import { DEVICE_APPROVAL_PREFIX } from '@libs/auth-contract'
 import { useTranslation } from '@libs/i18n'
 import { authClient, GoLink, pathsConfig } from '@libs/studio'
 import { Icons } from '@libs/ui-web'
@@ -13,6 +14,15 @@ export const Route = createFileRoute('/auth')({
       session: unknown
       user: { id: string } | null
     } | null
+    // 插件登录的确认页要求已登录：已登录就留在这页，未登录先去登录，登录后回到这页。
+    if (location.pathname.startsWith(DEVICE_APPROVAL_PREFIX)) {
+      if (session?.user) return
+      throw redirect({
+        to: pathsConfig.auth.login,
+        search: { redirectTo: location.pathname, invitationId: undefined, email: undefined }
+      })
+    }
+
     if (session?.user) {
       // 已登录用户直接进入产品首页
       throw redirect({ to: pathsConfig.app.home })

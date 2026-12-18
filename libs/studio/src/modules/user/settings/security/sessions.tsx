@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 
 import { toast } from 'sonner'
 
+import { isExtensionSession } from '@libs/auth-contract'
 import { useTranslation } from '@libs/i18n'
 import { Badge, Button, Icons, Skeleton } from '@libs/ui-web'
 
@@ -99,6 +100,11 @@ export const Sessions = () => {
                         {t('common:current', {
                           defaultValue: 'Current'
                         })}
+                      </Badge>
+                    )}
+                    {isExtensionSession(session.userAgent) && (
+                      <Badge variant="secondary" className="mb-0.5" data-testid="session-extension">
+                        {t('auth:account.sessions.extension')}
                       </Badge>
                     )}
                   </div>
