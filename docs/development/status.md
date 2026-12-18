@@ -20,14 +20,24 @@
 
 逐条验收结果见 [M0 验收清单](../plan/acceptance/M0.md)。
 
-| 能力           | 状态与入口                                                                                                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 资产上传       | 分片直传对象存储、断点续传；接口在 `/api/v1/organizations/:organizationId/{uploads,assets,jobs,projects,tags}`，客户端封装为 `@libs/api-client` 的 `uploadAsset` 与 `useUploadQueue` |
-| 后台任务       | worker 七类队列与 scheduler；上传完成后抽取媒体元数据，`job.updated` 经 pulse 推送                                                                                                   |
-| 产品壳         | Web / Desktop 共用 `libs/studio/src/modules/product`（侧栏、空状态、Library）；移动端五个标签页在 `apps/mobile/src/modules/product`；插件弹窗显示登录态与「最近收集」                |
-| 功能开关       | 注册表在 `@libs/platform-contract`，覆盖值在 `feature_flag` 表，`GET /api/v1/flags` 下发                                                                                             |
-| 请求追踪       | Kong 为每个请求生成 `X-Request-Id`，engine 写入日志与事件 `correlationId`，客户端报错带 `requestId`                                                                                  |
-| 本地对象与搜索 | 开发 Compose 内置 MinIO 与 Elasticsearch，`pnpm bootstrap` 一并启动；部署 Compose 也带 Elasticsearch                                                                                 |
+| 能力           | 状态与入口                                                                                                                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 资产上传       | 分片直传对象存储、断点续传；接口在 `/api/v1/organizations/:organizationId/{uploads,assets,jobs,projects,tags}`，客户端封装为 `@libs/api-client` 的 `uploadAsset` 与 `useUploadQueue`         |
+| 后台任务       | worker 七类队列与 scheduler；上传完成后抽取媒体元数据，`job.updated` 经 pulse 推送                                                                                                           |
+| 产品壳         | Web / Desktop 共用 `libs/studio/src/modules/product`（侧栏、空状态、Library）；移动端五个标签页在 `apps/mobile/src/modules/product`；插件弹窗显示登录态与「最近收集」（登录方式见下方 M1.3） |
+| 功能开关       | 注册表在 `@libs/platform-contract`，覆盖值在 `feature_flag` 表，`GET /api/v1/flags` 下发                                                                                                     |
+| 请求追踪       | Kong 为每个请求生成 `X-Request-Id`，engine 写入日志与事件 `correlationId`，客户端报错带 `requestId`                                                                                          |
+| 本地对象与搜索 | 开发 Compose 内置 MinIO 与 Elasticsearch，`pnpm bootstrap` 一并启动；部署 Compose 也带 Elasticsearch                                                                                         |
+
+## 产品能力（M1）
+
+| 阶段            | 状态与入口                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| M1.1 资产库     | 已完成，见 [M1.1 验收清单](../plan/acceptance/M1.1.md)                                                                                                                   |
+| M1.2 文档协作   | 已完成：多人实时编辑、离线可写、版本与回滚、评论、导入 Markdown / TXT / HTML；20 连接压测待 staging 复测。见 [M1.2 验收清单](../plan/acceptance/M1.2.md)                 |
+| M1.3 浏览器插件 | 进行中：插件登录已完成（插件自己的会话，网页上批准，可在安全设置里撤销，见决策 D-033）；存图、剪藏、弹窗、视频转储未开始。见 [M1.3 验收清单](../plan/acceptance/M1.3.md) |
+
+各阶段的决定与取舍记在 [决策记录](../plan/decisions.md)。
 
 ## 已知限制
 
