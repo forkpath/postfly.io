@@ -103,6 +103,11 @@ test.describe('@m1.2 document editor', () => {
   test.beforeEach(async ({ browser }) => {
     owner = await openAs(browser, ownerEmail, ownerPassword)
     member = await openAs(browser, memberEmail, memberPassword)
+    // A new account gets its workspace the first time it opens the product, so open it once.
+    const first = await owner.newPage()
+    await first.goto('/studio')
+    await expect(first.getByTestId('studio-new-doc')).toBeVisible()
+    await first.close()
     organizationId = await shareWorkspace(owner.request, member.request)
   })
 
@@ -112,7 +117,9 @@ test.describe('@m1.2 document editor', () => {
   })
 
   // M1.2-A1：两个浏览器打开同一篇文档，一方输入，另一方 1 秒内看到，并能看到对方的光标和头像。
-  test('P-2.4 M1.2-A1 two people edit one document and see each other within a second', async () => {
+  test('P-2.4 M1.2-A1 M1.2-A7 two people edit one document and see each other within a second', async () => {
+    // The search step waits for the save, the worker and the next indexing pass.
+    test.setTimeout(90_000)
     const first = await owner.newPage()
     const title = `e2e-doc-${Date.now()}`
     const path = await createDoc(first, title)
@@ -149,6 +156,20 @@ test.describe('@m1.2 document editor', () => {
     await expect(second.getByTestId('doc-remote-caret')).toHaveCount(1)
     await expect(second.getByTestId('doc-remote-caret')).toContainText('developer')
     await first.screenshot({ path: test.info().outputPath('doc-editor-two-people.png') })
+
+    // M1.2-A7: a word that only appears in the body finds the document in Library once it is saved.
+    const token = `ref${Date.now()}`
+    await first.keyboard.type(` Booking ${token}.`)
+    await expect(first.getByTestId('doc-status')).toHaveAttribute('data-status', 'saved')
+    const library = await owner.newPage()
+    await expect(async () => {
+      // A fresh page each time: the list keeps an earlier empty answer for the same words.
+      await library.goto('/library')
+      await library.getByRole('searchbox', { name: 'Search by name' }).fill(token)
+      await expect(library.getByRole('article')).toHaveCount(1, { timeout: 3000 })
+    }).toPass({ timeout: 30_000 })
+    await expect(library.getByRole('article')).toContainText(title)
+    await library.close()
 
     // The document is in Studio's list and opens from there.
     await second.goto('/studio')
