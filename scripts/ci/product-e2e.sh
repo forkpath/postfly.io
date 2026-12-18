@@ -71,4 +71,4 @@ BASE_URL="$origin" \
   E2E_MEMBER_PASSWORD="$(env_value SEED_PASSWORD)" \
   pnpm exec playwright test -c apps/web-e2e/playwright.config.ts \
   --project=chromium --workers=1 \
-  product-shell.spec.ts library.spec.ts doc-editor.spec.ts
+  product-shell.spec.ts library.spec.ts doc-editor.spec.ts extension-sign-in.spec.ts
