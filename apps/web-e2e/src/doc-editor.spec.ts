@@ -291,6 +291,89 @@ test.describe('@m1.2 document editor', () => {
     await removeDoc(owner.request, organizationId, path)
   })
 
+  // M1.2-A10：评论挂在一段文字上；回复、解决对所有人可见；文字被删掉后线程保留并标记为脱离。
+  test('P-2.4 M1.2-A10 comments hang on text, reach the other person, and stay when the text is deleted', async () => {
+    const first = await owner.newPage()
+    const path = await createDoc(first, `e2e-comments-${Date.now()}`)
+    await editorOf(first).click()
+    await first.keyboard.type('Be at the pagoda by seven.')
+    await first.keyboard.press('Enter')
+    await first.keyboard.type('Then walk the lanes.')
+    const second = await member.newPage()
+    await second.goto(path)
+    await expect(editorOf(second)).toContainText('Then walk the lanes.')
+
+    // The owner selects the first line and comments on it.
+    await editorOf(first).getByText('Be at the pagoda by seven.').click({ clickCount: 3 })
+    await first.getByTestId('doc-bubble-menu').getByRole('button', { name: 'Comment' }).click()
+    const panel = first.getByTestId('doc-comments')
+    await expect(panel.getByTestId('doc-comment-draft')).toContainText('Be at the pagoda by seven.')
+    await panel.getByTestId('doc-comment-input').fill('Is seven early enough?')
+    await panel.getByTestId('doc-comment-send').click()
+    const thread = panel.getByTestId('doc-comment-thread')
+    await expect(thread).toHaveCount(1)
+    await expect(thread).toContainText('Is seven early enough?')
+    await expect(thread).toHaveAttribute('data-detached', 'false')
+    await expect(first.getByTestId('doc-comments-button')).toContainText('1')
+
+    // The other person sees the marked text without reloading, opens the thread from it and replies.
+    const marked = editorOf(second).locator('[data-comment-thread]')
+    await expect(marked).toHaveText('Be at the pagoda by seven.')
+    await expect(second.getByTestId('doc-comments-button')).toContainText('1')
+    await marked.click()
+    const theirs = second.getByTestId('doc-comments').getByTestId('doc-comment-thread')
+    await expect(theirs).toHaveAttribute('data-active', 'true')
+    await expect(theirs).toContainText('Is seven early enough?')
+    await theirs.getByTestId('doc-comment-input').fill('Sunrise is at 6:50.')
+    await theirs.getByTestId('doc-comment-input').press('Enter')
+    await expect(thread.getByTestId('doc-comment')).toHaveCount(2)
+    await expect(thread).toContainText('Sunrise is at 6:50.')
+    await first.screenshot({ path: test.info().outputPath('doc-comments.png') })
+
+    // Resolving takes the highlight off for both; reopening brings it back.
+    await thread.getByTestId('doc-comment-resolve').click()
+    await expect(panel.getByTestId('doc-comment-thread')).toHaveCount(0)
+    await expect(second.getByTestId('doc-comments').getByTestId('doc-comment-thread')).toHaveCount(0)
+    await expect(second.getByTestId('doc-comments-button')).not.toContainText('1')
+    await panel.getByTestId('doc-comments-resolved').click()
+    await panel.getByTestId('doc-comment-resolve').click()
+    await panel.getByTestId('doc-comments-open').click()
+    await expect(thread).toHaveCount(1)
+    await expect(second.getByTestId('doc-comments-button')).toContainText('1')
+
+    // The colleague deletes the commented line: the thread stays, marked as detached, for both.
+    await editorOf(second).getByText('Be at the pagoda by seven.').click({ clickCount: 3 })
+    await second.keyboard.press('Backspace')
+    await expect(editorOf(first)).not.toContainText('Be at the pagoda by seven.')
+    await expect(thread).toHaveAttribute('data-detached', 'true')
+    await expect(thread.getByTestId('doc-comment-detached')).toBeVisible()
+    await expect(thread).toContainText('Is seven early enough?')
+    await expect(theirs).toHaveAttribute('data-detached', 'true')
+
+    // The server records it too once the text is saved, so it also shows after a reload.
+    await expect(second.getByTestId('doc-status')).toHaveAttribute('data-status', 'saved')
+    const comments = `${apiBaseURL}/api/v1/organizations/${organizationId}/docs/${path.split('/').pop()}/comments`
+    await expect(async () => {
+      const response = await owner.request.get(comments, { headers: { Origin: origin } })
+      const body = (await response.json()) as { data: { items: Array<{ detached: boolean }> } }
+      expect(body.data.items.map(item => item.detached)).toEqual([true])
+    }).toPass({ timeout: 20_000 })
+
+    // Undo brings the text back, and the thread is attached again.
+    await second.keyboard.press('Control+z')
+    await expect(editorOf(first)).toContainText('Be at the pagoda by seven.')
+    await expect(thread).toHaveAttribute('data-detached', 'false')
+
+    // The owner deletes the thread; the mark goes with it.
+    await thread.getByTestId('doc-comment-delete').click()
+    await thread.getByTestId('doc-comment-delete-confirm').click()
+    await expect(panel.getByTestId('doc-comment-thread')).toHaveCount(0)
+    await expect(editorOf(second).locator('[data-comment-thread]')).toHaveCount(0)
+    await expect(second.getByTestId('doc-comments').getByTestId('doc-comment-thread')).toHaveCount(0)
+
+    await removeDoc(owner.request, organizationId, path)
+  })
+
   // M1.2-A11：只读成员能看不能改，也不能改共享设置。
   test('P-2.4 M1.2-A11 a viewer reads the document but cannot change it or its sharing', async () => {
     const first = await owner.newPage()
