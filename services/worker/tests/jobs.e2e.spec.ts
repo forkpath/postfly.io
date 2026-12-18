@@ -487,7 +487,7 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     expect(await find(word, otherOrganizationId)).toEqual([elsewhere])
   })
 
-  it('@m1.2 P-2.4 M1.2-A7 M1.2-A12 follows a saved document: word count, body text in search, a repeated message handled once', async () => {
+  it('@m1.2 P-2.4 M1.2-A7 M1.2-A10 M1.2-A12 follows a saved document: word count, body text in search, detached comments, a repeated message handled once', async () => {
     const contents = app.get(DocContentDao)
     const indexer = app.get(SearchIndexer)
     const index = app.get<AssetSearchIndex>(ASSET_SEARCH_INDEX)
@@ -587,6 +587,44 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     await indexer.sync(new Date())
     expect(await find(`${word} keeper`)).toEqual([])
     expect(await find('rewritten scratch')).toContain(docId)
+
+    // M1.2-A10: a comment thread whose marked text was deleted is recorded as detached, and
+    // attached again when the text comes back. A thread of another organization is left alone.
+    const thread = (docIdOfThread: string, owner: string) =>
+      prisma.docCommentThread.create({
+        data: { id: randomUUID(), docId: docIdOfThread, organizationId: owner, authorId: userId, quote: 'Rewritten' }
+      })
+    const kept = await thread(docId, organizationId)
+    const lost = await thread(docId, organizationId)
+    const foreign = await thread(elsewhere, otherOrganizationId)
+    const marked = (text: string, threadId: string) => ({
+      type: 'paragraph',
+      content: [{ type: 'text', text, marks: [{ type: 'comment', attrs: { threadId } }] }]
+    })
+    const writeMarked = (threadIds: string[]) =>
+      contents.store({
+        docId,
+        organizationId,
+        state: docJsonToState({
+          type: 'doc',
+          content: [paragraph('Rewritten from scratch'), ...threadIds.map(id => marked('with a note', id))]
+        }),
+        now: new Date()
+      })
+    const detached = async (id: string) =>
+      (await prisma.docCommentThread.findUniqueOrThrow({ where: { id } })).detachedAt !== null
+
+    await writeMarked([kept.id])
+    const cut = changed(docId)
+    await send(cut)
+    await expect.poll(async () => (await handled(cut.id))?.status).toBe('processed')
+    expect([await detached(kept.id), await detached(lost.id), await detached(foreign.id)]).toEqual([false, true, false])
+
+    await writeMarked([kept.id, lost.id])
+    const undone = changed(docId)
+    await send(undone)
+    await expect.poll(async () => (await handled(undone.id))?.status).toBe('processed')
+    expect([await detached(kept.id), await detached(lost.id)]).toEqual([false, false])
   })
 
   it('@m1.1 draws a WebP thumbnail for pictures and video and a waveform for audio, stored as a rendition', async () => {
