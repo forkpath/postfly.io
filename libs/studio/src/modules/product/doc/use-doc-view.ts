@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react'
 
 import { countWords, docJsonToText } from '@libs/doc-schema'
 
+import { anchoredThreadIds } from './comment-anchors'
+
 export interface DocHeading {
   /** Position of the heading in the document, used to scroll to it. */
   pos: number
@@ -54,6 +56,38 @@ export function useDocStats(editor: Editor | null): DocStats {
     }
   }, [editor])
   return stats
+}
+
+/**
+ * The comment threads that have marked text in the open document, following local and remote
+ * edits. Null until the text is on screen, when only the server knows.
+ */
+export function useAnchoredThreads(editor: Editor | null): Set<string> | null {
+  const [anchored, setAnchored] = useState<Set<string> | null>(null)
+  useEffect(() => {
+    if (!editor) {
+      setAnchored(null)
+      return
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const compute = () => {
+      const next = anchoredThreadIds(editor)
+      setAnchored(current =>
+        current && current.size === next.size && [...next].every(id => current.has(id)) ? current : next
+      )
+    }
+    const schedule = () => {
+      clearTimeout(timer)
+      timer = setTimeout(compute, DOC_STATS_DELAY_MS)
+    }
+    compute()
+    editor.on('update', schedule)
+    return () => {
+      editor.off('update', schedule)
+      clearTimeout(timer)
+    }
+  }, [editor])
+  return anchored
 }
 
 export interface DocPerson {

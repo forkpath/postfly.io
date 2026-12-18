@@ -378,7 +378,8 @@
       "quote": "Quote",
       "code": "Code",
       "link": "Link",
-      "linkPrompt": "Link address"
+      "linkPrompt": "Link address",
+      "comment": "Comment"
     },
     "share": {
       "button": "Share",
@@ -436,6 +437,33 @@
       "restoredBySomeone": "An earlier version was restored.",
       "restoredByYou": "You restored an earlier version. The text before that is kept in the history.",
       "dismiss": "Dismiss"
+    },
+    "comments": {
+      "button": "Comments",
+      "title": "Comments",
+      "close": "Close comments",
+      "filter": "Show",
+      "open": "Open {{n}}",
+      "resolved": "Resolved {{n}}",
+      "write": "Comment",
+      "writePlaceholder": "Say something about this text…",
+      "comment": "Comment",
+      "cancel": "Cancel",
+      "reply": "Reply",
+      "replyPlaceholder": "Reply…",
+      "resolve": "Resolve",
+      "reopen": "Reopen",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this thread?",
+      "detached": "The text this was about has been deleted",
+      "formerMember": "Former member",
+      "show": "Show the text for: {{quote}}",
+      "empty": {
+        "open": "No open comments. Select some text and choose Comment to start one.",
+        "resolved": "Nothing has been resolved yet."
+      },
+      "failed": "That didn't go through. Try again.",
+      "loadFailed": "Couldn't load the comments."
     }
   }
 }

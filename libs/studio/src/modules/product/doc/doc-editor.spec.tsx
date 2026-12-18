@@ -20,7 +20,8 @@ const LABELS = {
   quote: 'Quote',
   code: 'Code',
   link: 'Link',
-  linkPrompt: 'Link address'
+  linkPrompt: 'Link address',
+  comment: 'Comment'
 }
 const USER = { id: 'user-1', name: 'Mina', image: null, color: '#5B7F3A' }
 

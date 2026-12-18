@@ -43,6 +43,7 @@ export {
   contentQueries,
   contentRequests,
   docKeys,
+  docCommentMutations,
   docMutations,
   docQueries,
   docRequests,

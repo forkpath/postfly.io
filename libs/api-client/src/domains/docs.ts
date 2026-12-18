@@ -1,8 +1,11 @@
 import type { ApiClient } from '../lib/client'
 import type {
   CollabToken,
+  CreateDocCommentThreadReq,
   CreateDocReq,
   Doc,
+  DocCommentThread,
+  ListDocCommentThreadsRes,
   ListDocSnapshotsRes,
   SetDocMemberReq,
   UpdateDocReq
@@ -10,10 +13,15 @@ import type {
 
 import {
   collabTokenSchema,
+  createDocCommentReqSchema,
+  createDocCommentThreadReqSchema,
   createDocReqSchema,
+  docCommentThreadSchema,
   docSchema,
+  listDocCommentThreadsResSchema,
   listDocSnapshotsResSchema,
   setDocMemberReqSchema,
+  updateDocCommentThreadReqSchema,
   updateDocReqSchema
 } from '@libs/asset-contract'
 
@@ -36,7 +44,8 @@ const base = (organizationId: string) => `/organizations/${encodeURIComponent(or
 export const docKeys = {
   all: (organizationId: string) => [...contentKeys.organization(organizationId), 'docs'] as const,
   doc: (organizationId: string, id: string) => [...docKeys.all(organizationId), 'detail', id] as const,
-  versions: (organizationId: string, id: string) => [...docKeys.all(organizationId), 'versions', id] as const
+  versions: (organizationId: string, id: string) => [...docKeys.all(organizationId), 'versions', id] as const,
+  comments: (organizationId: string, id: string) => [...docKeys.all(organizationId), 'comments', id] as const
 } as const
 
 export const docRequests = {
@@ -47,6 +56,9 @@ export const docRequests = {
   /** 保存过的版本，新的在前。保存和恢复不走这里：它们作用在打开着的文档上，经协作连接发出。 */
   versions: async (api: ApiClient, { organizationId, id }: DocScope) =>
     listDocSnapshotsResSchema.parse(await api.get<unknown>(`${base(organizationId)}/${id}/versions`)),
+  /** 文档上的评论线程，按开始时间排列，每个线程带着全部评论。 */
+  comments: async (api: ApiClient, { organizationId, id }: DocScope) =>
+    listDocCommentThreadsResSchema.parse(await api.get<unknown>(`${base(organizationId)}/${id}/comments`)),
   /** 令牌 5 分钟有效，不缓存：每次连接或续期都重新取，拿到的是当下的角色。 */
   collabToken: async (api: ApiClient, { organizationId, id }: DocScope) =>
     collabTokenSchema.parse(await api.post<unknown>(`${base(organizationId)}/${id}/collab-token`))
@@ -57,6 +69,12 @@ export const docQueries = {
     queryKey: docKeys.doc(params.organizationId, params.id),
     queryFn: () => docRequests.get(api, params)
   })),
+  comments: createQueryOptionsWithParams<ListDocCommentThreadsRes, Error, ListDocCommentThreadsRes, DocScope>(
+    (api, params) => ({
+      queryKey: docKeys.comments(params.organizationId, params.id),
+      queryFn: () => docRequests.comments(api, params)
+    })
+  ),
   versions: createQueryOptionsWithParams<ListDocSnapshotsRes, Error, ListDocSnapshotsRes, DocScope>((api, params) => ({
     queryKey: docKeys.versions(params.organizationId, params.id),
     queryFn: () => docRequests.versions(api, params)
@@ -87,6 +105,42 @@ export const docMutations = {
   removeMember: createMutationWithParamsFactory<Doc, Error, { id: string; userId: string }, OrganizationScope>(
     async (api, { id, userId }, { organizationId }) =>
       docSchema.parse(await api.delete<unknown>(`${base(organizationId)}/${id}/members/${encodeURIComponent(userId)}`))
+  )
+}
+
+const comments = ({ organizationId, id }: DocScope) => `${base(organizationId)}/${id}/comments`
+
+/**
+ * 评论线程。线程的 id 由客户端生成：同一个 id 要写进正文里标记这段文字的 mark，
+ * 先建线程、再加标记，标记经协作连接同步给其他人。
+ */
+export const docCommentMutations = {
+  start: createMutationWithParamsFactory<DocCommentThread, Error, CreateDocCommentThreadReq, DocScope>(
+    async (api, input, scope) =>
+      docCommentThreadSchema.parse(
+        await api.post<unknown>(comments(scope), createDocCommentThreadReqSchema.parse(input))
+      )
+  ),
+  reply: createMutationWithParamsFactory<DocCommentThread, Error, { threadId: string; body: string }, DocScope>(
+    async (api, { threadId, ...data }, scope) =>
+      docCommentThreadSchema.parse(
+        await api.post<unknown>(`${comments(scope)}/${threadId}/replies`, createDocCommentReqSchema.parse(data))
+      )
+  ),
+  setStatus: createMutationWithParamsFactory<
+    DocCommentThread,
+    Error,
+    { threadId: string; status: DocCommentThread['status'] },
+    DocScope
+  >(async (api, { threadId, ...data }, scope) =>
+    docCommentThreadSchema.parse(
+      await api.patch<unknown>(`${comments(scope)}/${threadId}`, updateDocCommentThreadReqSchema.parse(data))
+    )
+  ),
+  remove: createMutationWithParamsFactory<void, Error, { threadId: string }, DocScope>(
+    async (api, { threadId }, scope) => {
+      await api.delete<unknown>(`${comments(scope)}/${threadId}`)
+    }
   )
 }
 

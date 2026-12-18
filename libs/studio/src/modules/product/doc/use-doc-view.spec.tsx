@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createDocExtensions } from '@libs/doc-schema'
 
-import { DOC_STATS_DELAY_MS, readDocStats, useDocStats, usePresence } from './use-doc-view'
+import { anchorThread } from './comment-anchors'
+import { DOC_STATS_DELAY_MS, readDocStats, useAnchoredThreads, useDocStats, usePresence } from './use-doc-view'
 
 function editorWith(content: string): Editor {
   return new Editor({ extensions: createDocExtensions(), content })
@@ -97,5 +98,42 @@ describe('@m1.2 P-2.4 M1.2-A1 who is in the document', () => {
   it('is empty without a session', () => {
     const { result } = renderHook(() => usePresence(null))
     expect(result.current).toEqual([])
+  })
+})
+
+describe('@m1.2 P-2.4 M1.2-A10 anchored comment threads', () => {
+  const THREAD = '11111111-1111-4111-8111-111111111111'
+
+  it('follows marks as they are added and as their text is deleted', () => {
+    vi.useFakeTimers()
+    const editor = editorWith('<p>Be at the pagoda by seven.</p>')
+    const { result, rerender, unmount } = renderHook(({ current }) => useAnchoredThreads(current), {
+      initialProps: { current: null as Editor | null }
+    })
+    // 正文还没显示：不知道。
+    expect(result.current).toBeNull()
+    rerender({ current: editor })
+    expect(result.current).toEqual(new Set())
+
+    act(() => {
+      anchorThread(editor, { from: 7, to: 17 }, THREAD)
+      vi.advanceTimersByTime(DOC_STATS_DELAY_MS)
+    })
+    expect(result.current).toEqual(new Set([THREAD]))
+    // 别处的编辑不换集合对象，免得整页重画。
+    const before = result.current
+    act(() => {
+      editor.commands.insertContentAt(1, 'Please ')
+      vi.advanceTimersByTime(DOC_STATS_DELAY_MS)
+    })
+    expect(result.current).toBe(before)
+
+    act(() => {
+      editor.commands.setContent('<p>Rewritten</p>')
+      vi.advanceTimersByTime(DOC_STATS_DELAY_MS)
+    })
+    expect(result.current).toEqual(new Set())
+    unmount()
+    editor.destroy()
   })
 })
