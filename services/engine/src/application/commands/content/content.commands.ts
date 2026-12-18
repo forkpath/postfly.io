@@ -1,6 +1,7 @@
 import type { DocAssignableRole, DocWorkspaceRole, SavedViewFilter } from '@libs/asset-contract'
 import type { AssetBatchAction, AssetView } from '~/application/use-cases/content/asset.use-cases'
 import type { ContentScope } from '~/application/use-cases/content/content-access'
+import type { DocImportInput } from '~/application/use-cases/content/doc-import.use-cases'
 import type { CollabTokenView, DocView } from '~/application/use-cases/content/doc.use-cases'
 import type { BeginUploadInput, CompletedUpload, UploadView } from '~/application/use-cases/content/upload.use-cases'
 import type { AssetChanges } from '~/domain/content/asset.entity'
@@ -12,6 +13,7 @@ import { Inject } from '@nestjs/common'
 import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs'
 
 import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
+import { DocImportUseCases } from '~/application/use-cases/content/doc-import.use-cases'
 import { DocUseCases } from '~/application/use-cases/content/doc.use-cases'
 import { ProjectUseCases, TagUseCases } from '~/application/use-cases/content/project.use-cases'
 import { SavedViewUseCases } from '~/application/use-cases/content/saved-view.use-cases'
@@ -174,6 +176,14 @@ export class CreateDocCommand extends Command<DocView> {
   constructor(
     readonly scope: ContentScope,
     readonly input: { title?: string; projectId?: string | null; tagIds?: string[] }
+  ) {
+    super()
+  }
+}
+export class ImportDocCommand extends Command<DocView> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly input: DocImportInput
   ) {
     super()
   }
@@ -349,6 +359,13 @@ export class CreateDocHandler implements ICommandHandler<CreateDocCommand> {
     return this.useCases.create(command.scope, command.input)
   }
 }
+@CommandHandler(ImportDocCommand)
+export class ImportDocHandler implements ICommandHandler<ImportDocCommand> {
+  constructor(@Inject(DocImportUseCases) private readonly useCases: DocImportUseCases) {}
+  execute(command: ImportDocCommand) {
+    return this.useCases.import(command.scope, command.input)
+  }
+}
 @CommandHandler(ShareDocCommand)
 export class ShareDocHandler implements ICommandHandler<ShareDocCommand> {
   constructor(@Inject(DocUseCases) private readonly useCases: DocUseCases) {}
@@ -392,6 +409,7 @@ export const CONTENT_COMMAND_HANDLERS = [
   UpdateSavedViewHandler,
   DeleteSavedViewHandler,
   CreateDocHandler,
+  ImportDocHandler,
   ShareDocHandler,
   SetDocMemberHandler,
   RemoveDocMemberHandler,

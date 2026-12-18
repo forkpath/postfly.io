@@ -13,6 +13,7 @@ import {
   docCommentThreadParamsSchema,
   docMemberParamsSchema,
   entityParamsSchema,
+  importDocReqSchema,
   listAssetsReqSchema,
   listJobsReqSchema,
   organizationParamsSchema,
@@ -54,6 +55,7 @@ export class CreateSavedViewDto extends createZodDto(createSavedViewReqSchema) {
 export class UpdateSavedViewDto extends createZodDto(updateSavedViewReqSchema) {}
 
 export class CreateDocDto extends createZodDto(createDocReqSchema) {}
+export class ImportDocDto extends createZodDto(importDocReqSchema) {}
 export class UpdateDocDto extends createZodDto(updateDocReqSchema) {}
 export class DocMemberParamsDto extends createZodDto(docMemberParamsSchema) {}
 export class SetDocMemberDto extends createZodDto(setDocMemberReqSchema) {}

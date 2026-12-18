@@ -10,6 +10,10 @@ import { LoggerService, REQUEST_ID_HEADER, ServerConfig } from '@libs/server-nes
 
 import { AppModule } from './app.module'
 
+/** 导入文档的接口：正文最多 100 万字符，按 UTF-8 和 JSON 转义留足余量。 */
+const DOC_IMPORT_ROUTE = '/api/v1/organizations/:organizationId/docs/import'
+const DOC_IMPORT_BODY_LIMIT = '6mb'
+
 export async function createEngineApplication() {
   //设置为true以确保所有日志都将被缓冲，直到连接自定义日志服务
   /**
@@ -38,6 +42,8 @@ export async function createEngineApplication() {
 
   app.use(`/${globalPrefix}/billing/webhook/stripe`, express.raw({ type: 'application/json' }))
   app.use(`/${globalPrefix}/billing/webhook/revenuecat`, express.raw({ type: 'application/json' }))
+  // 导入的文件作为文本放在请求里，比默认的 100 KB 大。
+  app.use(DOC_IMPORT_ROUTE, express.json({ limit: DOC_IMPORT_BODY_LIMIT }))
   app.use(express.json())
   app.use(express.urlencoded({ extended: true }))
 

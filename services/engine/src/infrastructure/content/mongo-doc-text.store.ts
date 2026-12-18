@@ -15,6 +15,10 @@ export class MongoDocTextStore implements DocTextStore {
     await Promise.all([this.contents.removeMany(assetIds), this.snapshots.removeForDocs(assetIds)])
   }
 
+  async seed(input: { docId: string; organizationId: string; state: Uint8Array; now: Date }): Promise<void> {
+    await this.contents.store(input)
+  }
+
   async listVersions(organizationId: string, docId: string, limit: number): Promise<DocVersionRecord[]> {
     const versions = await this.snapshots.list(docId, limit)
     // Versions carry their organization; one written for another organization is never listed.
