@@ -4,7 +4,7 @@ import type { JobSnapshot } from './job.entity'
 import type { ProjectSnapshot, TagSnapshot } from './project.entity'
 import type { SavedViewSnapshot } from './saved-view.entity'
 import type { UploadSession } from './upload-session'
-import type { AssetCreatedPayload, DocRole, DocSnapshotKind, JobType } from '@libs/asset-contract'
+import type { AssetCreatedPayload, DocCommentStatus, DocRole, DocSnapshotKind, JobType } from '@libs/asset-contract'
 
 export interface Page<TItem> {
   items: TItem[]
@@ -220,5 +220,46 @@ export interface CollabTokenIssuer {
   ): { token: string; expiresAt: Date }
 }
 
+export interface DocCommentRecord {
+  id: string
+  authorId: string
+  body: string
+  createdAt: Date
+}
+
+export interface DocCommentThreadRecord {
+  id: string
+  docId: string
+  organizationId: string
+  authorId: string
+  quote: string
+  status: DocCommentStatus
+  detachedAt: Date | null
+  comments: DocCommentRecord[]
+  createdAt: Date
+  updatedAt: Date
+}
+
+/** Comment threads of documents. Every call names the organization and the document. */
+export interface DocCommentRepository {
+  /** Oldest first, each with its comments oldest first. */
+  list(organizationId: string, docId: string, limit: number): Promise<DocCommentThreadRecord[]>
+  find(organizationId: string, docId: string, threadId: string): Promise<DocCommentThreadRecord | null>
+  /** Stores the thread with its first comment; `duplicate` when the id is taken, `limit` when the document is full. */
+  create(thread: DocCommentThreadRecord, limit: number): Promise<'created' | 'duplicate' | 'limit'>
+  /** Adds a comment to a thread; `limit` when the thread is full, `missing` when the thread is gone. */
+  addComment(
+    target: { organizationId: string; docId: string; threadId: string },
+    comment: DocCommentRecord,
+    limit: number
+  ): Promise<'added' | 'limit' | 'missing'>
+  setStatus(
+    target: { organizationId: string; docId: string; threadId: string },
+    change: { status: DocCommentStatus; userId: string; at: Date }
+  ): Promise<boolean>
+  remove(target: { organizationId: string; docId: string; threadId: string }): Promise<boolean>
+}
+
 export const DOC_REPOSITORY = Symbol('DocRepository')
+export const DOC_COMMENT_REPOSITORY = Symbol('DocCommentRepository')
 export const COLLAB_TOKEN_ISSUER = Symbol('CollabTokenIssuer')

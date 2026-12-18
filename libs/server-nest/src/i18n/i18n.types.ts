@@ -2056,6 +2056,7 @@ export type I18nTranslations = {
                 "code": string;
                 "link": string;
                 "linkPrompt": string;
+                "comment": string;
             };
             "share": {
                 "button": string;
@@ -2113,6 +2114,33 @@ export type I18nTranslations = {
                 "restoredBySomeone": string;
                 "restoredByYou": string;
                 "dismiss": string;
+            };
+            "comments": {
+                "button": string;
+                "title": string;
+                "close": string;
+                "filter": string;
+                "open": string;
+                "resolved": string;
+                "write": string;
+                "writePlaceholder": string;
+                "comment": string;
+                "cancel": string;
+                "reply": string;
+                "replyPlaceholder": string;
+                "resolve": string;
+                "reopen": string;
+                "delete": string;
+                "deleteConfirm": string;
+                "detached": string;
+                "formerMember": string;
+                "show": string;
+                "empty": {
+                    "open": string;
+                    "resolved": string;
+                };
+                "failed": string;
+                "loadFailed": string;
             };
         };
     };

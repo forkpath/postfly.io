@@ -5,6 +5,7 @@ import type {
   AssetSearch,
   CollabTokenIssuer,
   ContentEventPublisher,
+  DocCommentRepository,
   DocRepository,
   JobRepository,
   MultipartStorage,
@@ -22,9 +23,11 @@ import { collabTokenSecretFromEnvironment } from '@libs/server-collab'
 import { assetSearchIndexFromEnvironment } from '@libs/server-elasticsearch'
 
 import { CONTENT_COMMAND_HANDLERS } from '~/application/commands/content/content.commands'
+import { DOC_COMMENT_HANDLERS } from '~/application/commands/content/doc-comment.cqrs'
 import { CONTENT_QUERY_HANDLERS } from '~/application/queries/content/content.queries'
 import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
 import { CONTENT_ACCESS } from '~/application/use-cases/content/content-access'
+import { DocCommentUseCases } from '~/application/use-cases/content/doc-comment.use-cases'
 import { DocUseCases } from '~/application/use-cases/content/doc.use-cases'
 import { ProjectUseCases, TagUseCases } from '~/application/use-cases/content/project.use-cases'
 import { SavedViewUseCases } from '~/application/use-cases/content/saved-view.use-cases'
@@ -34,6 +37,7 @@ import {
   ASSET_SEARCH,
   COLLAB_TOKEN_ISSUER,
   CONTENT_EVENT_PUBLISHER,
+  DOC_COMMENT_REPOSITORY,
   DOC_REPOSITORY,
   DOC_TEXT_STORE,
   DocTextStore,
@@ -49,6 +53,7 @@ import { ContentAccessPolicy } from '~/infrastructure/content/content-access.pol
 import { ElasticsearchAssetSearch } from '~/infrastructure/content/elasticsearch-asset-search'
 import { MongoDocTextStore } from '~/infrastructure/content/mongo-doc-text.store'
 import { PrismaAssetRepository, PrismaJobRepository } from '~/infrastructure/content/prisma-asset.repository'
+import { PrismaDocCommentRepository } from '~/infrastructure/content/prisma-doc-comment.repository'
 import { PrismaDocRepository } from '~/infrastructure/content/prisma-doc.repository'
 import { PrismaProjectRepository, PrismaTagRepository } from '~/infrastructure/content/prisma-project.repository'
 import { PrismaSavedViewRepository } from '~/infrastructure/content/prisma-saved-view.repository'
@@ -57,6 +62,7 @@ import { RedisUploadSessionStore } from '~/infrastructure/content/redis-upload-s
 import { S3MultipartStorage } from '~/infrastructure/content/s3-multipart.storage'
 
 import { AssetController, JobController, UsageController } from './asset.controller'
+import { DocCommentController } from './doc-comment.controller'
 import { DocController } from './doc.controller'
 import { ProjectController, TagController } from './project.controller'
 import { SavedViewController } from './saved-view.controller'
@@ -74,7 +80,8 @@ const now = () => new Date()
     ProjectController,
     TagController,
     SavedViewController,
-    DocController
+    DocController,
+    DocCommentController
   ],
   providers: [
     { provide: ASSET_REPOSITORY, useClass: PrismaAssetRepository },
@@ -83,6 +90,7 @@ const now = () => new Date()
     { provide: TAG_REPOSITORY, useClass: PrismaTagRepository },
     { provide: SAVED_VIEW_REPOSITORY, useClass: PrismaSavedViewRepository },
     { provide: DOC_REPOSITORY, useClass: PrismaDocRepository },
+    { provide: DOC_COMMENT_REPOSITORY, useClass: PrismaDocCommentRepository },
     {
       provide: COLLAB_TOKEN_ISSUER,
       useFactory: () => createCollabTokenIssuer(collabTokenSecretFromEnvironment(process.env))
@@ -152,6 +160,13 @@ const now = () => new Date()
       ) => new DocUseCases(docs, assets, access, tokens, docText, randomUUID, now),
       inject: [DOC_REPOSITORY, ASSET_REPOSITORY, CONTENT_ACCESS, COLLAB_TOKEN_ISSUER, DOC_TEXT_STORE]
     },
+    {
+      provide: DocCommentUseCases,
+      useFactory: (docs: DocRepository, comments: DocCommentRepository, access: ContentAccess) =>
+        new DocCommentUseCases(docs, comments, access, randomUUID, now),
+      inject: [DOC_REPOSITORY, DOC_COMMENT_REPOSITORY, CONTENT_ACCESS]
+    },
+    ...DOC_COMMENT_HANDLERS,
     ...CONTENT_COMMAND_HANDLERS,
     ...CONTENT_QUERY_HANDLERS
   ]
