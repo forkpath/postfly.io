@@ -216,10 +216,10 @@
     "lines": 32.7
   },
   "libs/studio": {
-    "statements": 3.7,
-    "branches": 1.6,
-    "functions": 1.9,
-    "lines": 3.5
+    "statements": 36,
+    "branches": 42,
+    "functions": 29,
+    "lines": 34
   },
   "libs/testing-server": {
     "statements": 27.0,

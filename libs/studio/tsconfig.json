@@ -14,6 +14,7 @@
       "@libs/i18n": ["libs/i18n/src/index.ts"],
       "@libs/api-client": ["libs/api-client/src/index.ts"],
       "@libs/asset-contract": ["libs/asset-contract/src/index.ts"],
+      "@libs/doc-schema": ["libs/doc-schema/src/index.ts"],
       "@libs/api-core": ["libs/api-core/src/index.ts"],
       "@libs/billing-contract": ["libs/billing-contract/src/index.ts"],
       "@libs/platform-contract": ["libs/platform-contract/src/index.ts"],

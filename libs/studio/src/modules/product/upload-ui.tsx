@@ -28,6 +28,7 @@ import {
   SelectValue
 } from '@libs/ui-web'
 
+import { useCreateDoc } from './doc/studio-page'
 import { toggled } from './library/library-state'
 import { useLibraryReferences } from './library/use-library'
 import { droppedFiles, pickedFolderFiles, useUploads } from './uploads'
@@ -40,6 +41,7 @@ export function UploadMenu() {
   const uploads = useUploads()
   const files = useRef<HTMLInputElement>(null)
   const folder = useRef<HTMLInputElement>(null)
+  const createDoc = useCreateDoc()
   const onFiles = (event: ChangeEvent<HTMLInputElement>) => {
     uploads.add(Array.from(event.target.files ?? []))
     event.target.value = ''
@@ -74,6 +76,10 @@ export function UploadMenu() {
           <Button className="rounded-full">{t('product:topbar.new')}</Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuItem disabled={createDoc.isPending} onSelect={() => createDoc.mutate({})}>
+            <Icons.FileText className="size-4" />
+            {t('product:studio.document')}
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => files.current?.click()}>
             <Icons.Upload className="size-4" />
             {t('product:upload.files')}

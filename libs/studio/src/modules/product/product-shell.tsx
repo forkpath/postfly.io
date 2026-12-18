@@ -44,6 +44,15 @@ export function useWorkspaceId(): string {
   return value
 }
 
+const ProductUserContext = createContext<User | null>(null)
+
+/** The signed-in person; only inside ProductShell. */
+export function useProductUser(): User {
+  const value = useContext(ProductUserContext)
+  if (!value) throw new Error('useProductUser must be used inside ProductShell')
+  return value
+}
+
 const workspaceClient = {
   listOrganizations: async () =>
     ((await authClient.organization.list({})) as unknown as Array<{ id: string }> | null) ?? [],
@@ -109,14 +118,16 @@ export function ProductShell({ user, accountLinks = true, children }: ProductShe
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 max-md:gap-2">
         {workspace.data ? (
           <WorkspaceContext.Provider value={workspace.data.organizationId}>
-            <LibraryIntentProvider>
-              <UploadsProvider organizationId={workspace.data.organizationId}>
-                <DropZone>{children}</DropZone>
-                <UploadTray />
-                <UploadDialog />
-              </UploadsProvider>
-              <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
-            </LibraryIntentProvider>
+            <ProductUserContext.Provider value={user}>
+              <LibraryIntentProvider>
+                <UploadsProvider organizationId={workspace.data.organizationId}>
+                  <DropZone>{children}</DropZone>
+                  <UploadTray />
+                  <UploadDialog />
+                </UploadsProvider>
+                <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+              </LibraryIntentProvider>
+            </ProductUserContext.Provider>
           </WorkspaceContext.Provider>
         ) : (
           <div className="glass flex flex-1 flex-col items-center justify-center gap-4 rounded-[20px]" role="status">
@@ -291,6 +302,8 @@ function AccountMenu({ user, accountLinks }: { user: User; accountLinks: boolean
 
 export interface ProductPageProps {
   readonly title: string
+  /** Replaces the plain title in the top bar, for pages with their own breadcrumb or editable title. */
+  readonly heading?: ReactNode
   /** 标题右侧的次要信息，例如「1,284 assets」。 */
   readonly subtitle?: ReactNode
   /** 顶栏右侧、全局操作之前的页面级操作。 */
@@ -299,14 +312,15 @@ export interface ProductPageProps {
 }
 
 /** 页面骨架：玻璃顶栏（标题 + Activity、通知、New）和可滚动的内容区。 */
-export function ProductPage({ title, subtitle, actions, children }: ProductPageProps) {
+export function ProductPage({ title, heading, subtitle, actions, children }: ProductPageProps) {
   const { t } = useTranslation(['product'])
   return (
     <>
       <header className="glass flex h-15 shrink-0 items-center gap-3 rounded-[20px] px-5 max-md:px-4">
-        <h1 className="text-foreground text-lg font-semibold">{title}</h1>
+        {heading ?? <h1 className="text-foreground text-lg font-semibold">{title}</h1>}
         {subtitle ? <span className="text-muted-foreground text-sm">{subtitle}</span> : null}
-        <div className="flex-1" />
+        {/* A custom heading fills the bar itself. */}
+        {heading ? null : <div className="flex-1" />}
         {actions}
         <ActivityButton />
         <Button

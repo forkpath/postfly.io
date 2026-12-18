@@ -11,6 +11,8 @@ Web/桌面 renderer 共享页面模块：认证、用户设置、组织、admin 
 - `ProductShell`：玻璃侧栏（Home / Library / Studio / Radar / Publish）、小屏底栏、账号菜单。进入时先确定当前工作区（组织）：沿用会话里的活跃组织，没有就用第一个已加入的组织，一个都没有就建一个个人工作区。
 - `ProductPage`：页面顶栏（标题、进行中的上传数、New）和内容区；把文件拖到任意位置或点 New 即上传。
 - `LibraryPage`：按类型筛选的资产列表，上传完成后立即出现，处理中的资产每 2 秒刷新一次直到元数据就绪。
+- `StudioPage`：工作区里的文档列表与「New document」。
+- `DocPage`：富文本文档的实时协作编辑页（标题、保存与在线状态、在线头像、大纲、字数、共享对话框）。正文通过协作连接读写并在本机留一份，协作服务连不上时照常可写，恢复后自动合并。协作地址默认是页面同源的 `/collab`；页面不是从服务端加载的端（Desktop）用 `CollabEndpointProvider` 给出地址。做法见 `docs/plan/decisions.md` D-027。
 - `ProductEmptyPage`：还没实现的页面的空状态。
 
 文案全部在 `@libs/i18n` 的 `product` 命名空间（英文与中文）。路由文件在各自的 app 里，路径见 `pathsConfig.app`。

@@ -61,6 +61,9 @@ vi.mock('@libs/i18n', () => ({
   })
 }))
 vi.mock('../product-shell', () => ({ useWorkspaceId: () => 'org-1' }))
+vi.mock('../../../common/components/go-link', () => ({
+  GoLink: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>
+}))
 vi.mock('@libs/api-client', async importOriginal => ({
   ...(await importOriginal<typeof import('@libs/api-client')>()),
   useApiClient: () => server
@@ -88,6 +91,21 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+})
+
+describe('@m1.2 P-2.4 documents in the library', () => {
+  it('opens a Postfly document in Studio, and offers that for nothing else', async () => {
+    server.asset = { ...detail([ORIGINAL]), type: 'doc', mime: 'application/vnd.postfly.doc' }
+    renderDetail()
+    const link = await screen.findByRole('link', { name: 'product:studio.openInStudio' })
+    expect(link.getAttribute('href')).toBe(`/studio/${ASSET}`)
+
+    cleanup()
+    server.asset = { ...detail([ORIGINAL]), type: 'doc', mime: 'text/markdown' }
+    renderDetail()
+    await screen.findByText('product:library.detail.download')
+    expect(screen.queryByRole('link', { name: 'product:studio.openInStudio' })).toBeNull()
+  })
 })
 
 describe('@m1.1 P-3.2 asset preview', () => {
