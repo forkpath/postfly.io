@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/core'
 
-import { prosemirrorJSONToYDoc, yDocToProsemirrorJSON } from '@tiptap/y-tiptap'
+import { prosemirrorJSONToYDoc, prosemirrorJSONToYXmlFragment, yDocToProsemirrorJSON } from '@tiptap/y-tiptap'
 import { applyUpdate, Doc, encodeStateAsUpdate } from 'yjs'
 
 import { createDocSchema } from './extensions'
@@ -48,6 +48,18 @@ export function docStateToJson(state: Uint8Array): DocJson {
   } finally {
     doc.destroy()
   }
+}
+
+/**
+ * Makes a live document read like an earlier saved state. The live document keeps its history: the
+ * difference is applied as ordinary edits, so everyone connected sees the text change and nobody
+ * has to reload. `origin` marks the transaction for whoever observes the document.
+ */
+export function restoreDocState(target: Doc, saved: Uint8Array, origin?: unknown): void {
+  const json = normalizeDocJson(docStateToJson(saved))
+  target.transact(() => {
+    prosemirrorJSONToYXmlFragment(schema(), json, target.getXmlFragment(DOC_FRAGMENT))
+  }, origin)
 }
 
 /** Reads the document out of a live Yjs document. */

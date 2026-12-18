@@ -1,12 +1,19 @@
 import type { CollabTokenCodec, CollabTokenFailure } from './collab-token'
 import type { Configuration, Connection, Extension } from '@hocuspocus/server'
-import type { DocRole } from '@libs/asset-contract'
+import type { DocRole, DocSnapshotKind, DocVersionEvent } from '@libs/asset-contract'
+import type { Doc as YDoc } from 'yjs'
 
 import { Database } from '@hocuspocus/extension-database'
 import { Redis } from '@hocuspocus/extension-redis'
 import { Hocuspocus } from '@hocuspocus/server'
+import { encodeStateAsUpdate } from 'yjs'
 
-import { docRoleCanEdit, parseCollabDocumentName } from '@libs/asset-contract'
+import {
+  DOC_AUTO_SNAPSHOT_INTERVAL_MS,
+  docRoleCanEdit,
+  docVersionRequestSchema,
+  parseCollabDocumentName
+} from '@libs/asset-contract'
 
 /** Who is on the other end of a collaboration connection, as their token said. */
 export interface CollabContext {
@@ -33,6 +40,33 @@ export interface CollabStoredEvent {
   userId: string | null
 }
 
+/** Where saved versions of a document are kept. */
+export interface CollabVersionStore {
+  save(input: {
+    docId: string
+    organizationId: string
+    state: Uint8Array
+    kind: DocSnapshotKind
+    authorId: string | null
+    label: string | null
+  }): Promise<{ id: string }>
+  /** The state of one saved version of this document, or null when it has no such version. */
+  find(input: { docId: string; organizationId: string; id: string }): Promise<Uint8Array | null>
+  /** When the newest version of this document was saved, or null when it has none. */
+  latestAt(input: { docId: string; organizationId: string }): Promise<Date | null>
+}
+
+export interface CollabVersionOptions {
+  store: CollabVersionStore
+  /** Makes the live document read like a saved state, as edits everyone connected receives. */
+  restore: (live: YDoc, saved: Uint8Array, origin: unknown) => void
+  /** Keep a version on its own this often while changes keep being saved. */
+  autoIntervalMs?: number
+}
+
+/** Transaction origin of a restore, for anything that observes the live document. */
+export const COLLAB_RESTORE_ORIGIN = 'postfly:version-restore'
+
 export interface CollabRedisOptions {
   host: string
   port: number
@@ -46,6 +80,8 @@ export interface CollabServerOptions {
   redis?: CollabRedisOptions
   /** Told after each successful save, for indexing and change events. Failures are logged, not thrown. */
   onStored?: (event: CollabStoredEvent) => void | Promise<void>
+  /** Saved versions and restore. Leave out to run without version history. */
+  versions?: CollabVersionOptions
   now?: () => Date
   /** Wait this long after the last change before saving. */
   debounceMs?: number
@@ -113,16 +149,54 @@ export function collabConfiguration(options: CollabServerOptions): Partial<Confi
   const now = options.now ?? (() => new Date())
   const logError = options.logError ?? (message => console.error(message))
 
+  const versions = options.versions
+  const autoIntervalMs = versions?.autoIntervalMs ?? DOC_AUTO_SNAPSHOT_INTERVAL_MS
+  /** Per open document: when its newest version was saved, or when this instance first saved it. */
+  const versionClock = new Map<string, number>()
+  const announce = (document: { broadcastStateless(payload: string): void }, event: DocVersionEvent) =>
+    document.broadcastStateless(JSON.stringify(event))
+
+  /** Keeps a version on the timer: at most one per interval, and only while saves keep coming. */
+  async function keepAutoVersion(
+    documentName: string,
+    target: { docId: string; organizationId: string },
+    state: Uint8Array,
+    document: { broadcastStateless(payload: string): void } | undefined
+  ): Promise<void> {
+    if (!versions) return
+    const nowMs = now().getTime()
+    let last = versionClock.get(documentName)
+    if (last === undefined) {
+      last = (await versions.store.latestAt(target))?.getTime() ?? nowMs
+      versionClock.set(documentName, last)
+    }
+    if (nowMs - last < autoIntervalMs) return
+    // Another instance, or someone saving by hand, may have kept a version since this one last looked.
+    const stored = (await versions.store.latestAt(target))?.getTime()
+    if (stored !== undefined && nowMs - stored < autoIntervalMs) {
+      versionClock.set(documentName, stored)
+      return
+    }
+    versionClock.set(documentName, nowMs)
+    const { id } = await versions.store.save({ ...target, state, kind: 'auto', authorId: null, label: null })
+    if (document) announce(document, { type: 'version.changed', change: 'saved', snapshotId: id, userId: null })
+  }
+
   const storage = new Database({
     fetch: async ({ documentName }) => {
       const target = parseCollabDocumentName(documentName)
       if (!target) throw rejection('unknown_document')
       return options.store.load(target)
     },
-    store: async ({ documentName, state, lastContext }) => {
+    store: async ({ documentName, state, lastContext, document }) => {
       const target = parseCollabDocumentName(documentName)
       if (!target) throw rejection('unknown_document')
       await options.store.save({ ...target, state })
+      try {
+        await keepAutoVersion(documentName, target, state, document)
+      } catch (error) {
+        logError(`Keeping a version of ${target.docId} failed: ${String(error)}`)
+      }
       if (!options.onStored) return
       const userId = (lastContext as Partial<CollabContext> | undefined)?.userId ?? null
       try {
@@ -164,6 +238,76 @@ export function collabConfiguration(options: CollabServerOptions): Partial<Confi
       Object.assign(connection.context as CollabContext, context, { tokenRequested: false })
       connection.readOnly = !docRoleCanEdit(context.role)
       return { ...context, tokenRequested: false }
+    },
+
+    async afterUnloadDocument({ documentName }) {
+      versionClock.delete(documentName)
+    },
+
+    // Version requests: save the document as it is now, or make it read like a saved version.
+    async onStateless({ connection, document, documentName, payload }) {
+      if (!versions) return
+      let raw: unknown
+      try {
+        raw = JSON.parse(payload)
+      } catch {
+        return
+      }
+      const fields = (typeof raw === 'object' && raw !== null ? raw : {}) as { type?: unknown; requestId?: unknown }
+      if (typeof fields.type !== 'string' || !fields.type.startsWith('version.')) return
+      const requestId = typeof fields.requestId === 'string' ? fields.requestId.slice(0, 64) : ''
+      const reply = (result: {
+        ok: boolean
+        error?: 'invalid' | 'read_only' | 'not_found' | 'failed'
+        snapshotId?: string
+      }) =>
+        connection.sendStateless(
+          JSON.stringify({ type: 'version.result', requestId, ...result } satisfies DocVersionEvent)
+        )
+
+      const request = docVersionRequestSchema.safeParse(raw)
+      const target = parseCollabDocumentName(documentName)
+      if (!request.success || !target) return reply({ ok: false, error: 'invalid' })
+      const context = connection.context as CollabContext
+      if (connection.readOnly || !docRoleCanEdit(context.role)) return reply({ ok: false, error: 'read_only' })
+
+      try {
+        const current = () => encodeStateAsUpdate(document)
+        if (request.data.type === 'version.save') {
+          const { id } = await versions.store.save({
+            ...target,
+            state: current(),
+            kind: 'manual',
+            authorId: context.userId,
+            label: request.data.label ?? null
+          })
+          versionClock.set(documentName, now().getTime())
+          reply({ ok: true, snapshotId: id })
+          announce(document, { type: 'version.changed', change: 'saved', snapshotId: id, userId: context.userId })
+          return
+        }
+        const saved = await versions.store.find({ ...target, id: request.data.snapshotId })
+        if (!saved) return reply({ ok: false, error: 'not_found' })
+        // What is about to be replaced is kept first, so a restore can itself be undone.
+        await versions.store.save({
+          ...target,
+          state: current(),
+          kind: 'rollback',
+          authorId: context.userId,
+          label: null
+        })
+        versions.restore(document, saved, COLLAB_RESTORE_ORIGIN)
+        reply({ ok: true, snapshotId: request.data.snapshotId })
+        announce(document, {
+          type: 'version.changed',
+          change: 'restored',
+          snapshotId: request.data.snapshotId,
+          userId: context.userId
+        })
+      } catch (error) {
+        logError(`Version request on ${target.docId} failed: ${String(error)}`)
+        reply({ ok: false, error: 'failed' })
+      }
     }
   }
 }

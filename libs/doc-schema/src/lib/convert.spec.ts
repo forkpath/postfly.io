@@ -9,7 +9,9 @@ import {
   docJsonToText,
   docStateToJson,
   EMPTY_DOC_JSON,
-  normalizeDocJson
+  normalizeDocJson,
+  restoreDocState,
+  yDocToDocJson
 } from './convert'
 
 const paragraph = (text: string, marks?: DocJson['marks']): DocJson => ({
@@ -60,6 +62,35 @@ describe('@m1.2 doc conversion', () => {
     ])
     expect(json.content?.[4]?.attrs).toMatchObject({ assetId: 'asset-1', title: 'Teaser clip' })
     expect(commentThreadIds(json)).toEqual(['thread-1'])
+  })
+
+  it('M1.2-A5 restores an earlier state as edits a connected peer receives and merges', () => {
+    const saved = docJsonToState(sample)
+    const live = new Doc()
+    const peer = new Doc()
+    applyUpdate(live, saved)
+    // After the version was saved, the text moved on, and a peer is connected.
+    live.getXmlFragment('default').delete(0, 2)
+    applyUpdate(peer, encodeStateAsUpdate(live))
+    expect(docJsonToText(yDocToDocJson(peer))).not.toContain('Launch plan')
+
+    const origins: unknown[] = []
+    const updates: Uint8Array[] = []
+    live.on('update', (update: Uint8Array, origin: unknown) => {
+      updates.push(update)
+      origins.push(origin)
+    })
+    restoreDocState(live, saved, 'restore')
+
+    expect(yDocToDocJson(live)).toEqual(docStateToJson(saved))
+    expect(origins).toEqual(['restore'])
+    // The peer gets there by applying the one update, without reloading anything.
+    for (const update of updates) applyUpdate(peer, update)
+    expect(yDocToDocJson(peer)).toEqual(docStateToJson(saved))
+
+    // Restoring what is already there changes nothing.
+    restoreDocState(live, saved, 'restore')
+    expect(updates).toHaveLength(1)
   })
 
   it('P-2.4 merges edits made from the same stored state on two devices', () => {
