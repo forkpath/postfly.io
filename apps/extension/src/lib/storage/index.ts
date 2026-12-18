@@ -1,4 +1,5 @@
 import type { ThemeConfig } from '@libs/ui-core'
+import type { PendingSignIn, SignInProblem } from '~/lib/auth/device-sign-in'
 import type { WxtStorageItem } from 'wxt/utils/storage'
 
 import { useEffect, useState } from 'react'
@@ -10,7 +11,13 @@ import { logger } from '@libs/common'
 import { appConfig } from '~/config/app'
 
 export const StorageKey = {
-  THEME: 'local:theme'
+  THEME: 'local:theme',
+  /** The extension's own session token; absent while signed out. */
+  AUTH_TOKEN: 'local:authToken',
+  /** A sign-in waiting for approval on the web. */
+  SIGN_IN: 'local:signIn',
+  /** Why the last sign-in ended without a session. */
+  SIGN_IN_PROBLEM: 'local:signInProblem'
 } as const
 
 export type StorageKey = (typeof StorageKey)[keyof typeof StorageKey]
@@ -18,6 +25,11 @@ export type StorageKey = (typeof StorageKey)[keyof typeof StorageKey]
 const storage = {
   [StorageKey.THEME]: browserStorage.defineItem<ThemeConfig>(StorageKey.THEME, {
     fallback: appConfig.theme
+  }),
+  [StorageKey.AUTH_TOKEN]: browserStorage.defineItem<string | null>(StorageKey.AUTH_TOKEN, { fallback: null }),
+  [StorageKey.SIGN_IN]: browserStorage.defineItem<PendingSignIn | null>(StorageKey.SIGN_IN, { fallback: null }),
+  [StorageKey.SIGN_IN_PROBLEM]: browserStorage.defineItem<SignInProblem | null>(StorageKey.SIGN_IN_PROBLEM, {
+    fallback: null
   })
 } as const
 
@@ -31,6 +43,8 @@ export const getStorage = <K extends StorageKey>(key: K) => {
 export const useStorage = <K extends StorageKey>(key: K) => {
   const item = storage[key] as WxtStorageItem<Value<K>, Record<string, unknown>>
   const [value, setValue] = useState<Value<K> | null>(null)
+  // False until the stored value has been read once, so a caller can tell "not read yet" from "empty".
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
     let disposed = false
@@ -38,6 +52,7 @@ export const useStorage = <K extends StorageKey>(key: K) => {
     const unwatch = item.watch(value => {
       changed = true
       setValue(value)
+      setReady(true)
     })
 
     void item
@@ -46,6 +61,7 @@ export const useStorage = <K extends StorageKey>(key: K) => {
         // A change event may arrive before the initial async read completes.
         // Never replace the newer preference with that stale snapshot.
         if (!disposed && !changed) setValue(value)
+        if (!disposed) setReady(true)
       })
       .catch(error => {
         if (!disposed) logger.error('Failed to read extension storage:', error)
@@ -65,5 +81,5 @@ export const useStorage = <K extends StorageKey>(key: K) => {
     void item.setValue(value)
   }
 
-  return { data: value ?? item.fallback, remove, set }
+  return { data: value ?? item.fallback, ready, remove, set }
 }
