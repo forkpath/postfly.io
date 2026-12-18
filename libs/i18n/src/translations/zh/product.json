@@ -98,10 +98,6 @@
       "title": "从这里开始一天",
       "description": "最近收集的内容、进行中的任务和待发布的计划会显示在首页。"
     },
-    "studio": {
-      "title": "在创作中编辑",
-      "description": "编辑文档、图片、音频和视频，需要时用 AI 协助。创作将在后续版本开放。"
-    },
     "radar": {
       "title": "动态里还没有内容",
       "description": "追踪账号和来源，对方发布时第一时间提醒你。动态将在后续版本开放。"
@@ -310,5 +306,100 @@
       "emptyDescription": "浏览时收集的图片和文章会显示在这里。"
     },
     "openLibrary": "打开资产库"
+  },
+  "studio": {
+    "title": "创作",
+    "subtitle_one": "{{count}} 篇文档",
+    "subtitle_other": "{{count}} 篇文档",
+    "new": "新建文档",
+    "document": "文档",
+    "untitled": "未命名",
+    "empty": {
+      "title": "写下第一篇文档",
+      "description": "起草、多人实时编辑，内容在各个设备之间保持同步。"
+    },
+    "loadFailed": "无法加载文档。",
+    "createFailed": "文档创建失败，请重试。",
+    "retry": "重试",
+    "updated": "编辑于 {{when}}",
+    "open": "打开 {{title}}",
+    "openInStudio": "在创作中打开"
+  },
+  "doc": {
+    "back": "返回创作",
+    "titleLabel": "文档标题",
+    "renameFailed": "文档重命名失败。",
+    "loading": "正在打开文档…",
+    "status": {
+      "saved": "已保存",
+      "saving": "正在保存…",
+      "connecting": "正在连接…",
+      "offline": "离线 · 修改已保存在本设备",
+      "viewOnly": "只读"
+    },
+    "editing_one": "{{count}} 人在编辑",
+    "editing_other": "{{count}} 人在编辑",
+    "people": "正在这篇文档里的人",
+    "outline": "大纲",
+    "outlineEmpty": "添加的标题会显示在这里。",
+    "words_one": "{{count}} 字",
+    "words_other": "{{count}} 字",
+    "readTime_one": "约 {{count}} 分钟读完",
+    "readTime_other": "约 {{count}} 分钟读完",
+    "denied": {
+      "forbidden": {
+        "title": "你没有这篇文档的访问权限",
+        "description": "请让文档所有者把它共享给你。"
+      },
+      "not_found": {
+        "title": "这篇文档不存在",
+        "description": "它可能已被删除，或者链接有误。"
+      },
+      "rejected": {
+        "title": "无法打开这篇文档",
+        "description": "连接被拒绝，刷新页面后重试。"
+      },
+      "trashed": {
+        "title": "这篇文档在回收站里",
+        "description": "在资产库中恢复后可以继续编辑。"
+      },
+      "unavailable": {
+        "title": "这篇文档无法离线打开",
+        "description": "联网打开一次后，它会保存在本设备上。"
+      }
+    },
+    "editor": {
+      "placeholder": "开始写作…",
+      "bold": "加粗",
+      "italic": "斜体",
+      "heading": "标题",
+      "bulletList": "无序列表",
+      "taskList": "任务列表",
+      "quote": "引用",
+      "code": "代码",
+      "link": "链接",
+      "linkPrompt": "链接地址"
+    },
+    "share": {
+      "button": "共享",
+      "title": "共享这篇文档",
+      "description": "选择谁可以编辑、谁只能阅读。",
+      "workspace": "工作区里的所有人",
+      "people": "单独授权的人",
+      "none": "还没有单独授权任何人。",
+      "add": "添加成员",
+      "addPlaceholder": "选择工作区成员",
+      "noCandidates": "工作区里的人都已在列表中。",
+      "remove": "移除 {{name}}",
+      "roleOf": "{{name}} 的权限",
+      "role": {
+        "owner": "所有者",
+        "editor": "可编辑",
+        "viewer": "可查看"
+      },
+      "ownerOnly": "只有所有者可以修改访问权限。",
+      "failed": "权限更新失败，请重试。",
+      "done": "完成"
+    }
   }
 }
