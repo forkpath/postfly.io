@@ -18,12 +18,8 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
 - pressKey: Enter
 - inputText: correct-horse-battery
 - pressKey: Enter
-- extendedWaitUntil:
-    visible:
-      id: home-empty
-    timeout: 30000
-# iOS offers to save the password some time after sign-in, over whatever is on screen by then.
-# Give it time to appear here, where nothing else is happening.
+# iOS offers to save the password shortly after sign-in. While its sheet is up, the screen behind
+# it cannot be read, so dismiss it first: it has appeared both before and after Home was drawn.
 - runFlow:
     when:
       platform: iOS
@@ -35,6 +31,10 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
       - tapOn:
           text: 'Not Now'
           optional: true
+- extendedWaitUntil:
+    visible:
+      id: home-empty
+    timeout: 30000
 - runFlow:
     when:
       visible: 'Not now|Never|No thanks'
