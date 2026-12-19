@@ -2,25 +2,32 @@ import type { Asset, AssetType } from '@libs/asset-contract'
 import type { Icon } from '@libs/ui-native'
 
 import { useState } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
+import { Image } from 'expo-image'
+import { router } from 'expo-router'
 import { FlatList, Pressable, RefreshControl, View } from 'react-native'
 
-import { contentKeys, contentRequests } from '@libs/api-client'
+import { contentKeys, contentQueries, contentRequests } from '@libs/api-client'
 import { assetMeta } from '@libs/asset-contract'
+import { useDebounceCallback } from '@libs/common'
 import { useTranslation } from '@libs/i18n'
 import { cn } from '@libs/ui-core'
-import { Button, Icons, Skeleton, Text } from '@libs/ui-native'
+import { Button, Icons, Input, Skeleton, Text } from '@libs/ui-native'
 
+import { pathsConfig } from '~/config/paths'
 import { api } from '~/lib/api'
 
 import { ProductEmpty } from './empty'
+import { EMPTY_LIBRARY_FILTER, isFiltered, sheetFilterCount, toAssetFilter } from './library-filter'
+import { LibraryFilterSheet } from './library-filter-sheet'
 import { useProduct } from './product-provider'
 import { UploadList } from './upload-list'
 import { usePhotoUpload } from './use-photo-upload'
 
 const FILTERS = ['all', 'video', 'image', 'audio', 'doc'] as const
-type Filter = (typeof FILTERS)[number]
+/** 停止输入这么久之后才搜索，免得每敲一个字发一次请求。 */
+const SEARCH_DEBOUNCE_MS = 300
 
 const PAGE_SIZE = 40
 /** 实时推送接入之前，列表里有处理中的资产时每 2 秒刷新一次。 */
@@ -44,9 +51,24 @@ function AssetRow({ asset }: { asset: Asset }) {
         : null
 
   return (
-    <View testID={`asset-${asset.status}`} className="flex-row items-center gap-3 px-6 py-3">
-      <View className="bg-muted size-12 items-center justify-center rounded-2xl">
-        <TypeIcon size={20} className="text-muted-foreground" />
+    <Pressable
+      testID={`asset-${asset.status}`}
+      accessibilityRole="button"
+      accessibilityLabel={t('library.open', { title: asset.title })}
+      onPress={() => router.navigate(pathsConfig.dashboard.user.asset(asset.id))}
+      className="flex-row items-center gap-3 px-6 py-3 active:opacity-70"
+    >
+      <View className="bg-muted size-12 items-center justify-center overflow-hidden rounded-2xl">
+        {asset.thumbnailUrl ? (
+          <Image
+            source={{ uri: asset.thumbnailUrl }}
+            style={{ width: 48, height: 48 }}
+            contentFit="cover"
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <TypeIcon size={20} className="text-muted-foreground" />
+        )}
       </View>
       <View className="flex-1 gap-0.5">
         <Text className="font-sans-medium text-sm" numberOfLines={1}>
@@ -56,7 +78,7 @@ function AssetRow({ asset }: { asset: Asset }) {
           {[t(`library.type.${asset.type}`), status ?? assetMeta(asset)].join(' · ')}
         </Text>
       </View>
-    </View>
+    </Pressable>
   )
 }
 
@@ -64,15 +86,26 @@ export function LibraryScreen() {
   const { t } = useTranslation('product')
   const { organizationId } = useProduct()
   const { pick, picking } = usePhotoUpload()
-  const [filter, setFilter] = useState<Filter>('all')
-  const type = filter === 'all' ? undefined : filter
+  const [filter, setFilter] = useState(EMPTY_LIBRARY_FILTER)
+  // The box shows every keystroke; the list follows once typing pauses.
+  const [typed, setTyped] = useState('')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const search = useDebounceCallback((q: string) => setFilter(current => ({ ...current, q })), SEARCH_DEBOUNCE_MS)
+
+  const projects = useQuery(contentQueries.projects(api, { organizationId }))
+  const tags = useQuery(contentQueries.tags(api, { organizationId }))
+
+  // A relative range moves with the clock, so the cache key holds the range the user chose, not the
+  // moment it starts at; otherwise every render would be a new list.
+  const chosen = { ...toAssetFilter({ ...filter, range: null }), range: filter.range }
+  const sheetCount = sheetFilterCount(filter)
 
   const assets = useInfiniteQuery({
-    queryKey: [...contentKeys.assets(organizationId), 'infinite', { type }],
+    queryKey: [...contentKeys.assets(organizationId), 'infinite', chosen],
     queryFn: ({ pageParam }) =>
       contentRequests.listAssets(api, {
         organizationId,
-        types: type ? [type] : undefined,
+        ...toAssetFilter(filter),
         limit: PAGE_SIZE,
         cursor: pageParam
       }),
@@ -113,6 +146,37 @@ export function LibraryScreen() {
                 <Text>{t('library.upload')}</Text>
               </Button>
             </View>
+            <View className="flex-row items-center gap-2">
+              <Input
+                testID="library-search"
+                className="flex-1"
+                value={typed}
+                placeholder={t('library.search')}
+                accessibilityLabel={t('library.search')}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="search"
+                clearButtonMode="while-editing"
+                onChangeText={text => {
+                  setTyped(text)
+                  search(text)
+                }}
+              />
+              <Button
+                testID="library-filters"
+                variant={sheetCount > 0 ? 'default' : 'outline'}
+                accessibilityLabel={t('library.filters.title')}
+                onPress={() => setSheetOpen(true)}
+              >
+                <Icons.ListFilter
+                  size={16}
+                  className={sheetCount > 0 ? 'text-primary-foreground' : 'text-muted-foreground'}
+                />
+                <Text testID="library-filters-count">
+                  {sheetCount > 0 ? t('library.filters.count', { count: sheetCount }) : t('library.filters.title')}
+                </Text>
+              </Button>
+            </View>
             <FlatList
               horizontal
               data={FILTERS}
@@ -123,11 +187,13 @@ export function LibraryScreen() {
                 <Pressable
                   testID={`library-filter-${value}`}
                   accessibilityRole="tab"
-                  accessibilityState={{ selected: filter === value }}
-                  onPress={() => setFilter(value)}
-                  className={cn('bg-muted rounded-full px-3.5 py-1.5', filter === value && 'bg-primary')}
+                  accessibilityState={{ selected: filter.type === value }}
+                  onPress={() => setFilter(current => ({ ...current, type: value }))}
+                  className={cn('bg-muted rounded-full px-3.5 py-1.5', filter.type === value && 'bg-primary')}
                 >
-                  <Text className={cn('text-muted-foreground text-sm', filter === value && 'text-primary-foreground')}>
+                  <Text
+                    className={cn('text-muted-foreground text-sm', filter.type === value && 'text-primary-foreground')}
+                  >
                     {t(`library.filter.${value}`)}
                   </Text>
                 </Pressable>
@@ -155,10 +221,18 @@ export function LibraryScreen() {
               testID="library-empty"
               icon={Icons.LayoutGrid}
               title={t('library.empty.title')}
-              description={filter === 'all' ? t('library.empty.description') : t('library.empty.filtered')}
+              description={isFiltered(filter) ? t('library.empty.filtered') : t('library.empty.description')}
             />
           )
         }
+      />
+      <LibraryFilterSheet
+        open={sheetOpen}
+        state={filter}
+        projects={projects.data?.items ?? []}
+        tags={tags.data?.items ?? []}
+        onChange={setFilter}
+        onClose={() => setSheetOpen(false)}
       />
     </View>
   )
