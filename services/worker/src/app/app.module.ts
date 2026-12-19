@@ -10,6 +10,7 @@ import { RedisModule } from '@libs/server-redis'
 
 import { DocChangedHandler } from '~/jobs/doc-changed.handler'
 import { IngestImageJob, PUBLIC_FETCH } from '~/jobs/ingest-image.job'
+import { IngestUrlJob } from '~/jobs/ingest-url.job'
 import { IngestVideoJob } from '~/jobs/ingest-video.job'
 import { IngestWebJob } from '~/jobs/ingest-web.job'
 import { JobDispatcher } from '~/jobs/job-dispatch'
@@ -95,6 +96,7 @@ const workerConfig = () => ({
     IngestWebJob,
     { provide: VIDEO_FETCH, useValue: fetchVideo },
     IngestVideoJob,
+    IngestUrlJob,
     DocChangedHandler,
     JobQueueSubscriber,
     JobScheduler,

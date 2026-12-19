@@ -51,6 +51,41 @@ export const ingestImageInputSchema = z.object({
 })
 export type IngestImageInput = z.infer<typeof ingestImageInputSchema>
 
+/** The content types of a web page that `ingest.url` turns into a document. */
+export const WEB_PAGE_MIMES: readonly string[] = ['text/html', 'application/xhtml+xml']
+
+/**
+ * Asks the server to collect what a link points to: a web page becomes a document (the article,
+ * with its pictures), a link straight to an image becomes an image. This is what the phone sends
+ * when a link is shared to Postfly. The client chooses `id`: sending the same request again does
+ * not collect twice.
+ */
+export const ingestUrlReqSchema = z.strictObject({
+  id: idSchema,
+  url: webUrlSchema,
+  /** The title the sharing app gave the link, when it gave one. */
+  sourceTitle: z
+    .string()
+    .trim()
+    .transform(title => title.slice(0, ASSET_SOURCE_TITLE_MAX_LENGTH))
+    .optional(),
+  projectId: idSchema.nullable().optional(),
+  tagIds: z.array(idSchema).max(INGEST_MAX_TAGS).optional()
+})
+export type IngestUrlReq = z.input<typeof ingestUrlReqSchema>
+
+export const ingestUrlResSchema = z.object({ jobId: idSchema })
+export type IngestUrlRes = z.infer<typeof ingestUrlResSchema>
+
+/** What the `ingest.url` job is given, kept on the job row. */
+export const ingestUrlInputSchema = z.object({
+  url: webUrlSchema,
+  sourceTitle: z.string().nullable(),
+  projectId: idSchema.nullable().default(null),
+  tagIds: z.array(idSchema).default([])
+})
+export type IngestUrlInput = z.infer<typeof ingestUrlInputSchema>
+
 /** What the browser extension uploads when a page or a selection is clipped: a snapshot of its HTML. */
 export const WEB_CLIP_MIME = 'text/html'
 /** The largest snapshot that is turned into a document. */

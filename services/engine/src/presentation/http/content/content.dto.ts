@@ -15,6 +15,7 @@ import {
   entityParamsSchema,
   importDocReqSchema,
   ingestImageReqSchema,
+  ingestUrlReqSchema,
   ingestVideoReqSchema,
   listAssetsReqSchema,
   listJobsReqSchema,
@@ -45,6 +46,7 @@ export class UpdateAssetDto extends createZodDto(updateAssetReqSchema) {}
 
 export class ListJobsDto extends createZodDto(listJobsReqSchema) {}
 export class IngestImageDto extends createZodDto(ingestImageReqSchema) {}
+export class IngestUrlDto extends createZodDto(ingestUrlReqSchema) {}
 export class IngestVideoDto extends createZodDto(ingestVideoReqSchema) {}
 
 export class CreateProjectDto extends createZodDto(createProjectReqSchema) {}

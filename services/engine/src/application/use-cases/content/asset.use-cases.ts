@@ -1,5 +1,5 @@
 import type { ContentAccess, ContentScope } from './content-access'
-import type { IngestVideoInput, JobType, Usage, VideoSiteRule } from '@libs/asset-contract'
+import type { IngestUrlInput, IngestVideoInput, JobType, Usage, VideoSiteRule } from '@libs/asset-contract'
 import type { AssetChanges, AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
 import type {
   AssetFilter,
@@ -228,6 +228,17 @@ export interface IngestImageRequest {
   correlationId?: string
 }
 
+export interface IngestUrlRequest {
+  /** Chosen by the client, so a repeated request is recognised. */
+  id: string
+  /** The link to collect: a web page or an image. */
+  url: string
+  sourceTitle?: string
+  projectId?: string | null
+  tagIds?: string[]
+  correlationId?: string
+}
+
 export interface IngestVideoRequest {
   /** Chosen by the client, so a repeated request is recognised. */
   id: string
@@ -290,6 +301,18 @@ export class JobUseCases {
       sourceTitle: input.sourceTitle || null,
       ...filing
     })
+  }
+
+  /**
+   * Queues the collection of a link shared from a phone: the worker fetches it and makes a document
+   * of a page, or an image of an image. Nothing is fetched here. The client chose the job's id, so
+   * the same request sent twice queues one job.
+   */
+  async ingestUrl(scope: ContentScope, input: IngestUrlRequest): Promise<{ jobId: string }> {
+    await this.access.authorize(scope, 'write')
+    const filing = await this.filing(scope, input)
+    const jobInput: IngestUrlInput = { url: input.url, sourceTitle: input.sourceTitle || null, ...filing }
+    return this.queue(scope, input, 'ingest.url', jobInput)
   }
 
   /**

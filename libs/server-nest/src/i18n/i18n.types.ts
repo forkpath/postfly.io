@@ -1730,6 +1730,7 @@ export type I18nTranslations = {
             "deletedAsset": string;
             "webImage": string;
             "webVideo": string;
+            "sharedLink": string;
             "retry": string;
             "retryFailed": string;
             "type": {
@@ -1738,6 +1739,7 @@ export type I18nTranslations = {
                 "ingestImage": string;
                 "ingestWeb": string;
                 "ingestVideo": string;
+                "ingestUrl": string;
             };
             "status": {
                 "queued": string;
@@ -1761,6 +1763,9 @@ export type I18nTranslations = {
                 "videoUnavailable": string;
                 "videoTooLarge": string;
                 "videoFailed": string;
+                "linkUnsupported": string;
+                "linkTooLarge": string;
+                "linkFailed": string;
             };
         };
         "home": {

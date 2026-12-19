@@ -208,6 +208,65 @@ describe('@m1.3 C-1.1 asking the server to fetch an image', () => {
   })
 })
 
+describe('@m1.4 C-3.2 asking the server to collect a shared link', () => {
+  const link = { id: JOB, url: 'https://blog.example.com/posts/harbor', sourceTitle: 'Harbor', correlationId: 'corr-1' }
+
+  it('queues one job under the id the phone chose and tells the ingest queue', async () => {
+    const h = harness()
+    await expect(h.useCases.ingestUrl(scope, link)).resolves.toEqual({ jobId: JOB })
+
+    expect(h.access.authorize).toHaveBeenCalledWith(scope, 'write')
+    expect(h.jobs.createQueued).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: JOB,
+        organizationId: 'org-1',
+        userId: 'user-2',
+        type: 'ingest.url',
+        status: 'queued',
+        assetId: null
+      }),
+      { url: link.url, sourceTitle: 'Harbor', projectId: null, tagIds: [] }
+    )
+    expect(h.events.jobQueued).toHaveBeenCalledWith(
+      { userId: 'user-2', organizationId: 'org-1', correlationId: 'corr-1' },
+      { id: JOB, type: 'ingest.url' }
+    )
+  })
+
+  it('files the link in the chosen project and tags, and refuses ones the workspace does not have', async () => {
+    const PROJECT = '00000000-0000-4000-8000-0000000000a1'
+    const TAG = '00000000-0000-4000-8000-0000000000b1'
+    const h = harness()
+    await h.useCases.ingestUrl(scope, { id: JOB, url: link.url, projectId: PROJECT, tagIds: [TAG, TAG] })
+    expect(h.jobs.createQueued).toHaveBeenCalledWith(expect.anything(), {
+      url: link.url,
+      sourceTitle: null,
+      projectId: PROJECT,
+      tagIds: [TAG]
+    })
+
+    const foreign = harness()
+    foreign.state.ownsReferences = false
+    await expect(foreign.useCases.ingestUrl(scope, { ...link, projectId: PROJECT })).rejects.toMatchObject({
+      code: 'invalid',
+      reason: 'unknown_project_or_tag'
+    })
+    expect(foreign.jobs.createQueued).not.toHaveBeenCalled()
+  })
+
+  it('@m1.4 A10 answers a repeated request with the same job, and refuses a non-member', async () => {
+    const h = harness()
+    h.state.created = 'exists'
+    await expect(h.useCases.ingestUrl(scope, link)).resolves.toEqual({ jobId: JOB })
+    expect(h.events.jobQueued).not.toHaveBeenCalled()
+
+    const stranger = harness()
+    stranger.state.member = false
+    await expect(stranger.useCases.ingestUrl(scope, link)).rejects.toMatchObject({ code: 'forbidden' })
+    expect(stranger.jobs.createQueued).not.toHaveBeenCalled()
+  })
+})
+
 describe("@m1.3 C-1.4 asking the server to download a page's video", () => {
   const page = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
   const video = { id: JOB, url: page, sourceTitle: 'A talk', correlationId: 'corr-1' }

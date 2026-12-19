@@ -3,6 +3,7 @@ import type {
   AssetBatchAction,
   AssetView,
   IngestImageRequest,
+  IngestUrlRequest,
   IngestVideoRequest
 } from '~/application/use-cases/content/asset.use-cases'
 import type { ContentScope } from '~/application/use-cases/content/content-access'
@@ -96,6 +97,14 @@ export class IngestImageCommand extends Command<{ jobId: string }> {
   constructor(
     readonly scope: ContentScope,
     readonly input: IngestImageRequest
+  ) {
+    super()
+  }
+}
+export class IngestUrlCommand extends Command<{ jobId: string }> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly input: IngestUrlRequest
   ) {
     super()
   }
@@ -309,6 +318,13 @@ export class IngestImageHandler implements ICommandHandler<IngestImageCommand> {
     return this.useCases.ingestImage(command.scope, command.input)
   }
 }
+@CommandHandler(IngestUrlCommand)
+export class IngestUrlHandler implements ICommandHandler<IngestUrlCommand> {
+  constructor(@Inject(JobUseCases) private readonly useCases: JobUseCases) {}
+  execute(command: IngestUrlCommand) {
+    return this.useCases.ingestUrl(command.scope, command.input)
+  }
+}
 @CommandHandler(IngestVideoCommand)
 export class IngestVideoHandler implements ICommandHandler<IngestVideoCommand> {
   constructor(@Inject(JobUseCases) private readonly useCases: JobUseCases) {}
@@ -440,6 +456,7 @@ export const CONTENT_COMMAND_HANDLERS = [
   PurgeAssetHandler,
   RetryJobHandler,
   IngestImageHandler,
+  IngestUrlHandler,
   IngestVideoHandler,
   BatchAssetsHandler,
   CreateSavedViewHandler,

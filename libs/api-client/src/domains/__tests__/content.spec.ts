@@ -226,6 +226,20 @@ describe('@m1.1 library API', () => {
     await expect(contentRequests.ingestImage(api, { organizationId, ...request })).rejects.toThrow()
   })
 
+  it('@m1.4 C-3.2 asks the server to collect a shared link under an id the caller chose', async () => {
+    const { api, post } = apiClient({ status: { jobId } })
+    const request = { id: jobId, url: 'https://blog.example.com/posts/harbor', sourceTitle: ' Harbor ' }
+    expect(await contentRequests.ingestUrl(api, { organizationId, ...request })).toEqual({ jobId })
+    expect(post).toHaveBeenCalledWith('/organizations/org-1/ingest/url', { ...request, sourceTitle: 'Harbor' })
+
+    // Nothing is sent for an address the server would refuse, and a malformed answer is not trusted.
+    post.mockClear()
+    await expect(contentRequests.ingestUrl(api, { organizationId, ...request, url: 'about:blank' })).rejects.toThrow()
+    expect(post).not.toHaveBeenCalled()
+    post.mockResolvedValueOnce({ jobId: 'not-an-id' })
+    await expect(contentRequests.ingestUrl(api, { organizationId, ...request })).rejects.toThrow()
+  })
+
   it("C-1.4 asks which sites videos can be saved from, and for a page's video to be downloaded", async () => {
     const rule = { site: 'youtube', hosts: ['www.youtube.com'], pages: ['^/watch'], player: 'video' }
     const { api, get, post } = apiClient({ status: { jobId } })

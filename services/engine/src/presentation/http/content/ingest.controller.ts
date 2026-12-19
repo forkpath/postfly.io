@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { AuthenticatedSession } from './content.presenter'
-import type { IngestImageRes, IngestVideoRes } from '@libs/asset-contract'
+import type { IngestImageRes, IngestUrlRes, IngestVideoRes } from '@libs/asset-contract'
 import type { Request } from 'express'
 
 import { Body, Controller, HttpCode, Inject, Param, Post, Req, UseFilters } from '@nestjs/common'
@@ -8,9 +8,13 @@ import { CommandBus } from '@nestjs/cqrs'
 
 import { Session } from '@libs/auth-server/nest'
 
-import { IngestImageCommand, IngestVideoCommand } from '~/application/commands/content/content.commands'
+import {
+  IngestImageCommand,
+  IngestUrlCommand,
+  IngestVideoCommand
+} from '~/application/commands/content/content.commands'
 
-import { IngestImageDto, IngestVideoDto, OrganizationParamsDto } from './content.dto'
+import { IngestImageDto, IngestUrlDto, IngestVideoDto, OrganizationParamsDto } from './content.dto'
 import { ContentFilter } from './content.filter'
 import { contentScope } from './content.presenter'
 
@@ -39,6 +43,23 @@ export class IngestController {
   ): Promise<IngestImageRes> {
     return this.commands.execute(
       new IngestImageCommand(contentScope(session, params), { ...input, correlationId: correlationIdOf(request) })
+    )
+  }
+
+  /**
+   * 202: collecting a shared link is queued; a page becomes a document, an image an image.
+   * Repeating the request with the same id answers the same job.
+   */
+  @Post('url')
+  @HttpCode(202)
+  async url(
+    @Session() session: AuthenticatedSession,
+    @Param() params: OrganizationParamsDto,
+    @Body() input: IngestUrlDto,
+    @Req() request: Request
+  ): Promise<IngestUrlRes> {
+    return this.commands.execute(
+      new IngestUrlCommand(contentScope(session, params), { ...input, correlationId: correlationIdOf(request) })
     )
   }
 

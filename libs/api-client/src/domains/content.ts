@@ -11,6 +11,7 @@ import type {
   CreateTagReq,
   CreateUploadReq,
   IngestImageReq,
+  IngestUrlReq,
   IngestVideoReq,
   Job,
   ListAssetsRes,
@@ -43,6 +44,8 @@ import {
   createUploadReqSchema,
   ingestImageReqSchema,
   ingestImageResSchema,
+  ingestUrlReqSchema,
+  ingestUrlResSchema,
   ingestVideoReqSchema,
   ingestVideoResSchema,
   jobSchema,
@@ -176,6 +179,14 @@ export const contentRequests = {
   ingestImage: async (api: ApiClient, { organizationId, ...request }: OrganizationScope & IngestImageReq) =>
     ingestImageResSchema.parse(
       await api.post<unknown>(`${base(organizationId)}/ingest/image`, ingestImageReqSchema.parse(request))
+    ),
+  /**
+   * Asks the server to collect a link: a web page becomes a document, a link to an image an image.
+   * `id` is chosen by the caller: repeating the call with it queues nothing new.
+   */
+  ingestUrl: async (api: ApiClient, { organizationId, ...request }: OrganizationScope & IngestUrlReq) =>
+    ingestUrlResSchema.parse(
+      await api.post<unknown>(`${base(organizationId)}/ingest/url`, ingestUrlReqSchema.parse(request))
     ),
   /**
    * Asks the server to download the video of a page on a supported site. Refused with 400

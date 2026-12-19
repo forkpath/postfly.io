@@ -41,7 +41,10 @@ const REASONS: ReadonlyMap<string, string> = new Map([
   ['too_large', 'videoTooLarge'],
   ['download_failed', 'videoFailed'],
   ['timeout', 'videoFailed'],
-  ['yt_dlp_unavailable', 'videoFailed']
+  ['yt_dlp_unavailable', 'videoFailed'],
+  ['url_unsupported', 'linkUnsupported'],
+  ['url_too_large', 'linkTooLarge'],
+  ['url_failed', 'linkFailed']
 ])
 
 const TYPES: Readonly<Record<Job['type'], string>> = {
@@ -49,13 +52,15 @@ const TYPES: Readonly<Record<Job['type'], string>> = {
   'media.make-preview': 'makePreview',
   'ingest.image': 'ingestImage',
   'ingest.web': 'ingestWeb',
-  'ingest.video': 'ingestVideo'
+  'ingest.video': 'ingestVideo',
+  'ingest.url': 'ingestUrl'
 }
 
 /** What a job is called before it has made its asset. */
 const PENDING_TITLES: Readonly<Partial<Record<Job['type'], string>>> = {
   'ingest.image': 'product:activity.webImage',
-  'ingest.video': 'product:activity.webVideo'
+  'ingest.video': 'product:activity.webVideo',
+  'ingest.url': 'product:activity.sharedLink'
 }
 
 export function jobReasonKey(job: Pick<Job, 'error'>): string {

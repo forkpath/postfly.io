@@ -36,9 +36,15 @@ const IMAGE_TIMEOUT_MS = 15_000
 /** All images of one clip together; what is not fetched by then is left out. */
 const IMAGES_BUDGET_MS = 90_000
 
-/** True for an upload the extension made by clipping, which `ingest.web` turns into a document. */
+/**
+ * True for a page snapshot that `ingest.web` turns into a document: one the extension uploaded
+ * by clipping, or one `ingest.url` fetched for a link shared from a phone.
+ */
 export function isWebClip(asset: { source: string; mime: string }): boolean {
-  return asset.source === 'extension' && asset.mime.toLowerCase().replace(/;.*$/, '').trim() === WEB_CLIP_MIME
+  return (
+    (asset.source === 'extension' || asset.source === 'share') &&
+    asset.mime.toLowerCase().replace(/;.*$/, '').trim() === WEB_CLIP_MIME
+  )
 }
 
 function inlineImage(address: string): { bytes: Buffer; contentType: string } | null {
@@ -150,7 +156,13 @@ export class IngestWebJob implements JobHandler {
    */
   private async saveImage(
     job: JobRow,
-    page: { userId: string; sourceUrl: string | null; sourceTitle: string | null; projectId: string | null },
+    page: {
+      userId: string
+      source: string
+      sourceUrl: string | null
+      sourceTitle: string | null
+      projectId: string | null
+    },
     image: ClipImage
   ): Promise<string | null> {
     const { assetId, versionId } = ingestedIds(`${job.id}:image:${image.index}`)
@@ -191,7 +203,8 @@ export class IngestWebJob implements JobHandler {
             ...size,
             type: 'image',
             title: (image.alt || filename.replace(/\.[^.]+$/, '')).slice(0, ASSET_TITLE_MAX_LENGTH),
-            source: 'extension',
+            // The pictures came the way the page did: clipped in the browser or shared from a phone.
+            source: page.source === 'share' ? 'share' : 'extension',
             sourceUrl: page.sourceUrl,
             sourceTitle: page.sourceTitle,
             // The pictures of an article are filed with it; its tags stay on the article alone.
