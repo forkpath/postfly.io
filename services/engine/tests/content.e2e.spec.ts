@@ -21,6 +21,7 @@ import {
   completeUploadResSchema,
   DEFAULT_VIDEO_SITE_RULES,
   ingestImageResSchema,
+  ingestUrlResSchema,
   ingestVideoResSchema,
   jobSchema,
   listAssetsResSchema,
@@ -947,6 +948,64 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
       updatedAt: fresh.updatedAt
     })
     await index.close()
+  })
+
+  it('@m1.4 C-3.2 A10 queues the collection of a shared link once per id, inside one organization', async () => {
+    const id = randomUUID()
+    const body = { id, url: 'https://blog.example.com/posts/harbor', sourceTitle: '  Harbor at dawn ' }
+    const share = (payload: unknown, session?: string, organizationId = orgId) =>
+      request(route('/ingest/url', organizationId), 'POST', payload, session)
+
+    expect((await share(body, '')).status).toBe(401)
+    for (const session of [stranger.cookie, admin.cookie]) {
+      expect((await share(body, session)).status).toBe(403)
+    }
+    for (const bad of [
+      {},
+      { ...body, id: 'not-a-uuid' },
+      { ...body, url: 'ftp://example.com/a' },
+      { ...body, url: 'file:///etc/passwd' },
+      { ...body, url: 'javascript:alert(1)' },
+      { ...body, url: `https://example.com/${'a'.repeat(2100)}` },
+      { ...body, organizationId: otherOrgId },
+      { ...body, userId: stranger.id },
+      { ...body, source: 'upload' },
+      { ...body, projectId: randomUUID() }
+    ]) {
+      expect((await share(bad)).status, JSON.stringify(bad).slice(0, 120)).toBe(400)
+    }
+    expect(await prisma.job.count({ where: { id } })).toBe(0)
+
+    expect(await data(await share(body, member.cookie), ingestUrlResSchema, 202)).toEqual({ jobId: id })
+    expect(await prisma.job.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      organizationId: orgId,
+      userId: member.id,
+      type: 'ingest.url',
+      status: 'queued',
+      assetId: null,
+      attempts: 0,
+      input: { url: body.url, sourceTitle: 'Harbor at dawn', projectId: null, tagIds: [] }
+    })
+    expect(await data(await request(route('/jobs/' + id)), jobSchema)).toMatchObject({
+      id,
+      type: 'ingest.url',
+      status: 'queued',
+      assetId: null
+    })
+
+    // The phone may send a share twice (a retry after a lost answer): one job, the first request's.
+    expect(await data(await share(body, member.cookie), ingestUrlResSchema, 202)).toEqual({ jobId: id })
+    expect(await prisma.job.count({ where: { organizationId: orgId, type: 'ingest.url' } })).toBe(1)
+
+    // The id belongs to the member who asked: nobody else can reuse it or see the job.
+    expect((await share(body)).status).toBe(409)
+    expect((await share({ ...body, url: 'https://evil.example/x' }, stranger.cookie, otherOrgId)).status).toBe(409)
+    expect((await request(route('/jobs/' + id, otherOrgId), 'GET', undefined, stranger.cookie)).status).toBe(404)
+    expect(await prisma.job.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      organizationId: orgId,
+      userId: member.id,
+      input: { url: body.url }
+    })
   })
 
   it('@m1.3 C-1.1 A10 A11 queues a server-side image download once per id, inside one organization', async () => {

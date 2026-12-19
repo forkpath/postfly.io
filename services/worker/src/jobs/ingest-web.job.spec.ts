@@ -114,6 +114,20 @@ describe('@m1.3 C-1.3 IngestWebJob', () => {
     // An HTML file someone uploaded by hand stays a file.
     expect(isWebClip({ source: 'upload', mime: 'text/html' })).toBe(false)
     expect(isWebClip({ source: 'extension', mime: 'image/png' })).toBe(false)
+    // @m1.4 C-3.2: a page fetched for a link shared from a phone is read the same way.
+    expect(isWebClip({ source: 'share', mime: 'text/html' })).toBe(true)
+    expect(isWebClip({ source: 'capture', mime: 'text/html' })).toBe(false)
+  })
+
+  it('@m1.4 C-3.2 makes a page shared from a phone a document too, and files its pictures as shared', async () => {
+    const h = harness()
+    h.state.asset = { ...h.state.asset, source: 'share' }
+    await h.handler.run(job, h.report)
+
+    expect(h.state.stored).toMatchObject({ docId: ASSET, organizationId: ORG })
+    expect(h.prisma.doc.create).toHaveBeenCalledTimes(1)
+    const pictures = h.prisma.asset.create.mock.calls.map(([args]) => (args as { data: { source: string } }).data)
+    expect(pictures.map(picture => picture.source)).toEqual(['share', 'share'])
   })
 
   it('makes the clipped page a document, with its images saved as assets and embedded', async () => {

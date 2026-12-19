@@ -20,6 +20,8 @@ import {
   INGEST_URL_MAX_LENGTH,
   ingestImageInputSchema,
   ingestImageReqSchema,
+  ingestUrlInputSchema,
+  ingestUrlReqSchema,
   isJobTerminal,
   JOB_DISPATCH_EVENT,
   JOB_QUEUE_TRIGGERS,
@@ -476,6 +478,38 @@ describe('@m1.1 library schemas', () => {
       false
     )
     expect(ingestImageInputSchema.safeParse({ url }).success).toBe(false)
+  })
+
+  it('@m1.4 C-3.2 accepts a shared link only when it is a plain web address', () => {
+    const id = '00000000-0000-4000-8000-000000000001'
+    const url = 'https://blog.example.com/posts/harbor'
+    expect(ingestUrlReqSchema.parse({ id, url })).toEqual({ id, url })
+    expect(
+      ingestUrlReqSchema.parse({ id, url, sourceTitle: `  ${'t'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH + 5)} ` })
+    ).toEqual({ id, url, sourceTitle: 't'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH) })
+    for (const bad of [
+      { url },
+      { id: 'nope', url },
+      { id, url: 'ftp://example.com/a' },
+      { id, url: 'file:///etc/passwd' },
+      { id, url: 'javascript:alert(1)' },
+      { id, url: 'postfly://share' },
+      { id, url: `https://example.com/${'a'.repeat(INGEST_URL_MAX_LENGTH)}` },
+      { id, url, organizationId: 'org_2' },
+      { id, url, userId: 'user_2' },
+      { id, url, source: 'upload' }
+    ]) {
+      expect(ingestUrlReqSchema.safeParse(bad).success, JSON.stringify(bad).slice(0, 80)).toBe(false)
+    }
+    expect(JOB_TYPES).toContain('ingest.url')
+    expect(jobQueueOf('ingest.url')).toBe('ingest')
+    expect(ingestUrlInputSchema.parse({ url, sourceTitle: null })).toEqual({
+      url,
+      sourceTitle: null,
+      projectId: null,
+      tagIds: []
+    })
+    expect(ingestUrlInputSchema.safeParse({ url: 'ftp://x/a', sourceTitle: null }).success).toBe(false)
   })
 
   it('@m1.3 C-1.5 files a fetched image under a project and tags, and reads jobs queued before that', () => {

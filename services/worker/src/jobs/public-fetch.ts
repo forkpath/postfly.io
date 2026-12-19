@@ -78,6 +78,8 @@ export interface PublicFetchOptions {
   readonly maxRedirects?: number
   /** Sent as Referer: some sites only serve their images to their own pages. */
   readonly referer?: string | null
+  /** Sent as Accept. Defaults to preferring images. */
+  readonly accept?: string
   /** Says whether a content type is acceptable. */
   readonly accepts: (contentType: string) => boolean
   /** Which addresses may be connected to. Tests point this at a local server; production never passes it. */
@@ -87,6 +89,8 @@ export interface PublicFetchOptions {
 export interface PublicFetchResult {
   readonly bytes: Buffer
   readonly contentType: string
+  /** The character set the server named for a text answer, lower case; absent when it named none. */
+  readonly charset?: string | null
   /** The address that answered, after redirects. */
   readonly url: string
 }
@@ -120,6 +124,7 @@ interface Hop {
   readonly status: number
   readonly location: string | null
   readonly contentType: string
+  readonly charset: string | null
   readonly bytes: Buffer
 }
 
@@ -139,17 +144,19 @@ function requestOnce(url: URL, options: PublicFetchOptions, deadline: number): P
         lookup: guardedLookup(allow),
         headers: {
           'user-agent': USER_AGENT,
-          accept: 'image/*,*/*;q=0.5',
+          accept: options.accept ?? 'image/*,*/*;q=0.5',
           ...(options.referer ? { referer: options.referer } : {})
         }
       },
       response => {
         const status = response.statusCode ?? 0
         const location = response.headers.location ?? null
-        const contentType = (response.headers['content-type'] ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
+        const header = response.headers['content-type'] ?? ''
+        const contentType = header.split(';')[0]?.trim().toLowerCase() ?? ''
+        const charset = /;\s*charset\s*=\s*"?([^";\s]+)/i.exec(header)?.[1]?.toLowerCase() ?? null
         if (status !== 200) {
           response.resume()
-          return resolve({ status, location, contentType, bytes: Buffer.alloc(0) })
+          return resolve({ status, location, contentType, charset, bytes: Buffer.alloc(0) })
         }
         const fail = (error: PublicFetchError) => {
           request.destroy()
@@ -168,7 +175,7 @@ function requestOnce(url: URL, options: PublicFetchOptions, deadline: number): P
           if (size > options.maxBytes) return fail(tooLarge())
           chunks.push(chunk)
         })
-        response.on('end', () => resolve({ status, location, contentType, bytes: Buffer.concat(chunks) }))
+        response.on('end', () => resolve({ status, location, contentType, charset, bytes: Buffer.concat(chunks) }))
         response.on('error', error => reject(unreachable(error)))
       }
     )
@@ -199,7 +206,9 @@ export async function fetchPublic(address: string, options: PublicFetchOptions):
   let url = parse(address, null)
   for (let hop = 0; hop <= (options.maxRedirects ?? 3); hop++) {
     const answer = await requestOnce(url, options, deadline)
-    if (answer.status === 200) return { bytes: answer.bytes, contentType: answer.contentType, url: url.href }
+    if (answer.status === 200) {
+      return { bytes: answer.bytes, contentType: answer.contentType, charset: answer.charset, url: url.href }
+    }
     if (answer.status >= 300 && answer.status < 400 && answer.location) {
       url = parse(answer.location, url)
       continue

@@ -29,6 +29,7 @@
     "deletedAsset": "Deleted asset",
     "webImage": "Image from the web",
     "webVideo": "Video from the web",
+    "sharedLink": "Shared link",
     "retry": "Retry",
     "retryFailed": "Could not retry. Refresh and try again.",
     "type": {
@@ -36,7 +37,8 @@
       "makePreview": "Making preview",
       "ingestImage": "Fetching image",
       "ingestWeb": "Making a document from the page",
-      "ingestVideo": "Fetching video"
+      "ingestVideo": "Fetching video",
+      "ingestUrl": "Collecting the link"
     },
     "status": {
       "queued": "Waiting",
@@ -59,7 +61,10 @@
       "videoSiteOff": "Saving videos from this site is switched off.",
       "videoUnavailable": "The site didn't let Postfly download this video. It may be private, removed or need a sign-in.",
       "videoTooLarge": "The video is larger than 2 GB, or it is a live stream.",
-      "videoFailed": "The video couldn't be downloaded from the site."
+      "videoFailed": "The video couldn't be downloaded from the site.",
+      "linkUnsupported": "The link isn't a web page or an image Postfly can collect.",
+      "linkTooLarge": "What the link points to is too large to collect.",
+      "linkFailed": "The link couldn't be opened. The site may be down or may not allow it."
     }
   },
   "home": {

@@ -16,7 +16,8 @@ export const JOB_TYPES = [
   'media.make-preview',
   'ingest.image',
   'ingest.web',
-  'ingest.video'
+  'ingest.video',
+  'ingest.url'
 ] as const
 export const jobTypeSchema = z.enum(JOB_TYPES)
 export type JobType = z.infer<typeof jobTypeSchema>

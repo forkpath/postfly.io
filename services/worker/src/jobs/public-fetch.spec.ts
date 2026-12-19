@@ -23,6 +23,7 @@ function route(request: IncomingMessage, response: ServerResponse): void {
   const routes: Record<string, () => void> = {
     '/image.png': () => image(PNG),
     '/page': () => response.writeHead(200, { 'content-type': 'text/html' }).end('<html></html>'),
+    '/gbk-page': () => response.writeHead(200, { 'content-type': 'text/html; Charset="GBK"' }).end('<html></html>'),
     '/untyped': () => response.writeHead(200).end(PNG),
     '/declared-large': () => image(PNG, { 'content-length': '9999999' }),
     '/large': () => {
@@ -124,6 +125,17 @@ describe('@m1.3 C-1.1 fetchPublic', () => {
     expect(seen[0]).toMatchObject({ referer: 'https://example.com/gallery' })
     expect(seen[0]).not.toHaveProperty('cookie')
     expect(seen[0]).not.toHaveProperty('authorization')
+  })
+
+  it('@m1.4 C-3.2 fetches a page when asked for one, and reports the character set the server named', async () => {
+    seen.length = 0
+    const page = { ...options, accept: 'text/html', accepts: (type: string) => type === 'text/html' }
+
+    const named = await fetchPublic(`${origin}/gbk-page`, page)
+    expect(named).toMatchObject({ contentType: 'text/html', charset: 'gbk' })
+    expect(seen[0]).toMatchObject({ accept: 'text/html' })
+
+    expect((await fetchPublic(`${origin}/page`, page)).charset).toBeNull()
   })
 
   it('follows redirects and says where it ended', async () => {
