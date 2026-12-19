@@ -14,7 +14,10 @@ export const ORGANIZATION_ID = '0b9f7c58-6c58-4c53-9d36-0d3a0a6a4a11'
 export const GALLERY_URL = `${ORIGIN}/page/gallery`
 export const GALLERY_TITLE = 'Gallery of the coast'
 export const IMAGE_URL = `${ORIGIN}/img/coast.png`
+/** An image address the page cannot read (the stub answers 404), as with a host that forbids cross-site reads. */
 export const MISSING_IMAGE_URL = `${ORIGIN}/img/gone.png`
+/** An address only the page could have read; the server cannot be asked for it. */
+export const LOCAL_IMAGE_URL = `blob:${ORIGIN}/00000000-0000-4000-8000-000000000000`
 const DEVICE_CODE = 'device-code-1'
 const TOKEN = 'extension-session-token'
 
@@ -45,6 +48,8 @@ export class StubServer {
   uploadsDown = false
   readonly seen: Seen[] = []
   readonly stored: StoredUpload[] = []
+  /** Downloads the extension asked the server to make, as sent. */
+  readonly ingested: Array<Record<string, unknown>> = []
   /** The image on the gallery page, as served. */
   readonly image = png(64, 48)
   private readonly uploads = new Map<string, { request: Record<string, unknown>; bytes: Buffer | null }>()
@@ -72,6 +77,7 @@ export class StubServer {
     this.uploadsDown = false
     this.seen.length = 0
     this.stored.length = 0
+    this.ingested.length = 0
     this.uploads.clear()
   }
 
@@ -167,6 +173,14 @@ export class StubServer {
         return json(200, { asset: ASSET(upload.request, upload.bytes.length), jobId: randomUUID() })
       }
       return json(400, null)
+    }
+    if (path === `/api/v1/organizations/${ORGANIZATION_ID}/ingest/image` && method === 'POST') {
+      if (!signedIn) return json(401, null)
+      if (this.uploadsDown) return json(503, null)
+      const asked = JSON.parse(body) as Record<string, unknown>
+      // Like the API: the same id again answers the same job and starts nothing new.
+      if (!this.ingested.some(earlier => earlier['id'] === asked['id'])) this.ingested.push(asked)
+      return json(202, { jobId: asked['id'] })
     }
     if (path === '/api/auth/sign-out') {
       this.revoked = true

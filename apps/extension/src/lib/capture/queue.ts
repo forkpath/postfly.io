@@ -3,7 +3,10 @@ export interface PendingCapture {
   readonly id: string
   readonly filename: string
   readonly mime: string
-  readonly bytes: Blob
+  /** The file as read inside the page; null when the page could not read it. */
+  readonly bytes: Blob | null
+  /** Where the server can download the image instead, for a capture without `bytes`. */
+  readonly imageUrl: string | null
   /** The page the image was on. */
   readonly sourceUrl: string | null
   readonly sourceTitle: string | null

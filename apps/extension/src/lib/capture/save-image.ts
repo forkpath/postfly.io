@@ -1,6 +1,8 @@
 import type { ImageRead } from './image'
 import type { CaptureQueue, PendingCapture } from './queue'
 
+import { INGEST_URL_MAX_LENGTH } from '@libs/asset-contract'
+
 import { base64ToBlob, imageFilename } from './image'
 import { QUEUE_MAX_AGE_MS, QUEUE_MAX_ITEMS } from './queue'
 
@@ -8,6 +10,8 @@ import { QUEUE_MAX_AGE_MS, QUEUE_MAX_ITEMS } from './queue'
 export type CaptureNotice =
   | 'saving'
   | 'saved'
+  /** The page could not read the image; the server downloads it and it appears in the library shortly. */
+  | 'fetching'
   /** Kept on this browser; it is saved once the person has signed in. */
   | 'signIn'
   /** Kept on this browser; it is saved when the server can be reached again. */
@@ -35,7 +39,7 @@ export interface ImageClick {
 export interface CaptureDeps {
   readonly readImage: (click: ImageClick) => Promise<ImageRead>
   readonly signedIn: () => Promise<boolean>
-  /** Never throws. */
+  /** Sends the file, or asks the server to download `imageUrl` when there is none. Never throws. */
   readonly upload: (capture: PendingCapture) => Promise<UploadOutcome>
   readonly queue: CaptureQueue
   /** Opens the web approval page, unless a sign-in is already waiting there. */
@@ -56,6 +60,11 @@ export interface Capture {
 }
 
 const webAddress = (url: string | null): string | null => (url && /^https?:\/\//i.test(url) ? url : null)
+/** An address the server accepts for a download; longer ones are refused there. */
+const fetchableAddress = (url: string): string | null => {
+  const address = webAddress(url)
+  return address && address.length <= INGEST_URL_MAX_LENGTH ? address : null
+}
 
 export function createCapture(deps: CaptureDeps): Capture {
   let flushing: Promise<void> | null = null
@@ -107,13 +116,18 @@ export function createCapture(deps: CaptureDeps): Capture {
     await deps.notify(click.tabId, 'saving')
 
     const read = await deps.readImage(click)
-    if (!read.ok) return tell(read.reason)
+    if (!read.ok && read.reason === 'tooLarge') return tell('tooLarge')
+    // Many sites keep their images on a host that forbids cross-site reads. The image is public
+    // all the same, so the server is asked to download it. Only a web address can be handed over.
+    const imageUrl = read.ok ? null : fetchableAddress(click.srcUrl)
+    if (!read.ok && !imageUrl) return tell('unreadable')
     const createdAt = deps.now()
     const capture: PendingCapture = {
       id: deps.newId(),
-      filename: imageFilename(click.srcUrl, read.mime, createdAt),
-      mime: read.mime,
-      bytes: base64ToBlob(read.base64, read.mime),
+      filename: read.ok ? imageFilename(click.srcUrl, read.mime, createdAt) : '',
+      mime: read.ok ? read.mime : '',
+      bytes: read.ok ? base64ToBlob(read.base64, read.mime) : null,
+      imageUrl,
       sourceUrl: webAddress(click.pageUrl),
       sourceTitle: click.pageTitle?.trim() || null,
       createdAt
@@ -123,7 +137,7 @@ export function createCapture(deps: CaptureDeps): Capture {
     if (outcome === 'saved') {
       // The server answers again: anything that waited for it can go now.
       void flush()
-      return tell('saved')
+      return tell(capture.bytes ? 'saved' : 'fetching')
     }
     if (outcome === 'rejected') return tell('failed')
 

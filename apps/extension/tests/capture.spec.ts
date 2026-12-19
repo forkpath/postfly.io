@@ -39,6 +39,7 @@ const waitingCapture = (id: string, createdAt: number): PendingCapture => ({
   filename: `${id}.png`,
   mime: 'image/png',
   bytes: new Blob(['x'], { type: 'image/png' }),
+  imageUrl: null,
   sourceUrl: 'https://blog.example.test/post',
   sourceTitle: 'Post',
   createdAt
@@ -92,7 +93,8 @@ describe('@m1.3 C-1.1 saving an image from the context menu', () => {
       sourceUrl: 'https://blog.example.test/post',
       sourceTitle: 'A day at the beach'
     })
-    await expect(saved?.bytes.text()).resolves.toBe('png-bytes')
+    expect(saved?.imageUrl).toBeNull()
+    await expect(saved?.bytes?.text()).resolves.toBe('png-bytes')
     expect(state.notices).toEqual([
       [7, 'saving'],
       [7, 'saved']
@@ -107,12 +109,72 @@ describe('@m1.3 C-1.1 saving an image from the context menu', () => {
     expect(state.uploads[0]).toMatchObject({ sourceUrl: null, sourceTitle: null })
   })
 
-  it.each(['unreadable', 'tooLarge'] as const)('says the image is %s and uploads nothing', async reason => {
-    const { state, queue, capture } = harness({ read: { ok: false, reason } })
-    await expect(capture.saveImage(click())).resolves.toBe(reason)
+  it('says the image is too large and uploads nothing', async () => {
+    const { state, queue, capture } = harness({ read: { ok: false, reason: 'tooLarge' } })
+    await expect(capture.saveImage(click())).resolves.toBe('tooLarge')
     expect(state.uploads).toEqual([])
     expect(queue.items).toEqual([])
-    expect(state.notices.at(-1)).toEqual([7, reason])
+    expect(state.notices.at(-1)).toEqual([7, 'tooLarge'])
+  })
+
+  it('asks the server to download a web image the page could not read', async () => {
+    const { state, queue, capture } = harness({ read: { ok: false, reason: 'unreadable' } })
+
+    await expect(capture.saveImage(click())).resolves.toBe('fetching')
+
+    expect(state.uploads).toEqual([
+      {
+        id: 'capture-1',
+        filename: '',
+        mime: '',
+        bytes: null,
+        imageUrl: 'https://cdn.example.test/photos/sunset.jpeg?w=800',
+        sourceUrl: 'https://blog.example.test/post',
+        sourceTitle: 'A day at the beach',
+        createdAt: state.clock
+      }
+    ])
+    expect(state.notices).toEqual([
+      [7, 'saving'],
+      [7, 'fetching']
+    ])
+    expect(queue.items).toEqual([])
+  })
+
+  it.each([
+    'blob:https://blog.example.test/3f6c',
+    'data:image/png;base64,AAAA',
+    'file:///Users/me/a.png',
+    `https://cdn.example.test/${'a'.repeat(2100)}.png`
+  ])('says the image is unreadable when the server could not be asked for %s', async srcUrl => {
+    const { state, queue, capture } = harness({ read: { ok: false, reason: 'unreadable' } })
+    await expect(capture.saveImage(click({ srcUrl }))).resolves.toBe('unreadable')
+    expect(state.uploads).toEqual([])
+    expect(queue.items).toEqual([])
+    expect(state.notices.at(-1)).toEqual([7, 'unreadable'])
+  })
+
+  it('keeps a download request while signed out or offline and sends it under the same id later', async () => {
+    const { state, queue, capture } = harness({ read: { ok: false, reason: 'unreadable' }, signedIn: false })
+    await expect(capture.saveImage(click())).resolves.toBe('signIn')
+    expect(queue.items).toMatchObject([{ id: 'capture-1', bytes: null, imageUrl: click().srcUrl }])
+    expect(state.uploads).toEqual([])
+
+    state.signedIn = true
+    state.outcomes.push('unreachable')
+    await capture.flush()
+    expect(queue.items).toHaveLength(1)
+
+    await capture.flush()
+    expect(queue.items).toEqual([])
+    // Both attempts carried the same id, which is what makes the server start one download.
+    expect(state.uploads.map(sent => sent.id)).toEqual(['capture-1', 'capture-1'])
+  })
+
+  it('tells the person when the server refuses the download request', async () => {
+    const { queue, capture } = harness({ read: { ok: false, reason: 'unreadable' }, outcomes: ['rejected'] })
+    await expect(capture.saveImage(click())).resolves.toBe('failed')
+    expect(queue.items).toEqual([])
   })
 
   it('does not keep an image the server refused for good', async () => {

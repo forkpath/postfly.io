@@ -5,7 +5,8 @@ import type { ToastTone } from '~/lib/capture/toast'
 
 import { browser } from 'wxt/browser'
 
-import { uploadAsset } from '@libs/api-client'
+import { contentRequests, uploadAsset } from '@libs/api-client'
+import { INGEST_URL_MAX_LENGTH } from '@libs/asset-contract'
 import { logger } from '@libs/common'
 
 import { apiClient } from '~/lib/api'
@@ -26,6 +27,7 @@ const MENU_ID = 'postfly-save-image'
 const TONES: Readonly<Record<CaptureNotice, ToastTone>> = {
   saving: 'progress',
   saved: 'success',
+  fetching: 'success',
   signIn: 'progress',
   retryLater: 'progress',
   queueFull: 'problem',
@@ -63,17 +65,30 @@ async function readImage({ tabId, frameId, srcUrl }: ImageClick): Promise<ImageR
 
 async function upload(capture: PendingCapture): Promise<UploadOutcome> {
   try {
-    await uploadAsset(apiClient, {
-      organizationId: await currentOrganizationId(),
-      source: capture.bytes,
-      request: {
-        filename: capture.filename,
-        mime: capture.mime,
-        source: 'extension',
-        ...(capture.sourceUrl ? { sourceUrl: capture.sourceUrl } : {}),
-        ...(capture.sourceTitle ? { sourceTitle: capture.sourceTitle } : {})
-      }
-    })
+    const organizationId = await currentOrganizationId()
+    const source = {
+      ...(capture.sourceUrl ? { sourceUrl: capture.sourceUrl } : {}),
+      ...(capture.sourceTitle ? { sourceTitle: capture.sourceTitle } : {})
+    }
+    if (capture.bytes) {
+      await uploadAsset(apiClient, {
+        organizationId,
+        source: capture.bytes,
+        request: { filename: capture.filename, mime: capture.mime, source: 'extension', ...source }
+      })
+    } else if (capture.imageUrl) {
+      // The capture's id names the download, so sending a waiting capture again starts nothing new.
+      await contentRequests.ingestImage(apiClient, {
+        organizationId,
+        id: capture.id,
+        url: capture.imageUrl,
+        ...source,
+        // A page address past the limit is left out rather than costing the capture.
+        ...(capture.sourceUrl && capture.sourceUrl.length > INGEST_URL_MAX_LENGTH ? { sourceUrl: undefined } : {})
+      })
+    } else {
+      return 'rejected'
+    }
     return 'saved'
   } catch (error) {
     const outcome = uploadOutcomeOf(error)
