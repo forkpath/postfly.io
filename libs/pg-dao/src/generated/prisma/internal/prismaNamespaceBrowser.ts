@@ -72,6 +72,8 @@ export const ModelName = {
   AssetVersion: 'AssetVersion',
   AssetTag: 'AssetTag',
   Job: 'Job',
+  Notification: 'Notification',
+  PushDevice: 'PushDevice',
   SavedView: 'SavedView',
   Doc: 'Doc',
   DocMember: 'DocMember',
@@ -420,6 +422,37 @@ export const JobScalarFieldEnum = {
 } as const
 
 export type JobScalarFieldEnum = (typeof JobScalarFieldEnum)[keyof typeof JobScalarFieldEnum]
+
+
+export const NotificationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  kind: 'kind',
+  jobId: 'jobId',
+  jobType: 'jobType',
+  assetId: 'assetId',
+  title: 'title',
+  errorCode: 'errorCode',
+  readAt: 'readAt',
+  pushedAt: 'pushedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type NotificationScalarFieldEnum = (typeof NotificationScalarFieldEnum)[keyof typeof NotificationScalarFieldEnum]
+
+
+export const PushDeviceScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  token: 'token',
+  platform: 'platform',
+  locale: 'locale',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PushDeviceScalarFieldEnum = (typeof PushDeviceScalarFieldEnum)[keyof typeof PushDeviceScalarFieldEnum]
 
 
 export const SavedViewScalarFieldEnum = {

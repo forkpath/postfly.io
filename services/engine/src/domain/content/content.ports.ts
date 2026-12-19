@@ -10,7 +10,9 @@ import type {
   DocImportFormat,
   DocRole,
   DocSnapshotKind,
-  JobType
+  JobType,
+  NotificationKind,
+  PushPlatform
 } from '@libs/asset-contract'
 
 export interface Page<TItem> {
@@ -201,6 +203,42 @@ export interface ContentEventPublisher {
   docChanged(context: ContentEventContext, docId: string): Promise<void>
 }
 
+export interface NotificationView {
+  id: string
+  kind: NotificationKind
+  jobId: string
+  jobType: JobType
+  assetId: string | null
+  title: string | null
+  errorCode: string | null
+  readAt: Date | null
+  createdAt: Date
+}
+
+/** Notifications are private: every call names the organization and the person they belong to. */
+export interface NotificationRepository {
+  list(organizationId: string, userId: string, page: PageRequest): Promise<Page<NotificationView>>
+  unread(organizationId: string, userId: string): Promise<number>
+  /** Marks the named notifications read, or all unread ones without `ids`. Others' rows are skipped. */
+  markRead(organizationId: string, userId: string, ids: readonly string[] | undefined, now: Date): Promise<void>
+}
+
+export interface PushDeviceRecord {
+  userId: string
+  token: string
+  platform: PushPlatform
+  locale: string | null
+}
+
+export interface PushDeviceRepository {
+  /** A token names one installation: registering it again moves it to whoever is signed in there now. */
+  save(device: PushDeviceRecord, now: Date): Promise<void>
+  /** Removes the token if it is this person's. False when it was not. */
+  remove(userId: string, token: string): Promise<boolean>
+}
+
+export const NOTIFICATION_REPOSITORY = Symbol('NotificationRepository')
+export const PUSH_DEVICE_REPOSITORY = Symbol('PushDeviceRepository')
 export const ASSET_REPOSITORY = Symbol('AssetRepository')
 export const JOB_REPOSITORY = Symbol('JobRepository')
 export const PROJECT_REPOSITORY = Symbol('ProjectRepository')

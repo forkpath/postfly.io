@@ -8,6 +8,7 @@ import type {
   Job,
   ListAssetsReq,
   ListDocSnapshotsRes,
+  Notification,
   Project,
   SavedView,
   Tag,
@@ -18,7 +19,7 @@ import type { DocCommentThreadView } from '~/application/use-cases/content/doc-c
 import type { CollabTokenView, DocVersionView, DocView } from '~/application/use-cases/content/doc.use-cases'
 import type { UploadStatusView, UploadView } from '~/application/use-cases/content/upload.use-cases'
 import type { AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
-import type { AssetFilter } from '~/domain/content/content.ports'
+import type { AssetFilter, NotificationView } from '~/domain/content/content.ports'
 import type { JobSnapshot } from '~/domain/content/job.entity'
 import type { ProjectSnapshot, TagSnapshot } from '~/domain/content/project.entity'
 import type { SavedViewSnapshot } from '~/domain/content/saved-view.entity'
@@ -112,6 +113,20 @@ export function presentSavedView(view: SavedViewSnapshot): SavedView {
     sortOrder: view.sortOrder,
     createdAt: view.createdAt.toISOString(),
     updatedAt: view.updatedAt.toISOString()
+  }
+}
+
+export function presentNotification(notification: NotificationView): Notification {
+  return {
+    id: notification.id,
+    kind: notification.kind,
+    jobId: notification.jobId,
+    jobType: notification.jobType,
+    assetId: notification.assetId,
+    title: notification.title,
+    errorCode: notification.errorCode,
+    readAt: notification.readAt?.toISOString() ?? null,
+    createdAt: notification.createdAt.toISOString()
   }
 }
 

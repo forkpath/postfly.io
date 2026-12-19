@@ -240,6 +240,52 @@ describe('@m1.1 library API', () => {
     await expect(contentRequests.ingestUrl(api, { organizationId, ...request })).rejects.toThrow()
   })
 
+  it('@m1.4 D5 reads and marks notifications in one organization and registers the phone for pushes', async () => {
+    const notification = {
+      id: jobId,
+      kind: 'job.succeeded',
+      jobId,
+      jobType: 'ingest.web',
+      assetId: null,
+      title: 'Harbor',
+      errorCode: null,
+      readAt: null,
+      createdAt: '2026-12-19T12:00:00.000Z'
+    }
+    const { api, get, post } = apiClient()
+    get.mockResolvedValueOnce({ items: [notification], nextCursor: null, unread: 1 })
+    expect(await contentRequests.listNotifications(api, { organizationId, limit: 20 })).toEqual({
+      items: [notification],
+      nextCursor: null,
+      unread: 1
+    })
+    expect(get).toHaveBeenCalledWith('/organizations/org-1/notifications', { params: { limit: 20 } })
+    // An answer without the unread count is not trusted.
+    get.mockResolvedValueOnce({ items: [notification], nextCursor: null })
+    await expect(contentRequests.listNotifications(api, { organizationId })).rejects.toThrow()
+
+    post.mockResolvedValueOnce({ unread: 0 })
+    expect(await contentRequests.markNotificationsRead(api, { organizationId, ids: [jobId] })).toEqual({ unread: 0 })
+    expect(post).toHaveBeenLastCalledWith('/organizations/org-1/notifications/read', { ids: [jobId] })
+    post.mockResolvedValueOnce({ unread: 0 })
+    await contentRequests.markNotificationsRead(api, { organizationId })
+    expect(post).toHaveBeenLastCalledWith('/organizations/org-1/notifications/read', {})
+
+    post.mockResolvedValueOnce({ registered: true })
+    const device = { token: ' ExponentPushToken[one] ', platform: 'ios' as const, locale: 'zh-Hans-CN' }
+    expect(await contentRequests.registerPushDevice(api, device)).toEqual({ registered: true })
+    expect(post).toHaveBeenLastCalledWith('/push-devices', { ...device, token: 'ExponentPushToken[one]' })
+    post.mockResolvedValueOnce({ registered: false })
+    expect(await contentRequests.removePushDevice(api, 'ExponentPushToken[one]')).toEqual({ registered: false })
+    expect(post).toHaveBeenLastCalledWith('/push-devices/remove', { token: 'ExponentPushToken[one]' })
+
+    // Nothing is sent for a request the server would refuse.
+    post.mockClear()
+    await expect(contentRequests.removePushDevice(api, '')).rejects.toThrow()
+    await expect(contentRequests.registerPushDevice(api, { token: 'x', platform: 'web' as never })).rejects.toThrow()
+    expect(post).not.toHaveBeenCalled()
+  })
+
   it("C-1.4 asks which sites videos can be saved from, and for a page's video to be downloaded", async () => {
     const rule = { site: 'youtube', hosts: ['www.youtube.com'], pages: ['^/watch'], player: 'video' }
     const { api, get, post } = apiClient({ status: { jobId } })
