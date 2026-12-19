@@ -1286,4 +1286,37 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
       count: 1
     })
   })
+
+  it('@m1.4 C-2.3 takes a whole file as one part when the client asks for a single part', async () => {
+    // A workspace of its own, so earlier tests do not move the numbers.
+    const singleOrgId = (await createOrganization(owner.id)).id
+    // Larger than the default part, so an ordinary upload would have used two parts.
+    const bytes = randomBytes(UPLOAD_DEFAULT_PART_SIZE + 2048)
+    const session = await data(
+      await request(route('/uploads', singleOrgId), 'POST', {
+        filename: 'walk.mov',
+        mime: 'video/quicktime',
+        sizeBytes: bytes.length,
+        singlePart: true
+      }),
+      uploadSessionSchema,
+      201
+    )
+    expect(session).toMatchObject({ partSize: bytes.length, partCount: 1 })
+    const uploadRoute = route('/uploads/' + session.uploadId, singleOrgId)
+    expect((await request(uploadRoute + '/parts', 'POST', { partNumbers: [2] })).status).toBe(400)
+
+    const signed = await data(
+      await request(uploadRoute + '/parts', 'POST', { partNumbers: [1] }),
+      signUploadPartsResSchema
+    )
+    const etag = await putPart(signed.parts[0].url, bytes)
+    const done = await data(
+      await request(uploadRoute + '/complete', 'POST', { parts: [{ partNumber: 1, etag }] }),
+      completeUploadResSchema
+    )
+
+    expect(done.asset).toMatchObject({ type: 'video', title: 'walk', sizeBytes: bytes.length })
+    expect(await prisma.asset.count({ where: { organizationId: singleOrgId } })).toBe(1)
+  })
 })

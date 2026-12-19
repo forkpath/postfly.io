@@ -178,6 +178,17 @@ describe('@m0 upload planning', () => {
     expect(planUploadParts(UPLOAD_DEFAULT_PART_SIZE + 1).partCount).toBe(2)
   })
 
+  it('@m1.4 C-2.3 plans one part of the whole size when a single part is asked for', () => {
+    const size = UPLOAD_DEFAULT_PART_SIZE * 60 + 123
+    expect(planUploadParts(size, { singlePart: true })).toEqual({ partSize: size, partCount: 1 })
+    expect(planUploadParts(UPLOAD_MAX_FILE_SIZE, { singlePart: true }).partCount).toBe(1)
+    expect(() => planUploadParts(UPLOAD_MAX_FILE_SIZE + 1, { singlePart: true })).toThrow(RangeError)
+    expect(
+      createUploadReqSchema.parse({ filename: 'a.mp4', mime: 'video/mp4', sizeBytes: size, singlePart: true })
+        .singlePart
+    ).toBe(true)
+  })
+
   it('grows the part size instead of exceeding the part-count limit', () => {
     const huge = UPLOAD_DEFAULT_PART_SIZE * UPLOAD_MAX_PART_COUNT + 1
     const plan = planUploadParts(huge)
