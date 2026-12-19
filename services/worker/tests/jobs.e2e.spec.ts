@@ -1,13 +1,17 @@
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { INestApplication } from '@nestjs/common'
 import type { AssetCreatedPayload, AssetType, DocChangedPayload } from '@libs/asset-contract'
 import type { EventEnvelopeV1 } from '@libs/platform-contract'
+import type { PublicFetch } from '~/jobs/ingest-image.job'
+import type { Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 
-import { NestFactory } from '@nestjs/core'
+import { Test } from '@nestjs/testing'
 
 import {
   CreateBucketCommand,
@@ -38,8 +42,10 @@ import { RedisService } from '@libs/server-redis'
 import { createIdentity, createOrganization } from '@libs/testing-server'
 
 import { AppModule } from '~/app/app.module'
+import { ingestedIds, PUBLIC_FETCH } from '~/jobs/ingest-image.job'
 import { jobDispatchMessage } from '~/jobs/job-dispatch'
 import { JobScheduler } from '~/jobs/job-scheduler'
+import { fetchPublic, isPublicAddress } from '~/jobs/public-fetch'
 import { SearchIndexer } from '~/jobs/search-indexer'
 import { TrashPurger } from '~/jobs/trash-purger'
 
@@ -53,6 +59,18 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
   const bucket = process.env['STORAGE_BUCKET'] as string
   const fixtures = mkdtempSync(join(tmpdir(), 'postfly-worker-media-'))
   const updates: Array<{ organizationId?: string; jobId: string; status: string; progress: number }> = []
+  // A website for the ingest job to download from. It is on this machine, which the worker's
+  // guard refuses; a test that wants the download to happen lets this one address through.
+  let website: Server
+  let websiteOrigin = ''
+  const site = { reachable: false, requests: [] as string[], image: Buffer.alloc(0) as Buffer }
+  const guardedFetch: PublicFetch = (address, options) =>
+    fetchPublic(
+      address,
+      site.reachable
+        ? { ...options, allowAddress: candidate => candidate === '127.0.0.1' || isPublicAddress(candidate) }
+        : options
+    )
 
   function fixture(name: string, args: string[]): Buffer {
     const path = join(fixtures, name)
@@ -141,7 +159,24 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
       if (error?.name !== 'BucketAlreadyOwnedByYou') throw error
     })
 
-    app = await NestFactory.create(AppModule, { logger: false, abortOnError: false })
+    website = createServer((request, response) => {
+      site.requests.push(`${request.url} referer=${request.headers.referer ?? ''}`)
+      if (request.url === '/photos/harbor.png') {
+        response.writeHead(200, { 'content-type': 'image/png' }).end(site.image)
+      } else if (request.url === '/page.html') {
+        response.writeHead(200, { 'content-type': 'text/html' }).end('<html></html>')
+      } else {
+        response.writeHead(404).end()
+      }
+    })
+    await new Promise<void>(resolve => website.listen(0, '127.0.0.1', resolve))
+    websiteOrigin = `http://127.0.0.1:${(website.address() as AddressInfo).port}`
+
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PUBLIC_FETCH)
+      .useValue(guardedFetch)
+      .compile()
+    app = moduleRef.createNestApplication({ logger: false, abortOnError: false })
     await app.listen(0, '127.0.0.1')
     amqp = app.get(AmqpConnection)
 
@@ -165,6 +200,8 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     await app?.close()
     await prisma.$disconnect()
     storage?.destroy()
+    website?.closeAllConnections()
+    website?.close()
     rmSync(fixtures, { recursive: true, force: true })
   })
 
@@ -397,6 +434,117 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     await expect.poll(() => statusesOf(target.jobId).slice(-1)[0]).toBe('succeeded')
     expect(new Set(statusesOf(target.jobId))).toEqual(new Set(['running', 'succeeded']))
   })
+
+  it('@m1.3 C-1.1 A11 downloads a web image into the library once, and refuses this machine and anything that is not an image', async () => {
+    site.image = fixture('harbor.png', ['-f', 'lavfi', '-i', 'testsrc=size=40x30', '-frames:v', '1'])
+    const queued = async (path: string, owner = organizationId) => {
+      const id = randomUUID()
+      await prisma.job.create({
+        data: {
+          id,
+          organizationId: owner,
+          userId,
+          type: 'ingest.image',
+          status: 'queued',
+          input: { url: websiteOrigin + path, sourceUrl: 'https://example.com/gallery', sourceTitle: 'Gallery' }
+        }
+      })
+      return id
+    }
+    const dispatch = async (id: string, actorOrganizationId?: string) => {
+      const row = await job(id)
+      const message = jobDispatchMessage(
+        { ...row, organizationId: actorOrganizationId ?? row.organizationId },
+        'ingest.image',
+        new Date()
+      )
+      await amqp.publish(PLATFORM_EVENT_EXCHANGE, message.routingKey, message.envelope, message.options)
+    }
+    const ingestInbox = (id: string) =>
+      prisma.inboxMessage.findUnique({
+        where: { consumer_messageId: { consumer: 'worker.jobs.ingest.v1', messageId: id } }
+      })
+
+    // The real guard: an address on this machine is never connected to, and the job fails for good.
+    site.reachable = false
+    const blocked = await queued('/photos/harbor.png')
+    await dispatch(blocked)
+    await expect.poll(async () => (await job(blocked)).status).toBe('failed')
+    expect(await job(blocked)).toMatchObject({ attempts: 1, assetId: null, error: { code: 'fetch_blocked' } })
+    expect(site.requests).toEqual([])
+    expect(await prisma.asset.count({ where: { id: ingestedIds(blocked).assetId } })).toBe(0)
+    await expect.poll(() => statusesOf(blocked)).toEqual(['running', 'failed'])
+
+    // A message from another organization does not run the job.
+    site.reachable = true
+    const foreign = await queued('/photos/harbor.png')
+    await dispatch(foreign, otherOrganizationId)
+    await expect.poll(async () => (await ingestInbox(foreign))?.status).toBe('processed')
+    expect(await job(foreign)).toMatchObject({ status: 'queued', attempts: 0, assetId: null })
+    expect(site.requests).toEqual([])
+
+    // A page instead of an image, and an address that is gone: final failures, nothing kept.
+    const page = await queued('/page.html')
+    const gone = await queued('/photos/missing.png')
+    await Promise.all([dispatch(page), dispatch(gone)])
+    await expect.poll(async () => (await job(page)).status).toBe('failed')
+    await expect.poll(async () => (await job(gone)).status).toBe('failed')
+    expect(await job(page)).toMatchObject({ attempts: 1, assetId: null, error: { code: 'fetch_not_image' } })
+    expect(await job(gone)).toMatchObject({ attempts: 1, assetId: null, error: { code: 'fetch_refused' } })
+    expect(await prisma.asset.count({ where: { organizationId, source: 'extension' } })).toBe(0)
+
+    // The download: the original is stored, the asset is the member's, and the usual ingest job finishes it.
+    site.requests.length = 0
+    const wanted = await queued('/photos/harbor.png')
+    const { assetId, versionId } = ingestedIds(wanted)
+    await dispatch(wanted)
+    await expect.poll(async () => (await job(wanted)).status).toBe('succeeded')
+    expect(await job(wanted)).toMatchObject({ attempts: 1, assetId, error: null, progress: 100 })
+    expect(site.requests).toEqual(['/photos/harbor.png referer=https://example.com/gallery'])
+    await expect.poll(async () => (await asset(assetId)).status).toBe('ready')
+    expect(await asset(assetId)).toMatchObject({
+      organizationId,
+      userId,
+      type: 'image',
+      title: 'harbor',
+      source: 'extension',
+      sourceUrl: 'https://example.com/gallery',
+      sourceTitle: 'Gallery',
+      mime: 'image/png',
+      sizeBytes: BigInt(site.image.length),
+      width: 40,
+      height: 30
+    })
+    const original = await prisma.assetVersion.findUniqueOrThrow({ where: { id: versionId } })
+    expect(original).toMatchObject({
+      assetId,
+      organizationId,
+      kind: 'original',
+      storageKey: assetStorageKey({ organizationId, assetId, versionId, filename: 'harbor.png' })
+    })
+    const stored = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: original.storageKey }))
+    expect(Buffer.from((await stored.Body?.transformToByteArray()) ?? []).equals(site.image)).toBe(true)
+    const followUps = () => prisma.job.findMany({ where: { assetId, type: 'media.extract-metadata' } })
+    expect(await followUps()).toHaveLength(1)
+    await expect.poll(async () => (await followUps())[0]?.status).toBe('succeeded')
+
+    // A11: the same message again is ignored; and even a second run of the job itself (a retry
+    // after it stopped half-way) downloads nothing and creates nothing.
+    await dispatch(wanted)
+    await expect.poll(async () => (await amqp.channel.checkQueue('jobs.ingest')).messageCount).toBe(0)
+    await prisma.$transaction([
+      prisma.job.update({ where: { id: wanted }, data: { status: 'queued', finishedAt: null } }),
+      prisma.inboxMessage.deleteMany({ where: { messageId: wanted } })
+    ])
+    await dispatch(wanted)
+    await expect.poll(async () => (await job(wanted)).attempts).toBe(2)
+    await expect.poll(async () => (await job(wanted)).status).toBe('succeeded')
+    expect(site.requests).toHaveLength(1)
+    expect(await prisma.asset.count({ where: { organizationId, source: 'extension' } })).toBe(1)
+    expect(await prisma.assetVersion.count({ where: { assetId, kind: 'original' } })).toBe(1)
+    expect(await followUps()).toHaveLength(1)
+    site.reachable = false
+  }, 60_000)
 
   it('@m1.1 P-4.5 purges assets trashed more than 30 days ago, rows and stored files, and nothing else', async () => {
     const day = 24 * 60 * 60 * 1000
