@@ -27,11 +27,13 @@
     "loading": "Loading…",
     "loadFailed": "Activity could not be loaded.",
     "deletedAsset": "Deleted asset",
+    "webImage": "Image from the web",
     "retry": "Retry",
     "retryFailed": "Could not retry. Refresh and try again.",
     "type": {
       "extractMetadata": "Reading file details",
-      "makePreview": "Making preview"
+      "makePreview": "Making preview",
+      "ingestImage": "Fetching image"
     },
     "status": {
       "queued": "Waiting",
@@ -44,6 +46,10 @@
       "unreadableMedia": "The file is damaged or isn't a format Postfly can read.",
       "conversionFailed": "The file could not be converted.",
       "assetMissing": "The asset no longer exists.",
+      "fetchBlocked": "Postfly doesn't fetch from that address.",
+      "fetchNotImage": "The address didn't serve an image.",
+      "fetchTooLarge": "The image is larger than 20 MB.",
+      "fetchFailed": "The image couldn't be downloaded from the site.",
       "unknown": "Something went wrong while processing."
     }
   },
@@ -322,6 +328,7 @@
       "menu": "Save image to Postfly",
       "saving": "Saving to Postfly…",
       "saved": "Saved to Postfly",
+      "fetching": "Postfly is fetching this image for you. It will show up in your library in a moment.",
       "signIn": "Sign in to Postfly to finish saving. The image is kept here and goes to your library once you're signed in.",
       "retryLater": "Postfly can't be reached right now. The image is kept here and will be saved when the connection is back.",
       "queueFull": "Too many images are waiting to be saved. Sign in to Postfly, then save this one again.",

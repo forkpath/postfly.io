@@ -10,6 +10,7 @@ import type {
   CreateSavedViewReq,
   CreateTagReq,
   CreateUploadReq,
+  IngestImageReq,
   Job,
   ListAssetsRes,
   ListJobsRes,
@@ -39,6 +40,8 @@ import {
   createSavedViewReqSchema,
   createTagReqSchema,
   createUploadReqSchema,
+  ingestImageReqSchema,
+  ingestImageResSchema,
   jobSchema,
   listAssetsResSchema,
   listJobsResSchema,
@@ -161,7 +164,15 @@ export const contentRequests = {
   getJob: async (api: ApiClient, { organizationId, id }: OrganizationScope & { id: string }) =>
     jobSchema.parse(await api.get<unknown>(`${base(organizationId)}/jobs/${id}`)),
   getUsage: async (api: ApiClient, { organizationId }: OrganizationScope) =>
-    usageSchema.parse(await api.get<unknown>(`${base(organizationId)}/usage`))
+    usageSchema.parse(await api.get<unknown>(`${base(organizationId)}/usage`)),
+  /**
+   * Asks the server to download an image from the web into the library, for one the client cannot
+   * read itself. `id` is chosen by the caller: repeating the call with it queues nothing new.
+   */
+  ingestImage: async (api: ApiClient, { organizationId, ...request }: OrganizationScope & IngestImageReq) =>
+    ingestImageResSchema.parse(
+      await api.post<unknown>(`${base(organizationId)}/ingest/image`, ingestImageReqSchema.parse(request))
+    )
 }
 
 export const contentQueries = {
