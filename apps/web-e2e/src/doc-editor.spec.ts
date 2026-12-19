@@ -181,6 +181,9 @@ test.describe('@m1.2 document editor', () => {
 
   // M1.2-A2 / A3：断线期间的修改留在本机，刷新后还在，恢复连接后与对方的修改合并。
   test('P-2.4 M1.2-A2 M1.2-A3 offline edits survive a reload and merge on reconnect', async () => {
+    // Four page loads and two waits for the editor to notice it is cut off: 20 to 25 s on a quiet
+    // CI runner, which leaves the default 30 s no room on a busy one.
+    test.setTimeout(60_000)
     const first = await owner.newPage()
     const path = await createDoc(first, `e2e-offline-${Date.now()}`)
     await editorOf(first).click()
