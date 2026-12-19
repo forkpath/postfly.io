@@ -1,0 +1,44 @@
+import { z } from 'zod'
+
+import { ASSET_SOURCE_TITLE_MAX_LENGTH } from './asset'
+import { idSchema } from './shared'
+
+/** The largest image the server downloads on a person's behalf. */
+export const INGEST_IMAGE_MAX_BYTES = 20 * 1024 * 1024
+export const INGEST_URL_MAX_LENGTH = 2048
+
+const webUrlSchema = z
+  .string()
+  .max(INGEST_URL_MAX_LENGTH)
+  .url()
+  .refine(url => /^https?:\/\//i.test(url), 'Only http and https addresses can be fetched')
+
+/**
+ * Asks the server to download an image from the public web into the library, for images a
+ * client cannot read itself (the browser extension on a site that does not allow cross-site
+ * reads). The client chooses `id`: sending the same request again does not download twice.
+ */
+export const ingestImageReqSchema = z.strictObject({
+  id: idSchema,
+  url: webUrlSchema,
+  /** The page the image was on. */
+  sourceUrl: webUrlSchema.optional(),
+  sourceTitle: z
+    .string()
+    .trim()
+    .transform(title => title.slice(0, ASSET_SOURCE_TITLE_MAX_LENGTH))
+    .optional()
+})
+export type IngestImageReq = z.input<typeof ingestImageReqSchema>
+
+/** The download runs as a job; the asset appears when it succeeds. */
+export const ingestImageResSchema = z.object({ jobId: idSchema })
+export type IngestImageRes = z.infer<typeof ingestImageResSchema>
+
+/** What the `ingest.image` job is given, kept on the job row. */
+export const ingestImageInputSchema = z.object({
+  url: webUrlSchema,
+  sourceUrl: z.string().nullable(),
+  sourceTitle: z.string().nullable()
+})
+export type IngestImageInput = z.infer<typeof ingestImageInputSchema>

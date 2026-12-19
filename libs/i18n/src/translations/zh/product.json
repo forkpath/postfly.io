@@ -27,11 +27,13 @@
     "loading": "加载中…",
     "loadFailed": "任务列表加载失败。",
     "deletedAsset": "已删除的资产",
+    "webImage": "来自网页的图片",
     "retry": "重试",
     "retryFailed": "重试失败，请刷新后再试。",
     "type": {
       "extractMetadata": "读取文件信息",
-      "makePreview": "生成预览"
+      "makePreview": "生成预览",
+      "ingestImage": "下载图片"
     },
     "status": {
       "queued": "等待中",
@@ -44,6 +46,10 @@
       "unreadableMedia": "文件已损坏，或不是 Postfly 能读取的格式。",
       "conversionFailed": "文件转换失败。",
       "assetMissing": "资产已不存在。",
+      "fetchBlocked": "Postfly 不会从这个地址下载。",
+      "fetchNotImage": "这个地址返回的不是图片。",
+      "fetchTooLarge": "图片超过 20 MB。",
+      "fetchFailed": "没能从该网站下载这张图片。",
       "unknown": "处理时出了点问题。"
     }
   },
@@ -322,6 +328,7 @@
       "menu": "保存图片到 Postfly",
       "saving": "正在保存到 Postfly…",
       "saved": "已保存到 Postfly",
+      "fetching": "Postfly 正在替你下载这张图片，稍后会出现在资产库里。",
       "signIn": "登录 Postfly 后完成保存。图片已暂存在本机，登录后会自动存入资产库。",
       "retryLater": "暂时连不上 Postfly。图片已暂存在本机，恢复连接后会自动保存。",
       "queueFull": "等待保存的图片太多了。请先登录 Postfly，再重新保存这张图片。",

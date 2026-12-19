@@ -6,10 +6,10 @@ export const ASSET_TYPES = ['image', 'video', 'audio', 'doc'] as const
 export const assetTypeSchema = z.enum(ASSET_TYPES)
 export type AssetType = z.infer<typeof assetTypeSchema>
 
-/** Where an asset entered the library. */
 /** Page titles are kept for reference only, so a long one is cut rather than refused. */
 export const ASSET_SOURCE_TITLE_MAX_LENGTH = 300
 
+/** Where an asset entered the library. */
 export const ASSET_SOURCES = ['upload', 'extension', 'share', 'capture', 'feed'] as const
 export const assetSourceSchema = z.enum(ASSET_SOURCES)
 export type AssetSource = z.infer<typeof assetSourceSchema>

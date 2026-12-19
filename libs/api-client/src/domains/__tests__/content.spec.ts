@@ -202,6 +202,30 @@ describe('@m1.1 library API', () => {
     await expect(contentRequests.getUsage(api, { organizationId })).rejects.toThrow()
   })
 
+  it('C-1.1 asks the server to download a web image under an id the caller chose', async () => {
+    const { api, post } = apiClient({ status: { jobId } })
+    const request = {
+      id: jobId,
+      url: 'https://images.example.com/harbor.jpg',
+      sourceUrl: 'https://example.com/gallery',
+      sourceTitle: ' Gallery '
+    }
+    expect(await contentRequests.ingestImage(api, { organizationId, ...request })).toEqual({ jobId })
+    expect(post).toHaveBeenCalledWith('/organizations/org-1/ingest/image', { ...request, sourceTitle: 'Gallery' })
+
+    // Nothing is sent for an address the server would refuse, and a malformed answer is not trusted.
+    post.mockClear()
+    for (const bad of [
+      { ...request, url: 'blob:https://example.com/1' },
+      { ...request, id: 'x' }
+    ]) {
+      await expect(contentRequests.ingestImage(api, { organizationId, ...bad })).rejects.toThrow()
+    }
+    expect(post).not.toHaveBeenCalled()
+    post.mockResolvedValueOnce({ jobId: 'not-an-id' })
+    await expect(contentRequests.ingestImage(api, { organizationId, ...request })).rejects.toThrow()
+  })
+
   it('asks for a signed download URL per version and validates it', async () => {
     const versionId = '00000000-0000-4000-8000-0000000000aa'
     const download = { url: 'https://s3.test/file?X-Amz-Signature=abc', expiresAt: now }

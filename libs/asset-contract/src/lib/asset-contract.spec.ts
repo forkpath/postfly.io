@@ -16,6 +16,9 @@ import {
   cursorPageResSchema,
   DOC_CHANGED_EVENT,
   entityParamsSchema,
+  INGEST_URL_MAX_LENGTH,
+  ingestImageInputSchema,
+  ingestImageReqSchema,
   isJobTerminal,
   JOB_DISPATCH_EVENT,
   JOB_QUEUE_TRIGGERS,
@@ -416,5 +419,47 @@ describe('@m1.1 library schemas', () => {
     expect(savedViewRangeStart('last7d', clock).toISOString()).toBe('2026-12-10T15:30:00.000Z')
     expect(savedViewRangeStart('last30d', clock).toISOString()).toBe('2026-11-17T15:30:00.000Z')
     expect(savedViewRangeStart('last90d', clock).toISOString()).toBe('2026-09-18T15:30:00.000Z')
+  })
+
+  it('C-1.1 accepts a request to download a web image only for plain web addresses', () => {
+    const id = '00000000-0000-4000-8000-000000000001'
+    const url = 'https://images.example.com/harbor.jpg'
+    expect(ingestImageReqSchema.parse({ id, url })).toEqual({ id, url })
+    expect(
+      ingestImageReqSchema.parse({
+        id,
+        url: 'HTTP://images.example.com/a.png',
+        sourceUrl: 'https://example.com/gallery',
+        sourceTitle: `  ${'t'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH + 5)} `
+      })
+    ).toEqual({
+      id,
+      url: 'HTTP://images.example.com/a.png',
+      sourceUrl: 'https://example.com/gallery',
+      sourceTitle: 't'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH)
+    })
+    for (const bad of [
+      { url },
+      { id: 'nope', url },
+      { id, url: 'ftp://example.com/a.png' },
+      { id, url: 'file:///etc/passwd' },
+      { id, url: 'data:image/png;base64,AAAA' },
+      { id, url: 'blob:https://example.com/1' },
+      { id, url: 'javascript:alert(1)' },
+      { id, url: '//example.com/a.png' },
+      { id, url: `https://example.com/${'a'.repeat(INGEST_URL_MAX_LENGTH)}` },
+      { id, url, sourceUrl: 'chrome://extensions' },
+      { id, url, organizationId: 'org_2' },
+      { id, url, userId: 'user_2' }
+    ]) {
+      expect(ingestImageReqSchema.safeParse(bad).success, JSON.stringify(bad).slice(0, 80)).toBe(false)
+    }
+    expect(JOB_TYPES).toContain('ingest.image')
+    expect(jobQueueOf('ingest.image')).toBe('ingest')
+    expect(ingestImageInputSchema.safeParse({ url, sourceUrl: null, sourceTitle: null }).success).toBe(true)
+    expect(ingestImageInputSchema.safeParse({ url: 'ftp://x/a', sourceUrl: null, sourceTitle: null }).success).toBe(
+      false
+    )
+    expect(ingestImageInputSchema.safeParse({ url }).success).toBe(false)
   })
 })

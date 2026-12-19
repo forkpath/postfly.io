@@ -11,7 +11,7 @@ export const jobQueueSchema = z.enum(JOB_QUEUES)
 export type JobQueue = z.infer<typeof jobQueueSchema>
 
 /** Job types are `<queue>.<action>`; the queue prefix decides which worker group runs them. */
-export const JOB_TYPES = ['media.extract-metadata', 'media.make-preview'] as const
+export const JOB_TYPES = ['media.extract-metadata', 'media.make-preview', 'ingest.image'] as const
 export const jobTypeSchema = z.enum(JOB_TYPES)
 export type JobType = z.infer<typeof jobTypeSchema>
 
