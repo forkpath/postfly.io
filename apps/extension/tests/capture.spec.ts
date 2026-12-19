@@ -1,0 +1,246 @@
+// @vitest-environment node
+// Node has the real Blob (jsdom's cannot be read back), and nothing here touches the DOM.
+import type { ImageRead } from '~/lib/capture/image'
+import type { CaptureQueue, PendingCapture } from '~/lib/capture/queue'
+import type { CaptureDeps, CaptureNotice, ImageClick, UploadOutcome } from '~/lib/capture/save-image'
+
+import { describe, expect, it } from 'vitest'
+
+import { UploadPartError } from '@libs/api-client'
+
+import { base64ToBlob, imageFilename } from '~/lib/capture/image'
+import { QUEUE_MAX_AGE_MS, QUEUE_MAX_ITEMS } from '~/lib/capture/queue'
+import { createCapture } from '~/lib/capture/save-image'
+import { SignedOutError, uploadOutcomeOf } from '~/lib/capture/upload-outcome'
+
+const PNG = { ok: true, base64: btoa('png-bytes'), mime: 'image/png' } as const satisfies ImageRead
+
+const click = (overrides: Partial<ImageClick> = {}): ImageClick => ({
+  tabId: 7,
+  frameId: 0,
+  srcUrl: 'https://cdn.example.test/photos/sunset.jpeg?w=800',
+  pageUrl: 'https://blog.example.test/post',
+  pageTitle: '  A day at the beach ',
+  ...overrides
+})
+
+function memoryQueue(initial: PendingCapture[] = []): CaptureQueue & { readonly items: PendingCapture[] } {
+  const items = [...initial]
+  return {
+    items,
+    add: async capture => void items.push(capture),
+    list: async () => [...items].sort((a, b) => a.createdAt - b.createdAt),
+    remove: async id => void items.splice(0, items.length, ...items.filter(item => item.id !== id))
+  }
+}
+
+const waitingCapture = (id: string, createdAt: number): PendingCapture => ({
+  id,
+  filename: `${id}.png`,
+  mime: 'image/png',
+  bytes: new Blob(['x'], { type: 'image/png' }),
+  sourceUrl: 'https://blog.example.test/post',
+  sourceTitle: 'Post',
+  createdAt
+})
+
+function harness(options: {
+  read?: ImageRead
+  signedIn?: boolean
+  outcomes?: UploadOutcome[]
+  queued?: PendingCapture[]
+}) {
+  const state = {
+    signedIn: options.signedIn ?? true,
+    outcomes: [...(options.outcomes ?? [])],
+    uploads: [] as PendingCapture[],
+    notices: [] as Array<[number | null, CaptureNotice]>,
+    signIns: 0,
+    badge: [] as number[],
+    clock: 1_800_000_000_000,
+    ids: 0
+  }
+  const queue = memoryQueue(options.queued)
+  const deps: CaptureDeps = {
+    readImage: async () => options.read ?? PNG,
+    signedIn: async () => state.signedIn,
+    upload: async capture => {
+      state.uploads.push(capture)
+      return state.outcomes.shift() ?? 'saved'
+    },
+    queue,
+    startSignIn: async () => void state.signIns++,
+    notify: async (tabId, notice) => void state.notices.push([tabId, notice]),
+    showWaiting: async count => void state.badge.push(count),
+    newId: () => `capture-${++state.ids}`,
+    now: () => state.clock
+  }
+  return { state, queue, capture: createCapture(deps) }
+}
+
+describe('@m1.3 C-1.1 saving an image from the context menu', () => {
+  it('uploads the original bytes with the page as its source and says so on the page', async () => {
+    const { state, queue, capture } = harness({})
+
+    await expect(capture.saveImage(click())).resolves.toBe('saved')
+
+    expect(state.uploads).toHaveLength(1)
+    const [saved] = state.uploads
+    expect(saved).toMatchObject({
+      filename: 'sunset.png',
+      mime: 'image/png',
+      sourceUrl: 'https://blog.example.test/post',
+      sourceTitle: 'A day at the beach'
+    })
+    await expect(saved?.bytes.text()).resolves.toBe('png-bytes')
+    expect(state.notices).toEqual([
+      [7, 'saving'],
+      [7, 'saved']
+    ])
+    expect(queue.items).toEqual([])
+    expect(state.signIns).toBe(0)
+  })
+
+  it('leaves out a source address the library could not link to', async () => {
+    const { state, capture } = harness({})
+    await capture.saveImage(click({ pageUrl: 'file:///Users/me/page.html', pageTitle: '   ' }))
+    expect(state.uploads[0]).toMatchObject({ sourceUrl: null, sourceTitle: null })
+  })
+
+  it.each(['unreadable', 'tooLarge'] as const)('says the image is %s and uploads nothing', async reason => {
+    const { state, queue, capture } = harness({ read: { ok: false, reason } })
+    await expect(capture.saveImage(click())).resolves.toBe(reason)
+    expect(state.uploads).toEqual([])
+    expect(queue.items).toEqual([])
+    expect(state.notices.at(-1)).toEqual([7, reason])
+  })
+
+  it('does not keep an image the server refused for good', async () => {
+    const { state, queue, capture } = harness({ outcomes: ['rejected'] })
+    await expect(capture.saveImage(click())).resolves.toBe('failed')
+    expect(queue.items).toEqual([])
+    expect(state.signIns).toBe(0)
+  })
+
+  it('keeps the image and tries again later when the server cannot be reached', async () => {
+    const { state, queue, capture } = harness({ outcomes: ['unreachable'] })
+    await expect(capture.saveImage(click())).resolves.toBe('retryLater')
+    expect(queue.items.map(item => item.id)).toEqual(['capture-1'])
+    expect(state.badge).toEqual([1])
+    expect(state.signIns).toBe(0)
+
+    await capture.flush()
+    expect(queue.items).toEqual([])
+    expect(state.badge.at(-1)).toBe(0)
+  })
+})
+
+describe('@m1.3 C-1.6 captures made while signed out', () => {
+  it('keeps the image, leads to sign-in, and saves it once the session exists', async () => {
+    const { state, queue, capture } = harness({ signedIn: false })
+
+    await expect(capture.saveImage(click())).resolves.toBe('signIn')
+    expect(state.uploads).toEqual([])
+    expect(state.signIns).toBe(1)
+    expect(queue.items).toHaveLength(1)
+    expect(state.badge).toEqual([1])
+
+    // Still signed out: nothing is sent.
+    await capture.flush()
+    expect(state.uploads).toEqual([])
+
+    state.signedIn = true
+    await capture.flush()
+    expect(state.uploads.map(item => item.id)).toEqual(['capture-1'])
+    expect(state.uploads[0]).toMatchObject({ sourceUrl: 'https://blog.example.test/post' })
+    expect(queue.items).toEqual([])
+    expect(state.badge.at(-1)).toBe(0)
+    expect(state.notices.at(-1)).toEqual([null, 'saved'])
+  })
+
+  it('treats a session the server no longer accepts like being signed out', async () => {
+    const { state, queue, capture } = harness({ outcomes: ['signedOut'] })
+    await expect(capture.saveImage(click())).resolves.toBe('signIn')
+    expect(state.signIns).toBe(1)
+    expect(queue.items).toHaveLength(1)
+  })
+
+  it('refuses a new capture when too many already wait, and still leads to sign-in', async () => {
+    const now = 1_800_000_000_000
+    const queued = Array.from({ length: QUEUE_MAX_ITEMS }, (_, index) => waitingCapture(`old-${index}`, now - index))
+    const { state, queue, capture } = harness({ signedIn: false, queued })
+    await expect(capture.saveImage(click())).resolves.toBe('queueFull')
+    expect(queue.items).toHaveLength(QUEUE_MAX_ITEMS)
+    expect(state.signIns).toBe(1)
+  })
+
+  it('sends waiting captures oldest first and stops at the first that cannot go yet', async () => {
+    const now = 1_800_000_000_000
+    const queued = [waitingCapture('second', now - 10), waitingCapture('first', now - 20), waitingCapture('third', now)]
+    const { state, queue, capture } = harness({ queued, outcomes: ['saved', 'unreachable'] })
+
+    await capture.flush()
+
+    expect(state.uploads.map(item => item.id)).toEqual(['first', 'second'])
+    expect(queue.items.map(item => item.id).sort()).toEqual(['second', 'third'])
+    expect(state.badge.at(-1)).toBe(2)
+  })
+
+  it('drops a waiting capture the server refuses and one that waited too long', async () => {
+    const now = 1_800_000_000_000
+    const queued = [waitingCapture('stale', now - QUEUE_MAX_AGE_MS - 1), waitingCapture('refused', now - 5)]
+    const { state, queue, capture } = harness({ queued, outcomes: ['rejected'] })
+
+    await capture.flush()
+
+    expect(state.uploads.map(item => item.id)).toEqual(['refused'])
+    expect(queue.items).toEqual([])
+    expect(state.notices).toEqual([])
+  })
+
+  it('uploads each waiting capture once when flushes overlap', async () => {
+    const { state, capture } = harness({ queued: [waitingCapture('only', 1_800_000_000_000)] })
+    await Promise.all([capture.flush(), capture.flush(), capture.flush()])
+    expect(state.uploads.map(item => item.id)).toEqual(['only'])
+  })
+})
+
+describe('image file names', () => {
+  it.each([
+    ['https://cdn.example.test/a/b/sunset.jpeg?w=800', 'image/png', 'sunset.png'],
+    ['https://cdn.example.test/%E6%B5%B7%E8%BE%B9.jpg', 'image/jpeg', '海边.jpg'],
+    ['https://cdn.example.test/render', 'image/webp; charset=binary', 'render.webp'],
+    ['https://cdn.example.test/', 'image/gif', 'image-42.gif'],
+    ['data:image/png;base64,AAAA', 'image/png', 'image-42.png'],
+    ['blob:https://app.example.test/1b2c', 'image/x-unknown', 'image-42.img'],
+    ['https://cdn.example.test/%E0%A4%A', 'image/png', 'image-42.png']
+  ])('%s as %s becomes %s', (src, mime, expected) => {
+    expect(imageFilename(src, mime, 42)).toBe(expected)
+  })
+
+  it('turns the bytes read in the page back into a file of the same type', async () => {
+    const blob = base64ToBlob(btoa('\u0000\u00ffabc'), 'image/png')
+    expect(blob.type).toBe('image/png')
+    expect([...new Uint8Array(await blob.arrayBuffer())]).toEqual([0, 255, 97, 98, 99])
+  })
+})
+
+describe('reading a failed upload', () => {
+  const withStatus = (status: number) => Object.assign(new Error('refused'), { status })
+
+  it.each([
+    [withStatus(401), 'signedOut'],
+    [new SignedOutError(), 'signedOut'],
+    [withStatus(503), 'unreachable'],
+    [withStatus(429), 'unreachable'],
+    [withStatus(400), 'rejected'],
+    [withStatus(413), 'rejected'],
+    [new TypeError('Failed to fetch'), 'unreachable'],
+    [Object.assign(new Error('bad shape'), { name: 'ZodError' }), 'rejected'],
+    [new UploadPartError(1, null, 'upload-1'), 'unreachable'],
+    [new UploadPartError(1, 500, 'upload-1'), 'unreachable'],
+    [new UploadPartError(1, 403, 'upload-1'), 'rejected']
+  ] as const)('%o is %s', (error, expected) => {
+    expect(uploadOutcomeOf(error)).toBe(expected)
+  })
+})

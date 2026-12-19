@@ -2019,6 +2019,17 @@ export type I18nTranslations = {
                 "open": string;
                 "cancel": string;
             };
+            "capture": {
+                "menu": string;
+                "saving": string;
+                "saved": string;
+                "signIn": string;
+                "retryLater": string;
+                "queueFull": string;
+                "unreadable": string;
+                "tooLarge": string;
+                "failed": string;
+            };
         };
         "studio": {
             "title": string;

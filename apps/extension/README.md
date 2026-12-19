@@ -2,7 +2,7 @@
 
 ## 用途
 
-WXT 浏览器扩展，包含 popup/content/background 交互，使用 Web 认证、API 和监控。
+WXT 浏览器扩展，包含 popup 与 background（登录、右键存图），使用自己的会话、API 和监控。
 
 ## Tags、使用者与场景
 
@@ -61,6 +61,6 @@ pnpm exec playwright install chromium
 pnpm nx run extension:e2e
 ```
 
-自动构建独立测试产物并加载到真实 Chromium，验证五个页面、background messaging、content script、storage 和重载。新用例放在 `e2e/`，复用 `fixtures.ts` 的独立 profile 与失败诊断。外部认证 HTTP 使用受控响应，扩展进程通信和存储保持真实。
+自动构建独立测试产物并加载到真实 Chromium，验证五个页面、background messaging、storage、重载、插件登录和右键存图。新用例放在 `e2e/`，复用 `fixtures.ts` 的独立 profile 与失败诊断。后台脚本发出的请求 Playwright 拦不到，需要接口的用例用 `e2e/stub-server.ts`（监听测试构建写死的 `127.0.0.1:4178`，同时充当接口、对象存储、登录确认页和一个带图片的网页）；这个端口只有一个，所以用例文件串行执行。浏览器自带的右键菜单无法自动点击，用例把点击事件直接交给真实的后台脚本。
 
-`extension:smoke` 保留生产配置构建验证；`extension:e2e-artifact` 验证已解压的发布 ZIP，详见 [测试指南](../../docs/development/testing.md#extension-真实浏览器测试)。Firefox 当前只有构建验证，未计作真实扩展运行通过。
+`extension:smoke` 保留生产配置构建验证；`extension:e2e-artifact` 验证已解压的发布 ZIP；两者只跑不依赖接口地址的 `e2e/framework.spec.ts`（登录与存图用例需要按测试地址编译的产物），详见 [测试指南](../../docs/development/testing.md#extension-真实浏览器测试)。Firefox 当前只有构建验证，未计作真实扩展运行通过。

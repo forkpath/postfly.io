@@ -14,6 +14,7 @@ import { z } from 'zod'
 
 import {
   ASSET_CREATED_EVENT,
+  ASSET_SOURCE_TITLE_MAX_LENGTH,
   assetBatchResSchema,
   assetDetailSchema,
   assetSchema,
@@ -191,7 +192,11 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
         mime: 'video/mp4',
         sizeBytes: bytes.length,
         projectId: project.id,
-        tagIds: [tag.id]
+        tagIds: [tag.id],
+        // Collected by the browser extension: the page it came from travels with the upload.
+        source: 'extension',
+        sourceUrl: 'https://blog.example.test/launch?ref=home',
+        sourceTitle: `  Launch day ${'x'.repeat(400)}`
       }),
       uploadSessionSchema,
       201
@@ -258,7 +263,10 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
       type: 'video',
       title: 'Launch teaser',
       status: 'processing',
-      source: 'upload',
+      source: 'extension',
+      sourceUrl: 'https://blog.example.test/launch?ref=home',
+      // Trimmed and cut to the limit rather than refused.
+      sourceTitle: `Launch day ${'x'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH - 11)}`,
       mime: 'video/mp4',
       sizeBytes: bytes.length,
       projectId: project.id,
@@ -301,7 +309,7 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
         versionId: row.versions[0].id,
         jobId: done.jobId,
         type: 'video',
-        source: 'upload',
+        source: 'extension',
         projectId: project.id
       }
     })

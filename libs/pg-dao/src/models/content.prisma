@@ -99,6 +99,8 @@ model Asset {
   project        Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
   source         AssetSource    @default(upload)
   sourceUrl      String?        @map("source_url")
+  // Title of the page the asset was collected from (extension, share).
+  sourceTitle    String?        @map("source_title")
   status         AssetStatus    @default(processing)
   mime           String
   sizeBytes      BigInt         @map("size_bytes")

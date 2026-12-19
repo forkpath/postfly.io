@@ -49,6 +49,7 @@ export type AssetMinAggregateOutputType = {
   projectId: string | null
   source: $Enums.AssetSource | null
   sourceUrl: string | null
+  sourceTitle: string | null
   status: $Enums.AssetStatus | null
   mime: string | null
   sizeBytes: bigint | null
@@ -71,6 +72,7 @@ export type AssetMaxAggregateOutputType = {
   projectId: string | null
   source: $Enums.AssetSource | null
   sourceUrl: string | null
+  sourceTitle: string | null
   status: $Enums.AssetStatus | null
   mime: string | null
   sizeBytes: bigint | null
@@ -93,6 +95,7 @@ export type AssetCountAggregateOutputType = {
   projectId: number
   source: number
   sourceUrl: number
+  sourceTitle: number
   status: number
   mime: number
   sizeBytes: number
@@ -131,6 +134,7 @@ export type AssetMinAggregateInputType = {
   projectId?: true
   source?: true
   sourceUrl?: true
+  sourceTitle?: true
   status?: true
   mime?: true
   sizeBytes?: true
@@ -153,6 +157,7 @@ export type AssetMaxAggregateInputType = {
   projectId?: true
   source?: true
   sourceUrl?: true
+  sourceTitle?: true
   status?: true
   mime?: true
   sizeBytes?: true
@@ -175,6 +180,7 @@ export type AssetCountAggregateInputType = {
   projectId?: true
   source?: true
   sourceUrl?: true
+  sourceTitle?: true
   status?: true
   mime?: true
   sizeBytes?: true
@@ -284,6 +290,7 @@ export type AssetGroupByOutputType = {
   projectId: string | null
   source: $Enums.AssetSource
   sourceUrl: string | null
+  sourceTitle: string | null
   status: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint
@@ -329,6 +336,7 @@ export type AssetWhereInput = {
   projectId?: Prisma.StringNullableFilter<"Asset"> | string | null
   source?: Prisma.EnumAssetSourceFilter<"Asset"> | $Enums.AssetSource
   sourceUrl?: Prisma.StringNullableFilter<"Asset"> | string | null
+  sourceTitle?: Prisma.StringNullableFilter<"Asset"> | string | null
   status?: Prisma.EnumAssetStatusFilter<"Asset"> | $Enums.AssetStatus
   mime?: Prisma.StringFilter<"Asset"> | string
   sizeBytes?: Prisma.BigIntFilter<"Asset"> | bigint | number
@@ -360,6 +368,7 @@ export type AssetOrderByWithRelationInput = {
   projectId?: Prisma.SortOrderInput | Prisma.SortOrder
   source?: Prisma.SortOrder
   sourceUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  sourceTitle?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   mime?: Prisma.SortOrder
   sizeBytes?: Prisma.SortOrder
@@ -394,6 +403,7 @@ export type AssetWhereUniqueInput = Prisma.AtLeast<{
   projectId?: Prisma.StringNullableFilter<"Asset"> | string | null
   source?: Prisma.EnumAssetSourceFilter<"Asset"> | $Enums.AssetSource
   sourceUrl?: Prisma.StringNullableFilter<"Asset"> | string | null
+  sourceTitle?: Prisma.StringNullableFilter<"Asset"> | string | null
   status?: Prisma.EnumAssetStatusFilter<"Asset"> | $Enums.AssetStatus
   mime?: Prisma.StringFilter<"Asset"> | string
   sizeBytes?: Prisma.BigIntFilter<"Asset"> | bigint | number
@@ -425,6 +435,7 @@ export type AssetOrderByWithAggregationInput = {
   projectId?: Prisma.SortOrderInput | Prisma.SortOrder
   source?: Prisma.SortOrder
   sourceUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  sourceTitle?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   mime?: Prisma.SortOrder
   sizeBytes?: Prisma.SortOrder
@@ -455,6 +466,7 @@ export type AssetScalarWhereWithAggregatesInput = {
   projectId?: Prisma.StringNullableWithAggregatesFilter<"Asset"> | string | null
   source?: Prisma.EnumAssetSourceWithAggregatesFilter<"Asset"> | $Enums.AssetSource
   sourceUrl?: Prisma.StringNullableWithAggregatesFilter<"Asset"> | string | null
+  sourceTitle?: Prisma.StringNullableWithAggregatesFilter<"Asset"> | string | null
   status?: Prisma.EnumAssetStatusWithAggregatesFilter<"Asset"> | $Enums.AssetStatus
   mime?: Prisma.StringWithAggregatesFilter<"Asset"> | string
   sizeBytes?: Prisma.BigIntWithAggregatesFilter<"Asset"> | bigint | number
@@ -474,6 +486,7 @@ export type AssetCreateInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -504,6 +517,7 @@ export type AssetUncheckedCreateInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -528,6 +542,7 @@ export type AssetUpdateInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -558,6 +573,7 @@ export type AssetUncheckedUpdateInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -585,6 +601,7 @@ export type AssetCreateManyInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -604,6 +621,7 @@ export type AssetUpdateManyMutationInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -625,6 +643,7 @@ export type AssetUncheckedUpdateManyInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -662,6 +681,7 @@ export type AssetCountOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   source?: Prisma.SortOrder
   sourceUrl?: Prisma.SortOrder
+  sourceTitle?: Prisma.SortOrder
   status?: Prisma.SortOrder
   mime?: Prisma.SortOrder
   sizeBytes?: Prisma.SortOrder
@@ -691,6 +711,7 @@ export type AssetMaxOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   source?: Prisma.SortOrder
   sourceUrl?: Prisma.SortOrder
+  sourceTitle?: Prisma.SortOrder
   status?: Prisma.SortOrder
   mime?: Prisma.SortOrder
   sizeBytes?: Prisma.SortOrder
@@ -713,6 +734,7 @@ export type AssetMinOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   source?: Prisma.SortOrder
   sourceUrl?: Prisma.SortOrder
+  sourceTitle?: Prisma.SortOrder
   status?: Prisma.SortOrder
   mime?: Prisma.SortOrder
   sizeBytes?: Prisma.SortOrder
@@ -1006,6 +1028,7 @@ export type AssetCreateWithoutUserInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1034,6 +1057,7 @@ export type AssetUncheckedCreateWithoutUserInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1090,6 +1114,7 @@ export type AssetScalarWhereInput = {
   projectId?: Prisma.StringNullableFilter<"Asset"> | string | null
   source?: Prisma.EnumAssetSourceFilter<"Asset"> | $Enums.AssetSource
   sourceUrl?: Prisma.StringNullableFilter<"Asset"> | string | null
+  sourceTitle?: Prisma.StringNullableFilter<"Asset"> | string | null
   status?: Prisma.EnumAssetStatusFilter<"Asset"> | $Enums.AssetStatus
   mime?: Prisma.StringFilter<"Asset"> | string
   sizeBytes?: Prisma.BigIntFilter<"Asset"> | bigint | number
@@ -1109,6 +1134,7 @@ export type AssetCreateWithoutOrganizationInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1137,6 +1163,7 @@ export type AssetUncheckedCreateWithoutOrganizationInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1187,6 +1214,7 @@ export type AssetCreateWithoutProjectInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1215,6 +1243,7 @@ export type AssetUncheckedCreateWithoutProjectInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1265,6 +1294,7 @@ export type AssetCreateWithoutDuplicatesInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1294,6 +1324,7 @@ export type AssetUncheckedCreateWithoutDuplicatesInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1322,6 +1353,7 @@ export type AssetCreateWithoutDuplicateOfInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1351,6 +1383,7 @@ export type AssetUncheckedCreateWithoutDuplicateOfInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1395,6 +1428,7 @@ export type AssetUpdateWithoutDuplicatesInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -1424,6 +1458,7 @@ export type AssetUncheckedUpdateWithoutDuplicatesInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -1463,6 +1498,7 @@ export type AssetCreateWithoutVersionsInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1492,6 +1528,7 @@ export type AssetUncheckedCreateWithoutVersionsInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1531,6 +1568,7 @@ export type AssetUpdateWithoutVersionsInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -1560,6 +1598,7 @@ export type AssetUncheckedUpdateWithoutVersionsInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -1583,6 +1622,7 @@ export type AssetCreateWithoutTagsInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1612,6 +1652,7 @@ export type AssetUncheckedCreateWithoutTagsInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1651,6 +1692,7 @@ export type AssetUpdateWithoutTagsInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -1680,6 +1722,7 @@ export type AssetUncheckedUpdateWithoutTagsInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -1703,6 +1746,7 @@ export type AssetCreateWithoutJobsInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1732,6 +1776,7 @@ export type AssetUncheckedCreateWithoutJobsInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1771,6 +1816,7 @@ export type AssetUpdateWithoutJobsInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -1800,6 +1846,7 @@ export type AssetUncheckedUpdateWithoutJobsInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -1823,6 +1870,7 @@ export type AssetCreateWithoutDocInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1852,6 +1900,7 @@ export type AssetUncheckedCreateWithoutDocInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1891,6 +1940,7 @@ export type AssetUpdateWithoutDocInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -1920,6 +1970,7 @@ export type AssetUncheckedUpdateWithoutDocInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -1945,6 +1996,7 @@ export type AssetCreateManyUserInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -1964,6 +2016,7 @@ export type AssetUpdateWithoutUserInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -1992,6 +2045,7 @@ export type AssetUncheckedUpdateWithoutUserInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -2018,6 +2072,7 @@ export type AssetUncheckedUpdateManyWithoutUserInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -2039,6 +2094,7 @@ export type AssetCreateManyOrganizationInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -2058,6 +2114,7 @@ export type AssetUpdateWithoutOrganizationInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -2086,6 +2143,7 @@ export type AssetUncheckedUpdateWithoutOrganizationInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -2112,6 +2170,7 @@ export type AssetUncheckedUpdateManyWithoutOrganizationInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -2133,6 +2192,7 @@ export type AssetCreateManyProjectInput = {
   title: string
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -2152,6 +2212,7 @@ export type AssetUpdateWithoutProjectInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -2180,6 +2241,7 @@ export type AssetUncheckedUpdateWithoutProjectInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -2206,6 +2268,7 @@ export type AssetUncheckedUpdateManyWithoutProjectInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -2228,6 +2291,7 @@ export type AssetCreateManyDuplicateOfInput = {
   projectId?: string | null
   source?: $Enums.AssetSource
   sourceUrl?: string | null
+  sourceTitle?: string | null
   status?: $Enums.AssetStatus
   mime: string
   sizeBytes: bigint | number
@@ -2246,6 +2310,7 @@ export type AssetUpdateWithoutDuplicateOfInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -2275,6 +2340,7 @@ export type AssetUncheckedUpdateWithoutDuplicateOfInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -2301,6 +2367,7 @@ export type AssetUncheckedUpdateManyWithoutDuplicateOfInput = {
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumAssetSourceFieldUpdateOperationsInput | $Enums.AssetSource
   sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
@@ -2380,6 +2447,7 @@ export type AssetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   projectId?: boolean
   source?: boolean
   sourceUrl?: boolean
+  sourceTitle?: boolean
   status?: boolean
   mime?: boolean
   sizeBytes?: boolean
@@ -2412,6 +2480,7 @@ export type AssetSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   projectId?: boolean
   source?: boolean
   sourceUrl?: boolean
+  sourceTitle?: boolean
   status?: boolean
   mime?: boolean
   sizeBytes?: boolean
@@ -2438,6 +2507,7 @@ export type AssetSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   projectId?: boolean
   source?: boolean
   sourceUrl?: boolean
+  sourceTitle?: boolean
   status?: boolean
   mime?: boolean
   sizeBytes?: boolean
@@ -2464,6 +2534,7 @@ export type AssetSelectScalar = {
   projectId?: boolean
   source?: boolean
   sourceUrl?: boolean
+  sourceTitle?: boolean
   status?: boolean
   mime?: boolean
   sizeBytes?: boolean
@@ -2477,7 +2548,7 @@ export type AssetSelectScalar = {
   updatedAt?: boolean
 }
 
-export type AssetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "userId" | "type" | "title" | "projectId" | "source" | "sourceUrl" | "status" | "mime" | "sizeBytes" | "durationMs" | "width" | "height" | "contentHash" | "duplicateOfId" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["asset"]>
+export type AssetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "userId" | "type" | "title" | "projectId" | "source" | "sourceUrl" | "sourceTitle" | "status" | "mime" | "sizeBytes" | "durationMs" | "width" | "height" | "contentHash" | "duplicateOfId" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["asset"]>
 export type AssetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2525,6 +2596,7 @@ export type $AssetPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     projectId: string | null
     source: $Enums.AssetSource
     sourceUrl: string | null
+    sourceTitle: string | null
     status: $Enums.AssetStatus
     mime: string
     sizeBytes: bigint
@@ -2976,6 +3048,7 @@ export interface AssetFieldRefs {
   readonly projectId: Prisma.FieldRef<"Asset", 'String'>
   readonly source: Prisma.FieldRef<"Asset", 'AssetSource'>
   readonly sourceUrl: Prisma.FieldRef<"Asset", 'String'>
+  readonly sourceTitle: Prisma.FieldRef<"Asset", 'String'>
   readonly status: Prisma.FieldRef<"Asset", 'AssetStatus'>
   readonly mime: Prisma.FieldRef<"Asset", 'String'>
   readonly sizeBytes: Prisma.FieldRef<"Asset", 'BigInt'>

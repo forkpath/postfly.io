@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { ASSET_TITLE_MAX_LENGTH, assetSchema, assetSourceSchema } from './asset'
+import { ASSET_SOURCE_TITLE_MAX_LENGTH, ASSET_TITLE_MAX_LENGTH, assetSchema, assetSourceSchema } from './asset'
 import { idSchema, isoDateSchema } from './shared'
 
 const MIB = 1024 * 1024
@@ -82,7 +82,13 @@ export const createUploadReqSchema = z.strictObject({
   projectId: idSchema.nullable().optional(),
   tagIds: z.array(idSchema).max(50).optional(),
   source: assetSourceSchema.default('upload'),
-  sourceUrl: z.string().url().optional()
+  sourceUrl: z.string().url().optional(),
+  /** Title of the page the file was collected from; cut to the limit rather than refused. */
+  sourceTitle: z
+    .string()
+    .trim()
+    .transform(title => title.slice(0, ASSET_SOURCE_TITLE_MAX_LENGTH))
+    .optional()
 })
 export type CreateUploadReq = z.input<typeof createUploadReqSchema>
 

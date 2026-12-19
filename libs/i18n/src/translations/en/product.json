@@ -317,6 +317,17 @@
       "code": "Your code",
       "open": "Open the approval page again",
       "cancel": "Cancel"
+    },
+    "capture": {
+      "menu": "Save image to Postfly",
+      "saving": "Saving to Postfly…",
+      "saved": "Saved to Postfly",
+      "signIn": "Sign in to Postfly to finish saving. The image is kept here and goes to your library once you're signed in.",
+      "retryLater": "Postfly can't be reached right now. The image is kept here and will be saved when the connection is back.",
+      "queueFull": "Too many images are waiting to be saved. Sign in to Postfly, then save this one again.",
+      "unreadable": "Postfly couldn't read this image from the page.",
+      "tooLarge": "This image is larger than 20 MB, so it can't be saved from the page.",
+      "failed": "Postfly couldn't save this image."
     }
   },
   "studio": {

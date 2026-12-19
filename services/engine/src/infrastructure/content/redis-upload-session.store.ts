@@ -26,6 +26,7 @@ const sessionSchema = z.strictObject({
   tagIds: z.array(z.uuid()),
   source: assetSourceSchema,
   sourceUrl: z.string().nullable(),
+  sourceTitle: z.string().nullable().default(null),
   expiresAt: z.coerce.date(),
   completed: z.strictObject({ assetId: z.uuid(), jobId: z.uuid() }).nullable()
 })

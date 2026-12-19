@@ -317,6 +317,17 @@
       "code": "你的代码",
       "open": "重新打开确认页",
       "cancel": "取消"
+    },
+    "capture": {
+      "menu": "保存图片到 Postfly",
+      "saving": "正在保存到 Postfly…",
+      "saved": "已保存到 Postfly",
+      "signIn": "登录 Postfly 后完成保存。图片已暂存在本机，登录后会自动存入资产库。",
+      "retryLater": "暂时连不上 Postfly。图片已暂存在本机，恢复连接后会自动保存。",
+      "queueFull": "等待保存的图片太多了。请先登录 Postfly，再重新保存这张图片。",
+      "unreadable": "Postfly 无法从这个页面读取这张图片。",
+      "tooLarge": "这张图片超过 20 MB，无法从页面保存。",
+      "failed": "Postfly 没能保存这张图片。"
     }
   },
   "studio": {

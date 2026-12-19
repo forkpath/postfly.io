@@ -33,6 +33,18 @@ function resumeSignIn(): void {
     })
 }
 
+/**
+ * Leads the person to sign in without the popup, for a capture made while signed out. A sign-in
+ * that is already waiting keeps its code, so the popup and the approval page stay in step; its
+ * page is opened again in case the person closed it.
+ */
+export async function beginSignIn(): Promise<void> {
+  const waiting = await signInStore.getPending()
+  const pending = waiting && waiting.expiresAt > Date.now() ? waiting : await startSignIn(deps)
+  await browser.tabs.create({ url: pending.approvalUrl })
+  resumeSignIn()
+}
+
 // Registered when this module loads, like the other message handlers: WXT reads the background
 // entry at install time without any configuration, and it leaves side-effect imports out then.
 onMessage(Message.SIGN_IN_START, async () => {

@@ -34,6 +34,7 @@ function detail(versions: AssetVersion[], overrides: Partial<AssetDetailData> = 
     projectId: null,
     source: 'upload',
     sourceUrl: null,
+    sourceTitle: null,
     status: 'ready',
     mime: 'video/quicktime',
     sizeBytes: 10_000,

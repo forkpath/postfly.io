@@ -1,6 +1,7 @@
 import {
   ASSET_BATCH_MAX,
   ASSET_CREATED_EVENT,
+  ASSET_SOURCE_TITLE_MAX_LENGTH,
   assetBatchReqSchema,
   assetCreatedPayloadSchema,
   assetSchema,
@@ -54,6 +55,7 @@ describe('@m0 asset schemas', () => {
     projectId: null,
     source: 'upload',
     sourceUrl: null,
+    sourceTitle: null,
     status: 'processing',
     mime: 'image/png',
     sizeBytes: 1024,
@@ -198,6 +200,21 @@ describe('@m0 upload planning', () => {
   it('validates upload requests', () => {
     const parsed = createUploadReqSchema.parse({ filename: 'a.png', mime: 'image/png', sizeBytes: 10 })
     expect(parsed.source).toBe('upload')
+    expect(parsed.sourceTitle).toBeUndefined()
+    // The page an extension capture came from: the title is trimmed and cut, never a reason to refuse.
+    const captured = createUploadReqSchema.parse({
+      filename: 'a.png',
+      mime: 'image/png',
+      sizeBytes: 10,
+      source: 'extension',
+      sourceUrl: 'https://blog.example.test/post',
+      sourceTitle: `  ${'t'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH + 50)}  `
+    })
+    expect(captured.sourceTitle).toBe('t'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH))
+    expect(
+      createUploadReqSchema.safeParse({ filename: 'a.png', mime: 'image/png', sizeBytes: 10, sourceUrl: 'not a url' })
+        .success
+    ).toBe(false)
     expect(
       createUploadReqSchema.safeParse({ filename: 'a.png', mime: 'image/png', sizeBytes: UPLOAD_MAX_FILE_SIZE + 1 })
         .success

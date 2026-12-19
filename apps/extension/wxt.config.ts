@@ -70,16 +70,25 @@ export default defineConfig({
     }
 
     // 开发环境使用 <all_urls> 方便调试；
-    // 生产构建从 env 中的 API / 站点地址派生最小权限，降低商店审核风险
+    // 生产构建从 env 中的 API / 站点地址派生最小权限，降低商店审核风险。
+    // VITE_STORAGE_URL 是对象存储的地址（预签名上传地址所在的源）：插件把图片直接 PUT 过去，
+    // 有了这个源的权限就不依赖 bucket 的 CORS 认识插件的源（每个浏览器、每次安装都可能不同）。
+    // 对象存储与 API 同源时不用填。网页本身的访问靠点击右键菜单时的 activeTab，不申请 <all_urls>。
     const hostPermissions: string[] = isPrepare
       ? []
       : isDev
         ? ['<all_urls>']
-        : [`${new URL(appConfig.apiBaseUrl).origin}/*`, `${new URL(appConfig.url).origin}/*`]
+        : [
+            ...new Set(
+              [appConfig.apiBaseUrl, appConfig.url, env.VITE_STORAGE_URL]
+                .filter(Boolean)
+                .map(url => `${new URL(url).origin}/*`)
+            )
+          ]
 
     return {
       name: appConfig.name,
-      permissions: ['storage', 'cookies', 'sidePanel'],
+      permissions: ['storage', 'cookies', 'sidePanel', 'contextMenus', 'scripting', 'activeTab'],
       host_permissions: hostPermissions
     }
   },

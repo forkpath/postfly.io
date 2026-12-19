@@ -1,9 +1,9 @@
 import type { BrowserContext, Page } from '@playwright/test'
 
 import { expect, test } from './fixtures'
-import { SignInServer, USER_CODE } from './sign-in-server'
+import { StubServer, USER_CODE } from './stub-server'
 
-const server = new SignInServer()
+const server = new StubServer()
 
 // One port for the whole file: the build is compiled against it.
 test.describe.configure({ mode: 'serial' })
