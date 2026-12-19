@@ -10,6 +10,7 @@ import { RedisModule } from '@libs/server-redis'
 
 import { DocChangedHandler } from '~/jobs/doc-changed.handler'
 import { IngestImageJob, PUBLIC_FETCH } from '~/jobs/ingest-image.job'
+import { IngestWebJob } from '~/jobs/ingest-web.job'
 import { JobDispatcher } from '~/jobs/job-dispatch'
 import { JobEventsPublisher } from '~/jobs/job-events.publisher'
 import { JobQueueSubscriber } from '~/jobs/job-queue.subscriber'
@@ -89,6 +90,7 @@ const workerConfig = () => ({
     MediaPreviewJob,
     { provide: PUBLIC_FETCH, useValue: fetchPublic },
     IngestImageJob,
+    IngestWebJob,
     DocChangedHandler,
     JobQueueSubscriber,
     JobScheduler,

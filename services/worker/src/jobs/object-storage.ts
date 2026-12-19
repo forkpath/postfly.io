@@ -46,6 +46,27 @@ export class ObjectStorage {
     return hash.digest('hex')
   }
 
+  /** Reads a small object into memory; null when it is larger than `maxBytes`. */
+  async read(key: string, maxBytes: number): Promise<Buffer | null> {
+    const response = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }))
+    const body = response.Body as Readable
+    if ((response.ContentLength ?? 0) > maxBytes) {
+      body.destroy()
+      return null
+    }
+    const chunks: Buffer[] = []
+    let size = 0
+    for await (const chunk of body) {
+      size += (chunk as Buffer).length
+      if (size > maxBytes) {
+        body.destroy()
+        return null
+      }
+      chunks.push(chunk as Buffer)
+    }
+    return Buffer.concat(chunks)
+  }
+
   async put(key: string, body: Buffer, mime: string): Promise<void> {
     await this.client.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: body, ContentType: mime }))
   }
