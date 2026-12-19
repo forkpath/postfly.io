@@ -1801,6 +1801,11 @@ export type I18nTranslations = {
             "cancel": string;
             "confirm_one": string;
             "confirm_other": string;
+            "keepAlive": {
+                "channel": string;
+                "title_one": string;
+                "title_other": string;
+            };
         };
         "workspace": {
             "defaultName": string;

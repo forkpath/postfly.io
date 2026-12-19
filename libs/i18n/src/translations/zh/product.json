@@ -99,7 +99,12 @@
     "rejected_other": "有 {{count}} 个文件无法添加：格式不支持或文件过大。",
     "cancel": "取消",
     "confirm_one": "上传 {{count}} 个文件",
-    "confirm_other": "上传 {{count}} 个文件"
+    "confirm_other": "上传 {{count}} 个文件",
+    "keepAlive": {
+      "channel": "上传",
+      "title_one": "正在上传 {{count}} 个文件",
+      "title_other": "正在上传 {{count}} 个文件"
+    }
   },
   "workspace": {
     "defaultName": "{{name}}的工作区",
