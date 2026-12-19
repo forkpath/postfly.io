@@ -1836,6 +1836,11 @@ export type I18nTranslations = {
                 "doc": string;
                 "type": string;
             };
+            "filters": {
+                "title": string;
+                "count_one": string;
+                "count_other": string;
+            };
             "upload": string;
             "uploading": string;
             "uploadProgress": string;
@@ -1964,6 +1969,9 @@ export type I18nTranslations = {
                 "previewPending": string;
                 "previewUnavailable": string;
                 "sourcePage": string;
+                "size": string;
+                "open": string;
+                "openFailed": string;
             };
             "source": {
                 "upload": string;
