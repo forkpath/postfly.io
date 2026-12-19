@@ -18,6 +18,7 @@ import { jobRetryBindings } from '@libs/server-rabbitmq'
 import { jobRoute, PlatformEventConsumer } from '~/app/platform-event.consumer'
 import { PlatformHandlerRegistry } from '~/app/platform-handler.registry'
 
+import { IngestImageJob } from './ingest-image.job'
 import { enabledJobQueues } from './job-queues'
 import { JobRunner } from './job-runner'
 import { PermanentJobError } from './job.error'
@@ -38,10 +39,12 @@ export class JobQueueSubscriber implements OnApplicationBootstrap {
     registry: PlatformHandlerRegistry,
     runner: JobRunner,
     mediaMetadata: MediaMetadataJob,
-    mediaPreview: MediaPreviewJob
+    mediaPreview: MediaPreviewJob,
+    ingestImage: IngestImageJob
   ) {
     runner.register('media.extract-metadata', mediaMetadata)
     runner.register('media.make-preview', mediaPreview)
+    runner.register('ingest.image', ingestImage)
 
     registry.register<unknown>(ASSET_CREATED_EVENT, 1, (envelope, context) => {
       const payload = assetCreatedPayloadSchema.safeParse(envelope.payload)

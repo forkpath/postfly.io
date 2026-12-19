@@ -9,6 +9,7 @@ import { RabbitmqModule } from '@libs/server-rabbitmq'
 import { RedisModule } from '@libs/server-redis'
 
 import { DocChangedHandler } from '~/jobs/doc-changed.handler'
+import { IngestImageJob, PUBLIC_FETCH } from '~/jobs/ingest-image.job'
 import { JobDispatcher } from '~/jobs/job-dispatch'
 import { JobEventsPublisher } from '~/jobs/job-events.publisher'
 import { JobQueueSubscriber } from '~/jobs/job-queue.subscriber'
@@ -21,6 +22,7 @@ import { MediaPreviewJob } from '~/jobs/media-preview.job'
 import { FfprobeMediaProbe, MEDIA_PROBE } from '~/jobs/media-probe'
 import { FfmpegMediaThumbnailer, MEDIA_THUMBNAILER } from '~/jobs/media-thumbnail'
 import { ObjectStorage } from '~/jobs/object-storage'
+import { fetchPublic } from '~/jobs/public-fetch'
 import { SearchIndexer } from '~/jobs/search-indexer'
 import { TrashPurger } from '~/jobs/trash-purger'
 
@@ -85,6 +87,8 @@ const workerConfig = () => ({
     JobDispatcher,
     MediaMetadataJob,
     MediaPreviewJob,
+    { provide: PUBLIC_FETCH, useValue: fetchPublic },
+    IngestImageJob,
     DocChangedHandler,
     JobQueueSubscriber,
     JobScheduler,
