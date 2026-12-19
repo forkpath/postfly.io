@@ -32,3 +32,25 @@ describe('describePickedAsset', () => {
     expect(describePickedAsset({ uri: 'content://media/external/file/9' })).toEqual({ name: 'photo', mime: '' })
   })
 })
+
+describe('@m1.4 C-2.3 files chosen in the Files app', () => {
+  it('recognises audio and text files by their extension', () => {
+    expect(describePickedAsset({ uri: 'file:///cache/voice.m4a', fileName: 'voice.m4a' })).toEqual({
+      name: 'voice.m4a',
+      mime: 'audio/mp4'
+    })
+    expect(describePickedAsset({ uri: 'file:///cache/draft.md', fileName: 'draft.md' })).toEqual({
+      name: 'draft.md',
+      mime: 'text/markdown'
+    })
+  })
+
+  it('trusts the extension over an unknown-binary type', () => {
+    expect(
+      describePickedAsset({ uri: 'file:///cache/draft.md', fileName: 'draft.md', mimeType: 'application/octet-stream' })
+    ).toEqual({ name: 'draft.md', mime: 'text/markdown' })
+    expect(
+      describePickedAsset({ uri: 'file:///cache/blob.bin', fileName: 'blob.bin', mimeType: 'application/octet-stream' })
+    ).toEqual({ name: 'blob.bin', mime: '' })
+  })
+})

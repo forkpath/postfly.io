@@ -6,11 +6,11 @@ import { Button, Icons, Text } from '@libs/ui-native'
 import { ScrollView } from '~/modules/common/styled'
 
 import { UploadList } from './upload-list'
-import { usePhotoUpload } from './use-photo-upload'
+import { useDeviceUpload } from './use-device-upload'
 
 export function CaptureScreen() {
   const { t } = useTranslation('product')
-  const { pick, picking, problem } = usePhotoUpload()
+  const { pick, picking, problem } = useDeviceUpload()
 
   return (
     <ScrollView
@@ -25,10 +25,21 @@ export function CaptureScreen() {
         <Text className="text-muted-foreground text-center text-sm leading-5">{t('capture.description')}</Text>
       </View>
 
-      <Button testID="capture-pick" className="w-full" disabled={picking} onPress={() => void pick()}>
-        <Icons.Upload size={18} className="text-primary-foreground" />
-        <Text>{picking ? t('capture.picking') : t('capture.pick')}</Text>
-      </Button>
+      <View className="w-full gap-3">
+        <Button testID="capture-pick" disabled={picking !== null} onPress={() => void pick('photos')}>
+          <Icons.Upload size={18} className="text-primary-foreground" />
+          <Text>{picking === 'photos' ? t('capture.picking') : t('capture.pick')}</Text>
+        </Button>
+        <Button
+          testID="capture-pick-files"
+          variant="outline"
+          disabled={picking !== null}
+          onPress={() => void pick('files')}
+        >
+          <Icons.FileText size={18} className="text-foreground" />
+          <Text>{picking === 'files' ? t('capture.pickingFiles') : t('capture.pickFiles')}</Text>
+        </Button>
+      </View>
 
       {problem && (
         <View testID={`capture-${problem}`} className="w-full items-center gap-3">

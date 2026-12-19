@@ -51,6 +51,8 @@
     "expo-constants": "catalog:native",
     "expo-crypto": "catalog:native",
     "expo-dev-client": "catalog:native",
+    "expo-document-picker": "catalog:native",
+    "expo-file-system": "catalog:native",
     "expo-font": "catalog:native",
     "expo-glass-effect": "catalog:native",
     "expo-image": "catalog:native",
