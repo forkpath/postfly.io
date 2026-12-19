@@ -26,12 +26,19 @@ const REASONS: ReadonlyMap<string, string> = new Map([
   ['ffprobe_failed', 'unreadableMedia'],
   ['ffprobe_output_invalid', 'unreadableMedia'],
   ['ffmpeg_failed', 'conversionFailed'],
-  ['asset_missing', 'assetMissing']
+  ['asset_missing', 'assetMissing'],
+  ['fetch_blocked', 'fetchBlocked'],
+  ['fetch_not_image', 'fetchNotImage'],
+  ['fetch_too_large', 'fetchTooLarge'],
+  ['fetch_refused', 'fetchFailed'],
+  ['fetch_redirects', 'fetchFailed'],
+  ['fetch_unreachable', 'fetchFailed']
 ])
 
 const TYPES: Readonly<Record<Job['type'], string>> = {
   'media.extract-metadata': 'extractMetadata',
-  'media.make-preview': 'makePreview'
+  'media.make-preview': 'makePreview',
+  'ingest.image': 'ingestImage'
 }
 
 export function jobReasonKey(job: Pick<Job, 'error'>): string {
@@ -128,7 +135,9 @@ export function ActivityButton() {
                 <div className="flex items-center gap-2">
                   <StatusIcon status={job.status} />
                   <span className="min-w-0 flex-1 truncate font-medium">
-                    {job.assetTitle ?? t('product:activity.deletedAsset')}
+                    {job.assetTitle ??
+                      // A download has no asset until it succeeds; without this it would read "Deleted asset".
+                      t(job.type === 'ingest.image' ? 'product:activity.webImage' : 'product:activity.deletedAsset')}
                   </span>
                   {job.status === 'running' && (
                     <span className="text-muted-foreground tabular-nums">
