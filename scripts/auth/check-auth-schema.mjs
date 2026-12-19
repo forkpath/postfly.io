@@ -44,6 +44,8 @@ const localSchemaExtensions = {
     'assets Asset[] @relation("UserAssets")',
     'jobs Job[] @relation("UserJobs")',
     'savedViews SavedView[] @relation("UserSavedViews")',
+    'notifications Notification[] @relation("UserNotifications")',
+    'pushDevices PushDevice[] @relation("UserPushDevices")',
     'docMemberships DocMember[] @relation("UserDocMemberships")'
   ]),
   'model:Organization': new Set([
@@ -53,6 +55,7 @@ const localSchemaExtensions = {
     'assets Asset[] @relation("OrganizationAssets")',
     'jobs Job[] @relation("OrganizationJobs")',
     'savedViews SavedView[] @relation("OrganizationSavedViews")',
+    'notifications Notification[] @relation("OrganizationNotifications")',
     'docs Doc[] @relation("OrganizationDocs")',
     'docMembers DocMember[] @relation("OrganizationDocMembers")'
   ]),
