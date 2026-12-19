@@ -90,6 +90,7 @@ export function createUploadJournal(now: () => number = Date.now): UploadJournal
           name: candidate.name,
           mime: candidate.mime,
           size: candidate.size,
+          source: local.source,
           projectId: destination.projectId,
           tagIds: destination.tagIds,
           startedAt: now()

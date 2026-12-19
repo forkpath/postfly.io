@@ -49,6 +49,23 @@ describe('@m1.4 C-2.3 remembering uploads across an app restart', () => {
     expect(source?.slice(0, 9000)).toMatchObject({ uri: 'file:///cache/clip.mov' })
   })
 
+  it('@m1.4 C-4.1 remembers that a file was captured in the app', async () => {
+    const journal = createUploadJournal()
+    const shot = fileCandidate({
+      uri: 'file:///cache/shot.jpg',
+      name: 'shot.jpg',
+      mime: 'image/jpeg',
+      source: 'capture'
+    })
+    journal.started(ORG, { uploadId: 'up-1', candidate: shot, destination: {} })
+    journal.started(ORG, { uploadId: 'up-2', candidate: clip(), destination: {} })
+    await journal.load(ORG)
+
+    const pending = await afterRestart()
+
+    expect(pending.map(upload => upload.candidate.source)).toEqual(['capture', undefined])
+  })
+
   it('forgets an upload once it has ended, and keeps the others', async () => {
     const journal = createUploadJournal()
     journal.started(ORG, { uploadId: 'up-1', candidate: clip(), destination: {} })

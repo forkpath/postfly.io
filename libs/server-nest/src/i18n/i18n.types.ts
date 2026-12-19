@@ -2025,7 +2025,26 @@ export type I18nTranslations = {
             "cancel": string;
             "pickFailed": string;
             "uploaded": string;
-            "later": string;
+            "mode": {
+                "photo": string;
+                "video": string;
+                "audio": string;
+            };
+            "takePhoto": string;
+            "recordVideo": string;
+            "orChoose": string;
+            "cameraDenied": string;
+            "microphoneDenied": string;
+            "recordFailed": string;
+            "audio": {
+                "start": string;
+                "stop": string;
+                "play": string;
+                "pause": string;
+                "length": string;
+                "discard": string;
+                "save": string;
+            };
         };
         "extension": {
             "signedOut": {

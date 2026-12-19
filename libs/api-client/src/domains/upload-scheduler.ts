@@ -1,4 +1,5 @@
 import type { UploadSource } from './content'
+import type { AssetSource } from '@libs/asset-contract'
 
 import { ApiError } from '@libs/api-core'
 import { assetTypeFromMime, UPLOAD_MAX_FILE_SIZE } from '@libs/asset-contract'
@@ -20,6 +21,8 @@ export interface UploadCandidate {
   name: string
   mime: string
   size: number
+  /** 资产从哪里来；不给时按手动上传入库。手机上拍摄、录制的给 `capture`。 */
+  source?: AssetSource
   open(): UploadSource<unknown> | Promise<UploadSource<unknown>>
 }
 

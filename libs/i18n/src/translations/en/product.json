@@ -314,7 +314,7 @@
   },
   "capture": {
     "title": "Capture",
-    "description": "Add photos, videos, audio and documents from your phone to your library. Uploads keep going when you leave the app.",
+    "description": "Take a photo, record video or audio, or add files from your phone. Uploads keep going when you leave the app.",
     "pick": "Choose from Photos",
     "picking": "Opening Photos…",
     "pickFiles": "Choose from Files",
@@ -324,7 +324,26 @@
     "cancel": "Cancel",
     "pickFailed": "We couldn't read that item. Try choosing it again.",
     "uploaded": "Added to your library",
-    "later": "Taking photos and recording here arrives in a later release."
+    "mode": {
+      "photo": "Photo",
+      "video": "Video",
+      "audio": "Audio"
+    },
+    "takePhoto": "Take a photo",
+    "recordVideo": "Record a video",
+    "orChoose": "Or add something you already have",
+    "cameraDenied": "Postfly needs access to your camera to take photos and videos. You can allow it in Settings.",
+    "microphoneDenied": "Postfly needs access to your microphone to record. You can allow it in Settings.",
+    "recordFailed": "The recording didn't work. Try again.",
+    "audio": {
+      "start": "Start recording",
+      "stop": "Stop",
+      "play": "Play",
+      "pause": "Pause",
+      "length": "Recording, {{length}}",
+      "discard": "Record again",
+      "save": "Save to library"
+    }
   },
   "extension": {
     "signedOut": {

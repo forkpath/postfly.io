@@ -314,7 +314,7 @@
   },
   "capture": {
     "title": "采集",
-    "description": "把手机里的照片、视频、音频和文档添加到资产库。离开应用后上传会继续。",
+    "description": "拍照、录像、录音，或添加手机里已有的文件。离开应用后上传会继续。",
     "pick": "从相册选择",
     "picking": "正在打开相册…",
     "pickFiles": "从文件选择",
@@ -324,7 +324,26 @@
     "cancel": "取消",
     "pickFailed": "无法读取这个项目，请重新选择。",
     "uploaded": "已添加到资产库",
-    "later": "在这里拍照和录制将在后续版本开放。"
+    "mode": {
+      "photo": "拍照",
+      "video": "录像",
+      "audio": "录音"
+    },
+    "takePhoto": "拍一张照片",
+    "recordVideo": "录一段视频",
+    "orChoose": "或者添加已有的内容",
+    "cameraDenied": "Postfly 需要使用相机才能拍照和录像。你可以在系统设置中允许。",
+    "microphoneDenied": "Postfly 需要使用麦克风才能录音。你可以在系统设置中允许。",
+    "recordFailed": "录音没有成功，请再试一次。",
+    "audio": {
+      "start": "开始录音",
+      "stop": "停止",
+      "play": "试听",
+      "pause": "暂停",
+      "length": "录音，{{length}}",
+      "discard": "重录",
+      "save": "保存到资产库"
+    }
   },
   "extension": {
     "signedOut": {

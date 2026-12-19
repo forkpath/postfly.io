@@ -11,8 +11,9 @@ import { fileCandidate } from './file-upload'
 import { describePickedAsset } from './picked-asset'
 import { useProduct } from './product-provider'
 
-export type DeviceUploadProblem = 'permissionDenied' | 'pickFailed'
-export type DeviceUploadSource = 'photos' | 'files'
+export type DeviceUploadProblem = 'permissionDenied' | 'cameraDenied' | 'pickFailed'
+/** photos、files：从相册或文件 App 选；takePhoto、recordVideo：打开系统相机现拍（C-4.1）。 */
+export type DeviceUploadSource = 'photos' | 'files' | 'takePhoto' | 'recordVideo'
 
 /** 文件 App 里可选的类型：与服务端接受的上传类型一致。 */
 export const PICKABLE_FILE_TYPES = ['image/*', 'video/*', 'audio/*', 'text/markdown', 'text/plain', 'text/html']
@@ -45,7 +46,33 @@ async function fromFiles(): Promise<LocalFile[] | null> {
 }
 
 /**
- * 从系统相册或文件 App 选择文件并加入上传队列。
+ * 用系统相机拍一张照片或录一段视频。拍完后的预览、重拍和确认由系统相机界面提供；
+ * 录像时系统会另外询问麦克风权限。结果按原画质入库，来源记为「拍摄」。
+ */
+async function fromCamera(kind: 'takePhoto' | 'recordVideo'): Promise<LocalFile[] | 'cameraDenied' | null> {
+  const permission = await ImagePicker.requestCameraPermissionsAsync()
+  if (!permission.granted) return 'cameraDenied'
+  const result = await ImagePicker.launchCameraAsync({
+    mediaTypes: kind === 'takePhoto' ? ['images'] : ['videos'],
+    quality: 1
+  })
+  if (result.canceled) return null
+  return result.assets.map(asset => ({
+    uri: asset.uri,
+    size: asset.fileSize,
+    source: 'capture' as const,
+    ...describePickedAsset(asset)
+  }))
+}
+
+function choose(source: DeviceUploadSource) {
+  if (source === 'photos') return fromPhotos()
+  if (source === 'files') return fromFiles()
+  return fromCamera(source)
+}
+
+/**
+ * 从系统相册、文件 App 或相机取得文件并加入上传队列。
  * 原文件不经压缩，整个交给系统发送，应用切到后台后继续（C-2.3）。
  */
 export function useDeviceUpload() {
@@ -59,9 +86,9 @@ export function useDeviceUpload() {
       setProblem(null)
       setPicking(source)
       try {
-        const picked = source === 'photos' ? await fromPhotos() : await fromFiles()
-        if (picked === 'denied') {
-          setProblem('permissionDenied')
+        const picked = await choose(source)
+        if (picked === 'denied' || picked === 'cameraDenied') {
+          setProblem(picked === 'denied' ? 'permissionDenied' : 'cameraDenied')
           return
         }
         if (picked) start(picked.map(fileCandidate))
