@@ -63,7 +63,9 @@ export function AssetDetailScreen({ id }: { id: string }) {
   const asset = useQuery(contentQueries.asset(api, { organizationId, id }))
   const projects = useQuery(contentQueries.projects(api, { organizationId }))
   const tags = useQuery(contentQueries.tags(api, { organizationId }))
-  const back = () => router.navigate(pathsConfig.dashboard.user.library)
+  // 详情页是推在标签页上面的一页：返回就回到原来的 Library（搜索词和筛选都还在）。
+  // 从链接直接打开时没有上一页，回 Library。
+  const back = () => (router.canGoBack() ? router.back() : router.replace(pathsConfig.dashboard.user.library))
 
   const open = async (detail: AssetDetail) => {
     const original = detail.versions.find(version => version.kind === 'original') ?? detail.versions[0]

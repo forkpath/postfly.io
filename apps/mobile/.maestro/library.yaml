@@ -89,3 +89,9 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
       id: asset-detail-title
     timeout: 15000
 - takeScreenshot: asset-detail
+
+# Back returns to the Library as it was left: the filters still apply.
+- tapOn:
+    id: navigation-back
+- assertVisible: '.*Episode 12 raw.*'
+- assertNotVisible: '.*Old trailer.*'

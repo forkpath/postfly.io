@@ -45,8 +45,8 @@ function Ready({ organizationId, children }: { organizationId: string; children:
 }
 
 /**
- * 标签页外层：确定当前工作区（没有就建个人工作区）、启动时拉取功能开关，
- * 并让上传队列跨标签页存活，切到别的页上传也不会中断。
+ * 登录后所有页面的外层：确定当前工作区（没有就建个人工作区）、启动时拉取功能开关，
+ * 并让上传队列跨页面存活，切到别的页上传也不会中断。
  */
 export function ProductProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation('product')
