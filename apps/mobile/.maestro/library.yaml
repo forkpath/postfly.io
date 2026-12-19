@@ -64,12 +64,10 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
     id: library-search
 - inputText: night
 - pressKey: Enter
-# A new text field can be what makes the offer to save the password appear.
-- runFlow:
-    when:
-      visible: 'Not Now'
-    commands:
-      - tapOn: 'Not Now'
+# The keyboard closes and the list reloads. Reading the screen in the middle of that has ended the
+# iOS driver ("Failed to resolve remote element"), so let it settle first.
+- waitForAnimationToEnd:
+    timeout: 5000
 - assertNotVisible: '.*Harbor at dawn.*'
 - assertVisible: '.*Harbor at night.*'
 - tapOn:
