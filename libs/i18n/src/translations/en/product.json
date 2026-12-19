@@ -354,7 +354,29 @@
       "menuSelection": "Save selection to Postfly",
       "clipped": "Saved to Postfly. It will show up as a document in a moment.",
       "clipUnreadable": "Postfly couldn't read this page.",
-      "clipTooLarge": "This page is too large to save."
+      "clipTooLarge": "This page is too large to save.",
+      "videoQueued": "Postfly is downloading this video. It will show up in your library when it's done.",
+      "videoFailed": "Postfly can't save the video from this page."
+    },
+    "video": {
+      "banner": {
+        "title": "Save this video to Postfly",
+        "notice": "Only save content you own or have permission to use.",
+        "save": "Save video",
+        "saving": "Saving…",
+        "dismiss": "Not now"
+      },
+      "sites": {
+        "title": "Videos",
+        "description": "Postfly can offer to save videos on these sites. Allow a site to see the offer on its video pages.",
+        "allow": "Allow",
+        "allowed": "Allowed",
+        "refused": "The browser didn't allow access to this site.",
+        "name": {
+          "bilibili": "Bilibili",
+          "xiaohongshu": "Xiaohongshu"
+        }
+      }
     },
     "target": {
       "title": "Save to",

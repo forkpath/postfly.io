@@ -11,6 +11,7 @@ import type {
   CreateTagReq,
   CreateUploadReq,
   IngestImageReq,
+  IngestVideoReq,
   Job,
   ListAssetsRes,
   ListJobsRes,
@@ -42,12 +43,15 @@ import {
   createUploadReqSchema,
   ingestImageReqSchema,
   ingestImageResSchema,
+  ingestVideoReqSchema,
+  ingestVideoResSchema,
   jobSchema,
   listAssetsResSchema,
   listJobsResSchema,
   listProjectsResSchema,
   listSavedViewsResSchema,
   listTagsResSchema,
+  listVideoSitesResSchema,
   projectSchema,
   savedViewRangeStart,
   savedViewSchema,
@@ -172,7 +176,18 @@ export const contentRequests = {
   ingestImage: async (api: ApiClient, { organizationId, ...request }: OrganizationScope & IngestImageReq) =>
     ingestImageResSchema.parse(
       await api.post<unknown>(`${base(organizationId)}/ingest/image`, ingestImageReqSchema.parse(request))
-    )
+    ),
+  /**
+   * Asks the server to download the video of a page on a supported site. Refused with 400
+   * `site_not_enabled` unless that site is switched on. `id` is chosen by the caller: repeating
+   * the call with it queues nothing new.
+   */
+  ingestVideo: async (api: ApiClient, { organizationId, ...request }: OrganizationScope & IngestVideoReq) =>
+    ingestVideoResSchema.parse(
+      await api.post<unknown>(`${base(organizationId)}/ingest/video`, ingestVideoReqSchema.parse(request))
+    ),
+  /** The sites videos can be saved from right now, with how their video pages are recognised. No session needed. */
+  listVideoSites: async (api: ApiClient) => listVideoSitesResSchema.parse(await api.get<unknown>('/video-sites')).sites
 }
 
 export const contentQueries = {
