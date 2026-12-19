@@ -75,7 +75,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     'expo-image',
     'expo-secure-store',
-    'expo-image-picker',
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Postfly uses your photo library so you can add photos and videos to your library.',
+        cameraPermission: 'Postfly uses the camera so you can take photos and videos and add them to your library.',
+        microphonePermission: 'Postfly uses the microphone to record sound for your videos and audio recordings.'
+      }
+    ],
+    [
+      'expo-audio',
+      { microphonePermission: 'Postfly uses the microphone to record sound for your videos and audio recordings.' }
+    ],
     'expo-web-browser',
     '@react-native-google-signin/google-signin',
     'expo-localization',

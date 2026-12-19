@@ -36,6 +36,8 @@ export interface LocalFile {
   mime: string
   /** 选择器报告的大小；没有时读文件本身的大小。 */
   size?: number | null
+  /** 在应用里拍摄、录制的文件标成 `capture`；从相册或文件选的不标。 */
+  source?: 'capture'
 }
 
 /** 上传队列里的一项本机文件；`local` 留着，应用重启后凭它接着传。 */
@@ -52,6 +54,7 @@ export function fileCandidate(local: LocalFile): FileCandidate {
     name: local.name,
     mime: local.mime,
     size,
+    ...(local.source === 'capture' ? { source: local.source } : {}),
     // 单分片：不管要的是哪一段，给出的都是整个文件。
     open: () => ({ size, slice: () => file })
   }

@@ -86,6 +86,7 @@ export function createUploadQueueScheduler(
         request: {
           filename: candidate.name,
           mime: candidate.mime,
+          ...(candidate.source ? { source: candidate.source } : {}),
           ...(options?.singlePart ? { singlePart: true } : {}),
           ...(destination.projectId ? { projectId: destination.projectId } : {}),
           ...(destination.tagIds?.length ? { tagIds: destination.tagIds } : {})
