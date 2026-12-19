@@ -350,6 +350,19 @@
       "save": "Save to library"
     }
   },
+  "share": {
+    "title": "Save to Postfly",
+    "empty": "There's nothing to save. Share a photo, a file or a link from another app.",
+    "toLibrary": "Go to Library",
+    "linkHint": "Links are opened in the background and saved as documents. You can follow them in Activity.",
+    "project": "Project",
+    "noProject": "None",
+    "failed": "Couldn't save. Check your connection and try again.",
+    "save_one": "Save {{count}} item",
+    "save_other": "Save {{count}} items",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
   "extension": {
     "signedOut": {
       "title": "Sign in to start saving",

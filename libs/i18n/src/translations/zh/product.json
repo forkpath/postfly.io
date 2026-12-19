@@ -350,6 +350,19 @@
       "save": "保存到资产库"
     }
   },
+  "share": {
+    "title": "保存到 Postfly",
+    "empty": "没有要保存的内容。请从其他 App 分享照片、文件或链接。",
+    "toLibrary": "去资产库",
+    "linkHint": "链接会在后台打开并保存为文档，进度可在 Activity 中查看。",
+    "project": "项目",
+    "noProject": "不选",
+    "failed": "保存失败，请检查网络后重试。",
+    "save_one": "保存 {{count}} 项",
+    "save_other": "保存 {{count}} 项",
+    "saving": "正在保存…",
+    "cancel": "取消"
+  },
   "extension": {
     "signedOut": {
       "title": "登录后开始收集",

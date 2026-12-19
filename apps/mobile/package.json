@@ -64,6 +64,7 @@
     "expo-network": "catalog:native",
     "expo-router": "catalog:native",
     "expo-secure-store": "catalog:native",
+    "expo-sharing": "catalog:native",
     "expo-splash-screen": "catalog:native",
     "expo-status-bar": "catalog:native",
     "expo-store-review": "catalog:native",
