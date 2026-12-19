@@ -61,6 +61,7 @@
     "expo-linking": "catalog:native",
     "expo-localization": "catalog:native",
     "expo-navigation-bar": "catalog:native",
+    "expo-notifications": "catalog:native",
     "expo-network": "catalog:native",
     "expo-router": "catalog:native",
     "expo-secure-store": "catalog:native",

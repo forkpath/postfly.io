@@ -2064,6 +2064,18 @@ export type I18nTranslations = {
             "saving": string;
             "cancel": string;
         };
+        "push": {
+            "title": string;
+            "description": string;
+            "status": {
+                "on": string;
+                "off": string;
+                "blocked": string;
+                "unavailable": string;
+            };
+            "turnOn": string;
+            "openSettings": string;
+        };
         "extension": {
             "signedOut": {
                 "title": string;

@@ -14,6 +14,7 @@ import { BaseHeader } from '~/modules/common/layout/header'
 import { ScrollView } from '~/modules/common/styled'
 
 import { useProduct } from './product-provider'
+import { enablePush } from './push'
 import { intakeCount } from './shared-items'
 import { useShareIntake } from './use-share-intake'
 
@@ -35,7 +36,11 @@ export function ShareScreen() {
     leave()
   }
   const confirm = async () => {
-    if (await save(projectId)) leave()
+    const links = intake.links.length > 0
+    if (!(await save(projectId))) return
+    // 链接在后台处理，做完会发推送：这是第一次需要通知权限的时候，在这里问。已经答过就不会再弹。
+    if (links) void enablePush({ ask: true })
+    leave()
   }
 
   if (count === 0) {

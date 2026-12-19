@@ -9,6 +9,7 @@ const mockStart = jest.fn()
 const mockReplace = jest.fn()
 const mockIngestUrl = jest.fn()
 const mockClear = jest.fn()
+const mockEnablePush = jest.fn()
 const mockWritten: Array<{ uri: string; text: string }> = []
 let mockShared: SharePayload[] = []
 let mockProjects: Array<{ id: string; name: string }> = []
@@ -62,6 +63,7 @@ jest.mock('~/modules/common/layout/header', () => ({ BaseHeader: () => null }))
 jest.mock('~/modules/common/styled', () => ({
   ScrollView: jest.requireActual<typeof import('react-native')>('react-native').ScrollView
 }))
+jest.mock('~/modules/product/push', () => ({ enablePush: (options: unknown) => mockEnablePush(options) }))
 jest.mock('~/modules/product/product-provider', () => ({
   useProduct: () => ({ organizationId: 'org-1', uploads: { start: mockStart } })
 }))
@@ -105,6 +107,8 @@ describe('@m1.4 C-3.1 C-3.2 C-3.3 saving what another app shared', () => {
     expect(mockStart).not.toHaveBeenCalled()
     // The share is taken off the system's hands, so it is not offered again.
     expect(mockClear).toHaveBeenCalledTimes(1)
+    // The link is worked on in the background: this is when the phone asks to send notifications.
+    expect(mockEnablePush).toHaveBeenCalledWith({ ask: true })
   })
 
   it('queues shared files and a note for upload under the chosen project, in two taps', async () => {
@@ -115,6 +119,8 @@ describe('@m1.4 C-3.1 C-3.2 C-3.3 saving what another app shared', () => {
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/dashboard/library'))
     expect(mockIngestUrl).not.toHaveBeenCalled()
+    // Files upload while the app is in view: nothing to be notified about, so no permission prompt.
+    expect(mockEnablePush).not.toHaveBeenCalled()
     expect(mockStart).toHaveBeenCalledTimes(1)
     const [candidates, destination] = mockStart.mock.calls[0] ?? []
     expect(destination).toEqual({ projectId: PROJECT })
