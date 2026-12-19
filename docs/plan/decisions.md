@@ -58,6 +58,7 @@
 | D-047 | 2026-12-20 | M1.4 | 分享链接：服务端抓取网页并转成文档，直链图片存成图片，其余类型拒绝               | 待复盘 |
 | D-048 | 2026-12-20 | M1.4 | 分享入口：用 Expo 官方的分享接收，分享后打开 Postfly 的保存页                    | 待复盘 |
 | D-049 | 2026-12-20 | M1.4 | 通知与推送：只通知「发起后离开」的任务，经 Expo 推送服务发送，默认关闭           | 待复盘 |
+| D-050 | 2026-12-20 | M1.4 | 手机端推送：第一次分享链接后才询问通知权限，点开推送直达资产                     | 待复盘 |
 
 ## D-001 决策记录放在仓库
 
@@ -764,3 +765,31 @@
   - **真实推送没有发送过**：自动化测试覆盖了通知范围、去重、令牌清理、接口的权限隔离和发往 Expo 的请求格式（按 Expo 文档编写）；与 Expo 服务的真实往返、手机上收到推送，要等手机端完成并配好凭据后在真机走查（M1.4-A2）。
 - **需要你提供**（手机端改动合并后才用得上）：Apple 推送密钥（APNs）和 Firebase 项目的 `google-services.json` 与服务账号密钥，上传到 EAS；之后在两台服务器的 `.env` 里加 `PUSH_PROVIDER=expo`。
 - **如果要改**：通知哪些任务在 `services/worker/src/notify/job-finished.handler.ts` 的 `shouldNotify` 和 `libs/asset-contract/src/lib/notification.ts` 的 `NOTIFY_JOB_TYPES`；推送文案在 `services/worker/src/notify/push-text.ts`；换推送通道在 `services/worker/src/notify/push-sender.ts`。
+
+## D-050 手机端推送：第一次分享链接后才询问通知权限，点开推送直达资产
+
+- **背景**：D-049 做完了推送的服务端。手机端还需要：向用户申请通知权限、把这台手机登记到服务端、用户点开推送后带到对应的内容。验收项 M1.4-A2、交付物 M1.4-D5。
+- **选择**：
+  - **什么时候询问通知权限**：不在首次打开应用时问。用户第一次把一条链接分享到 Postfly 并保存成功后才弹系统的询问，因为这是第一件「交给后台、做完要叫你回来」的事。用户也可以在 设置 → 通用 → 通知 里主动打开。只分享文件或文字时不问（上传时应用就在眼前）。
+  - **用户拒绝之后**不再弹询问；设置页显示「已在系统设置里关闭」和一个跳到系统设置的按钮。
+  - **每次启动都重新登记**（不弹询问，只在已经允许时做）：服务端的记录跟着当前登录的人和手机语言走。
+  - **退出登录时注销这台手机**：先通知服务端不再向它推送，再退出；注销失败不拦着退出。
+  - **点开推送**：任务成功且资产在当前工作区时直接打开这个资产；任务失败、资产在别的工作区或不明确时打开资产库。同时把这条通知标为已读。
+  - **应用开着时收到推送**也显示横幅，不响铃、不改角标。
+  - **拿不到推送地址的设备**（模拟器、没有 Google 服务的 Android 手机、还没配好推送凭据的安装包）在设置页显示「这台设备暂时收不到通知」，其余功能不受影响。
+  - 用 Expo 官方的 `expo-notifications`，与服务端选的 Expo 推送服务配套。Android 的 Firebase 配置文件不进仓库，构建时由环境变量 `GOOGLE_SERVICES_JSON`（EAS 的文件型环境变量）提供；没有它也能构建，只是 Android 收不到推送。
+- **理由**：
+  - 首次打开就要通知权限，用户还不知道会收到什么，拒绝率高，而 iOS 上拒绝之后应用不能再问。等到用户刚做完一件需要被通知的事再问，理由是现成的。
+  - 一台手机只属于当前登录的人，所以退出时必须注销，否则上一个人的通知会推到下一个人手上。
+- **代价与风险**：
+  - **没有在真机上运行过**。自动化测试覆盖了：询问的时机、拒绝后的状态、登记内容（地址、平台、语言）、退出时注销、点开推送的去向和只跳转一次、设置页的三种状态。系统询问弹窗、真实推送地址的获取、推送到达与点开，要在真机走查（M1.4-A2）。
+  - 退出登录的入口目前只有设置页一个；如果登录状态是被服务端作废的（比如在别处改了密码），这台手机不会主动注销，要等下一个人登录并登记后才换归属，或推送服务回报设备失效后被清理。
+  - 点开失败任务的推送只到资产库，看不到失败原因；等 Activity 页（M1.4-D6）做完后改为打开 Activity。
+  - iOS 的推送需要签名里带「Push Notifications」能力：自动签名或 EAS Build 会自动加上；手动管理描述文件时要在 Apple 开发者后台为 `io.postfly.mobile` 打开。
+  - 中国大陆 Android 手机的问题同 D-049：没有 Google 服务就收不到推送。
+- **需要你提供**（真机走查推送之前）：
+  1. Apple 推送密钥（APNs，`.p8` 文件）：在 Apple 开发者后台 Keys 里创建，上传到 EAS（`eas credentials`，选 iOS → Push Notifications）。
+  2. Firebase 项目里为 Android 应用 `io.postfly.mobile` 生成的 `google-services.json`：作为 EAS 的文件型环境变量 `GOOGLE_SERVICES_JSON` 上传。
+  3. 同一个 Firebase 项目的服务账号密钥（FCM V1）：上传到 EAS（`eas credentials`，选 Android → Google Service Account）。
+  4. 以上配好后，在两台服务器的 `.env` 里加 `PUSH_PROVIDER=expo`（由我来加也可以，生产环境需要你先同意）。
+- **如果要改**：询问时机在 `apps/mobile/src/modules/product/share-screen.tsx` 的 `confirm`；登记与注销在 `apps/mobile/src/modules/product/push.ts`；点开后的去向在 `apps/mobile/src/modules/product/use-push.ts` 的 `pushDestination`；设置页在 `apps/mobile/src/app/dashboard/(user)/settings/general/notifications.tsx`。

@@ -6,6 +6,7 @@ import { pathsConfig } from '~/config/paths'
 import { authClient } from '~/lib/auth'
 import { Spinner } from '~/modules/common/spinner'
 import { ProductProvider } from '~/modules/product/product-provider'
+import { usePush } from '~/modules/product/use-push'
 import { usePendingShare } from '~/modules/product/use-share-intake'
 
 /** 登录后还有没处理的分享时，带用户去保存页。 */
@@ -15,6 +16,12 @@ function PendingShare() {
     pathname,
     useCallback(() => router.push(pathsConfig.dashboard.user.share), [])
   )
+  return null
+}
+
+/** 登记这台手机接收推送，并在用户点开推送时带去对应的页面。 */
+function Push() {
+  usePush(useCallback((path: string) => router.push(path as never), []))
   return null
 }
 
@@ -34,6 +41,7 @@ export default function DashboardLayout() {
   return (
     <ProductProvider>
       <PendingShare />
+      <Push />
       <Stack
         screenOptions={{
           animation: 'fade',

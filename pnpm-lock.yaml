@@ -208,6 +208,9 @@ catalogs:
     expo-network:
       specifier: 58.0.6
       version: 58.0.6
+    expo-notifications:
+      specifier: 58.1.11
+      version: 58.1.11
     expo-router:
       specifier: 58.0.34
       version: 58.0.34
@@ -1294,10 +1297,10 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@wxt-dev/auto-icons':
         specifier: 1.1.2
-        version: 1.1.2(@types/node@24.12.2)(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)))
+        version: 1.1.2(@types/node@24.12.2)(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))))
       '@wxt-dev/module-react':
         specifier: ^1.2.2
-        version: 1.2.2(babel-plugin-react-compiler@1.0.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)))
+        version: 1.2.2(babel-plugin-react-compiler@1.0.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))))
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
@@ -1315,7 +1318,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@26.1.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))
       wxt:
         specifier: ^0.21.4
-        version: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0))
+        version: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1)))
 
   apps/mobile:
     dependencies:
@@ -1472,6 +1475,9 @@ importers:
       expo-network:
         specifier: catalog:native
         version: 58.0.6(expo@58.1.1)(react@19.3.0)
+      expo-notifications:
+        specifier: catalog:native
+        version: 58.1.11(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
       expo-router:
         specifier: catalog:native
         version: 58.0.34(dd83ad63a92b7da9b50a66e3991d648c)
@@ -10298,6 +10304,9 @@ packages:
     peerDependencies:
       '@babel/core': ^7.11.0 || ^8.0.0-beta.1 || ^8.0.0
 
+  badgin@1.2.3:
+    resolution: {integrity: sha512-NQGA7LcfCpSzIbGRbkgjgdWkjy7HI+Th5VLxTJfW5EeaAf3fnS+xWQaQOCYiny+q6QSvxqoSO04vCx+4u++EJw==}
+
   balanced-match@1.0.2:
     resolution: {integrity: sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==}
 
@@ -12421,6 +12430,13 @@ packages:
     peerDependencies:
       expo: '*'
       react: '*'
+
+  expo-notifications@58.1.11:
+    resolution: {integrity: sha512-ksnhOJ3P8vZxYD5gZ1FkYbFwQVpi/wN6Bw4kvC6ZP1I+V27kEYpZfz6fCoJ9HF7uSMlH2T0ISB9D0fhlCGH0Mw==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
+      react-native: '*'
 
   expo-router@58.0.34:
     resolution: {integrity: sha512-Wo6x2L6QKKIwiPq5wuIQMwlNfRV1BLmwWFcoFHtc0UVV2kQc8r6iu3DxRV+mw0rlIlzQfCQXa7jh4So/1rXvKw==}
@@ -29691,11 +29707,11 @@ snapshots:
       expect: 30.5.2
     optional: true
 
-  '@wxt-dev/auto-icons@1.1.2(@types/node@24.12.2)(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)))':
+  '@wxt-dev/auto-icons@1.1.2(@types/node@24.12.2)(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))))':
     dependencies:
       defu: 6.1.5
       sharp: 0.35.5(@types/node@24.12.2)
-      wxt: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0))
+      wxt: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1)))
     transitivePeerDependencies:
       - '@types/node'
 
@@ -29704,11 +29720,11 @@ snapshots:
       '@types/filesystem': 0.0.36
       '@types/har-format': 1.2.16
 
-  '@wxt-dev/module-react@1.2.2(babel-plugin-react-compiler@1.0.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)))':
+  '@wxt-dev/module-react@1.2.2(babel-plugin-react-compiler@1.0.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))))':
     dependencies:
       '@vitejs/plugin-react': 6.1.1(babel-plugin-react-compiler@1.0.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))
       vite: 8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1)
-      wxt: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0))
+      wxt: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1)))
     transitivePeerDependencies:
       - '@rolldown/plugin-babel'
       - babel-plugin-react-compiler
@@ -30526,6 +30542,8 @@ snapshots:
       '@babel/core': 7.29.7
       babel-plugin-jest-hoist: 30.5.0
       babel-preset-current-node-syntax: 1.2.0(@babel/core@7.29.7)
+
+  badgin@1.2.3: {}
 
   balanced-match@1.0.2: {}
 
@@ -32782,6 +32800,20 @@ snapshots:
     dependencies:
       expo: 58.1.1(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.18)(expo-router@58.0.34)(react-dom@19.3.0(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
       react: 19.3.0
+
+  expo-notifications@58.1.11(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@6.0.3):
+    dependencies:
+      '@expo/image-utils': 0.12.7(typescript@6.0.3)
+      abort-controller: 3.0.0
+      badgin: 1.2.3
+      expo: 58.1.1(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.18)(expo-router@58.0.34)(react-dom@19.3.0(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+      expo-application: 58.1.2(expo@58.1.1)
+      expo-constants: 58.0.16(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0))(typescript@6.0.3)
+      react: 19.3.0
+      react-native: 0.88.1(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.0)
+    transitivePeerDependencies:
+      - supports-color
+      - typescript
 
   expo-router@58.0.34(dd83ad63a92b7da9b50a66e3991d648c):
     dependencies:
@@ -39751,7 +39783,7 @@ snapshots:
 
   unicorn-magic@0.3.0: {}
 
-  unimport@6.5.0(esbuild@0.27.2)(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)):
+  unimport@6.5.0(esbuild@0.27.2)(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))):
     dependencies:
       acorn: 8.19.0
       escape-string-regexp: 5.0.0
@@ -39765,7 +39797,7 @@ snapshots:
       scule: 1.3.0
       strip-literal: 4.0.0
       tinyglobby: 0.2.17
-      unplugin: 3.4.0(esbuild@0.27.2)(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0))
+      unplugin: 3.4.0(esbuild@0.27.2)(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1)))
       unplugin-utils: 0.3.2
     optionalDependencies:
       oxc-parser: 0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
@@ -39808,7 +39840,7 @@ snapshots:
       pathe: 2.0.3
       picomatch: 4.0.7
 
-  unplugin@3.4.0(esbuild@0.27.2)(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)):
+  unplugin@3.4.0(esbuild@0.27.2)(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       picomatch: 4.0.7
@@ -39817,7 +39849,7 @@ snapshots:
       esbuild: 0.27.2
       rolldown: 1.2.19
       vite: 8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1)
-      webpack: 5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)
+      webpack: 5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))
 
   unplugin@3.4.0(esbuild@0.27.2)(rolldown@1.2.19)(vite@8.3.7(@types/node@26.6.5)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.0))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))):
     dependencies:
@@ -40621,7 +40653,7 @@ snapshots:
       is-wsl: 3.1.1
       powershell-utils: 0.2.1
 
-  wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)):
+  wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))):
     dependencies:
       '@1natsu/wait-element': 4.2.0
       '@aklinker1/rollup-plugin-visualizer': 5.12.0
@@ -40651,7 +40683,7 @@ snapshots:
       tiny-open: 1.3.0
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
-      unimport: 6.5.0(esbuild@0.27.2)(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0))
+      unimport: 6.5.0(esbuild@0.27.2)(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1)))
       vite: 8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1)
     optionalDependencies:
       eslint: 10.9.1(jiti@2.7.0)

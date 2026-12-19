@@ -363,6 +363,18 @@
     "saving": "正在保存…",
     "cancel": "取消"
   },
+  "push": {
+    "title": "通知",
+    "description": "你交给后台的事情做完时，在这台手机上收到通知：分享的链接、保存的视频。",
+    "status": {
+      "on": "这台手机已开启通知。",
+      "off": "通知未开启。",
+      "blocked": "系统设置里已关闭 Postfly 的通知。",
+      "unavailable": "这台设备暂时收不到 Postfly 的通知。"
+    },
+    "turnOn": "开启通知",
+    "openSettings": "打开系统设置"
+  },
   "extension": {
     "signedOut": {
       "title": "登录后开始收集",

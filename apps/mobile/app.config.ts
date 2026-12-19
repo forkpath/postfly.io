@@ -51,6 +51,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: isE2E ? 'io.postfly.mobile.e2e' : 'io.postfly.mobile',
+    // Firebase 配置文件：有它 Android 才拿得到推送地址。文件不进仓库，由 EAS 的文件型环境变量提供。
+    ...(process.env.GOOGLE_SERVICES_JSON && { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }),
     adaptiveIcon: {
       monochromeImage: './public/images/icon/android/monochrome.png',
       foregroundImage: './public/images/icon/android/adaptive.png',
@@ -114,6 +116,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         enableBackgroundRecording: false
       }
     ],
+    // 任务完成的推送（M1.4-D5）。Android 的通知图标与颜色用默认值。
+    'expo-notifications',
     'expo-web-browser',
     '@react-native-google-signin/google-signin',
     'expo-localization',

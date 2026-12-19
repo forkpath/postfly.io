@@ -363,6 +363,18 @@
     "saving": "Saving…",
     "cancel": "Cancel"
   },
+  "push": {
+    "title": "Notifications",
+    "description": "Get a notification on this phone when something you left running is done: a link you shared, a video you saved.",
+    "status": {
+      "on": "Notifications are on for this phone.",
+      "off": "Notifications are off.",
+      "blocked": "Notifications are turned off for Postfly in your phone's settings.",
+      "unavailable": "This device can't receive notifications from Postfly right now."
+    },
+    "turnOn": "Turn on notifications",
+    "openSettings": "Open settings"
+  },
   "extension": {
     "signedOut": {
       "title": "Sign in to start saving",

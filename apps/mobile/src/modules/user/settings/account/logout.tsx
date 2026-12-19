@@ -11,6 +11,7 @@ import { authClient } from '~/lib/auth'
 import { auth } from '~/modules/auth/lib/api'
 import { SettingsTile } from '~/modules/common/settings-tile'
 import { Spinner } from '~/modules/common/spinner'
+import { disablePush } from '~/modules/product/push'
 
 export const Logout = () => {
   const { t } = useTranslation(['common', 'auth'])
@@ -37,7 +38,8 @@ export const Logout = () => {
             {
               text: t('logout.cta'),
               style: 'destructive',
-              onPress: () => signOut.mutate(undefined)
+              // 先让服务端停止向这台手机推送，再退出；停不掉也不拦着退出。
+              onPress: () => void disablePush().then(() => signOut.mutate(undefined))
             }
           ])
         }}
