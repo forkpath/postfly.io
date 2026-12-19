@@ -490,4 +490,30 @@
   - 暂存的内容按补传时的选择归档，可能和右键那一刻的选择不同。
   - 「最近收集」与 Home 条数不同（10 与 8），顺序和内容相同。
   - 之前已入库、来源地址不是网页的资产不受影响，只是详情里不显示链接。
-- **如果要改**：选择的读写与规则在 `apps/extension/src/lib/capture/target.ts`（标签上限 `TARGET_MAX_TAGS`），发送时的使用与被删后的回退在 `src/app/background/capture.ts` 的 `upload`；弹窗界面在 `src/modules/capture/popup-library.tsx`（条数 `POPUP_RECENT_LIMIT`，刷新间隔 `POPUP_POLL_MS`）；代取图片的归档在 engine `JobUseCases.ingestImage` 与 worker `ingest-image.job.ts` 的 `filing`；文章图片跟随项目在 `ingest-web.job.ts`；资产库的地址参数在 `apps/web/src/routes/_app/library.tsx`；来源链接在 `libs/studio/src/modules/product/library/asset-detail.tsx`。
+- **如果要改**：选择的读写与规则在 `apps/extension/src/lib/capture/target.ts`（标签上限 `TARGET_MAX_TAGS`），发送时的使用与被删后的回退在 `src/app/background/capture.ts` 的 `upload`；弹窗界面在 `src/modules/capture/popup-library.tsx`（条数 `POPUP_RECENT_LIMIT`，刷新间隔 `POPUP_POLL_MS`）；代取图片的归档在 engine `JobUseCases.ingestImage` 与 worker `ingest-image.job.ts` 的 `existingFiling`；文章图片跟随项目在 `ingest-web.job.ts`；资产库的地址参数在 `apps/web/src/routes/_app/library.tsx`；来源链接在 `libs/studio/src/modules/product/library/asset-detail.tsx`。
+
+## D-038 视频转储（服务端）：总开关加每站一个开关，全部默认关闭；识别规则由服务端下发；用 yt-dlp 在 worker 下载
+
+- **背景**：需求 C-1.4 要求插件在特定站点转储视频（YouTube、Bilibili、小红书网页版、X）。计划写明「站点适配规则由服务端下发」「worker 的 `ingest.video` 在服务端解析下载」「每个站点一个开关，默认关闭，法务确认后逐站打开」，验收 A8 要求「只改服务端规则（不发版）即可让横幅在新的页面结构上出现」。这一条先做服务端；插件里的横幅在下一个 PR。
+- **选择**：
+  - **开关**：保留总开关 `extension.video-capture`，新增四个站点开关 `extension.video-capture.{youtube,bilibili,xiaohongshu,x}`。总开关与站点开关**都打开**，这个站点才算开。五个开关默认全关，代码合并、部署后产品行为不变。
+  - **规则**：每个站点一条规则：域名列表（精确匹配）、视频页地址的正则（匹配路径加查询串）、播放器的 CSS 选择器（给插件用，可空）。四条内置规则写在 `@libs/asset-contract`；新表 `public.video_site_rule` 里有某站点的行时，用它整条替换内置规则。站点改版时改这一行即可，不用发新版插件，也不用重新部署服务。写错格式的行被忽略（退回内置规则），不会让接口报错。
+  - **下发**：`GET /api/v1/video-sites` 匿名可读，只返回已打开站点的规则；全关时是空列表。和开关接口一样缓存 15 秒。
+  - **受理**：`POST /api/v1/organizations/:id/ingest/video`（任务 id 由客户端生成，重复请求只建一个任务，与代取图片相同）。engine 用同一份「已打开站点的规则」判断：地址不是已打开站点的视频页就拒绝（400 `site_not_enabled`），所以客户端要不到横幅之外的东西。项目与标签的归档规则与代取图片相同。
+  - **下载**：worker 的 `ingest.video` 用 `yt-dlp` 下载（镜像里固定版本，合并音视频用已有的 ffmpeg），优先 H.264 的 MP4，这样各浏览器直接能播。只取一个视频（不取播放列表），不读机器上的任何配置，不带任何 cookie（只能下载不登录就能看的公开视频），不下载直播。单个视频上限 2 GB，下载最长 30 分钟。
+  - **执行时再查一次开关**：任务开始时按当时的开关和规则再判断一次。关掉一个站点后，已经排队的任务也不会再下载。
+  - **入库**：与上传相同：文件进对象存储，资产类型为视频、来源为插件、来源地址是视频页地址，标题用站点给出的视频标题（没有就用页面标题），随后走普通的读取信息与生成预览。任务重跑不会重复下载或重复建资产。
+  - **失败**：视频不公开、已删除、需要登录、超过上限或是直播时任务直接失败，不重试；网络类错误按普通任务重试。Activity 里有对应的中文、英文原因。
+- **理由**：
+  - 两层开关：法务按站点逐个确认时只动站点开关；出现任何问题时关总开关一步全停。
+  - 规则只有域名、正则和选择器三样数据，不含可执行代码，下发给插件是安全的；服务端和插件用同一个匹配函数。
+  - yt-dlp 是这类下载事实上的标准工具，四个站点都支持，站点改版后通常很快有新版本；自己为四个站点各写一套解析不现实。
+  - 在服务端下载而不是在页面里抓流：这些站点的视频是分段流，页面里拿不到完整文件；服务端下载也不占用户的带宽和时间。
+- **代价与风险**：
+  - **法律与平台条款**：下载这些站点的视频可能违反其服务条款，内容本身可能受版权保护。因此默认全关，需要你（法务）确认后逐站打开；插件横幅会提示「仅转储你拥有或已获授权的内容」（下一个 PR）。**在你确认之前不要在生产环境打开任何站点开关。**
+  - 服务器出口 IP 可能被站点限速或要求验证（数据中心 IP 在 YouTube 上尤其常见），届时该站点的任务会失败。真实站点的下载只能在走查时验证（A7），自动化测试用替身代替 yt-dlp。
+  - yt-dlp 版本固定在 worker 镜像里（`docker/worker.Dockerfile`），站点改版导致下载失败时需要升版本并重新部署 worker。
+  - 需要登录、会员、年龄验证的视频下载不了。
+  - 还没有按工作区的用量与并发限制（和代取图片一样，随套餐与额度一起做）；一个视频最大 2 GB，会占 worker 的临时磁盘。
+  - 规则与开关的修改目前只能直接改库，没有管理界面。
+- **如果要改**：开关在 `libs/platform-contract/src/lib/feature-flags.ts`；规则格式、内置规则、匹配与「哪些站点算开」在 `libs/asset-contract/src/lib/video-site.ts`（上限 `INGEST_VIDEO_MAX_BYTES`）；下发与缓存在 engine `application/queries/platform/get-video-sites.query.ts`；受理在 `JobUseCases.ingestVideo`；下载命令行与失败归类在 `services/worker/src/jobs/video-fetch.ts`，任务在 `ingest-video.job.ts`（时限 `FETCH_TIMEOUT_MS`）；yt-dlp 版本在 `docker/worker.Dockerfile`，可执行文件路径可用 `YT_DLP_PATH` 指定。打开开关和改规则的 SQL 见 `libs/platform-contract/README.md`。
