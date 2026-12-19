@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { PendingSignIn, SignInProblem } from '~/lib/auth/device-sign-in'
 
 import { useEffect } from 'react'
@@ -13,12 +14,12 @@ import { clearAuthToken } from '~/lib/auth/token'
 import { Message, sendMessage } from '~/lib/messaging'
 import { StorageKey, useStorage } from '~/lib/storage'
 
+import { PopupLibrary } from './popup-library'
+
 export type PopupStatus = 'loading' | 'signedOut' | 'approving' | 'signedIn'
 
 interface PopupContentProps {
   readonly status: PopupStatus
-  /** Web 端的站点地址，Library 在那里打开。 */
-  readonly webUrl: string
   /** 等待在网页上批准的登录；只在 `approving` 时需要。 */
   readonly pending?: PendingSignIn | null
   /** 上一次登录没成功的原因。 */
@@ -27,20 +28,22 @@ interface PopupContentProps {
   readonly starting?: boolean
   readonly onSignIn?: () => void
   readonly onCancel?: () => void
+  /** 登录后显示的内容：归档选择与最近收集。 */
+  readonly library?: ReactNode
 }
 
 /**
  * 弹窗主体：未登录时点「登录」，插件拿到一个代码并打开网页确认页；批准后插件得到自己的会话。
- * 登录后显示「最近收集」，目前只有空状态。
+ * 登录后显示 `library`（见 popup-library.tsx）。
  */
 export const PopupContent = ({
   status,
-  webUrl,
   pending,
   problem,
   starting = false,
   onSignIn,
-  onCancel
+  onCancel,
+  library
 }: PopupContentProps) => {
   const { t } = useTranslation('product')
 
@@ -98,30 +101,7 @@ export const PopupContent = ({
     )
   }
 
-  return (
-    <main className="flex w-full flex-col gap-3" data-testid="popup-signed-in">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-base font-medium">{t('extension.recent.title')}</h1>
-        <a
-          href={`${webUrl}/library`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary text-sm underline-offset-4 hover:underline"
-          data-testid="popup-open-library"
-        >
-          {t('extension.openLibrary')}
-        </a>
-      </div>
-      <div
-        className="border-border flex flex-col items-center gap-2 rounded-2xl border border-dashed px-4 py-8 text-center"
-        data-testid="popup-recent-empty"
-      >
-        <Icons.LayoutGrid className="text-muted-foreground size-6" />
-        <p className="text-sm font-medium">{t('extension.recent.emptyTitle')}</p>
-        <p className="text-muted-foreground text-sm text-pretty">{t('extension.recent.emptyDescription')}</p>
-      </div>
-    </main>
-  )
+  return <>{library}</>
 }
 
 interface SessionView {
@@ -197,12 +177,12 @@ export const PopupHome = () => {
   return (
     <PopupContent
       status={popupStatusOf(state)}
-      webUrl={appConfig.url}
       pending={pending.data}
       problem={problem.data}
       starting={start.isPending}
       onSignIn={() => start.mutate()}
       onCancel={() => cancel.mutate()}
+      library={<PopupLibrary webUrl={appConfig.url} />}
     />
   )
 }

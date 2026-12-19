@@ -2,6 +2,7 @@ import type { ClipRead } from '~/lib/capture/clip'
 import type { ImageRead } from '~/lib/capture/image'
 import type { PendingCapture } from '~/lib/capture/queue'
 import type { CaptureNotice, ClipClick, ImageClick, UploadOutcome } from '~/lib/capture/save-image'
+import type { Filing } from '~/lib/capture/target'
 import type { ToastTone } from '~/lib/capture/toast'
 
 import { browser } from 'wxt/browser'
@@ -17,6 +18,7 @@ import { MAX_IMAGE_BYTES, readImageInPage } from '~/lib/capture/image'
 import { productText } from '~/lib/capture/messages'
 import { createIndexedDbQueue } from '~/lib/capture/queue'
 import { createCapture } from '~/lib/capture/save-image'
+import { filingOf, filingRequest, isFiled, isUnknownFiling } from '~/lib/capture/target'
 import { showToastInPage } from '~/lib/capture/toast'
 import { uploadOutcomeOf } from '~/lib/capture/upload-outcome'
 import { currentOrganizationId } from '~/lib/capture/workspace'
@@ -85,33 +87,53 @@ async function readClip({ tabId, frameId, mode }: ClipClick): Promise<ClipRead> 
   }
 }
 
+/** Sends one capture, filed as given. */
+async function send(capture: PendingCapture, organizationId: string, filing: Filing): Promise<boolean> {
+  const details = {
+    ...(capture.sourceUrl ? { sourceUrl: capture.sourceUrl } : {}),
+    ...(capture.sourceTitle ? { sourceTitle: capture.sourceTitle } : {}),
+    ...filingRequest(filing)
+  }
+  if (capture.bytes) {
+    await uploadAsset(apiClient, {
+      organizationId,
+      source: capture.bytes,
+      request: { filename: capture.filename, mime: capture.mime, source: 'extension', ...details }
+    })
+    return true
+  }
+  if (capture.imageUrl) {
+    // The capture's id names the download, so sending a waiting capture again starts nothing new.
+    await contentRequests.ingestImage(apiClient, {
+      organizationId,
+      id: capture.id,
+      url: capture.imageUrl,
+      ...details,
+      // A page address past the limit is left out rather than costing the capture.
+      ...(capture.sourceUrl && capture.sourceUrl.length > INGEST_URL_MAX_LENGTH ? { sourceUrl: undefined } : {})
+    })
+    return true
+  }
+  return false
+}
+
+/**
+ * Captures go where the popup last said: the project and tags are read when the capture is sent,
+ * so one that waited for a sign-in is filed by the choice made after it.
+ */
 async function upload(capture: PendingCapture): Promise<UploadOutcome> {
   try {
     const organizationId = await currentOrganizationId()
-    const source = {
-      ...(capture.sourceUrl ? { sourceUrl: capture.sourceUrl } : {}),
-      ...(capture.sourceTitle ? { sourceTitle: capture.sourceTitle } : {})
+    const target = getStorage(StorageKey.CAPTURE_TARGET)
+    const filing = filingOf(await target.getValue(), organizationId)
+    try {
+      return (await send(capture, organizationId, filing)) ? 'saved' : 'rejected'
+    } catch (error) {
+      if (!isFiled(filing) || !isUnknownFiling(error)) throw error
+      // The project or a tag was deleted on the web: forget the choice and save the capture unfiled.
+      await target.removeValue()
+      return (await send(capture, organizationId, { projectId: null, tagIds: [] })) ? 'saved' : 'rejected'
     }
-    if (capture.bytes) {
-      await uploadAsset(apiClient, {
-        organizationId,
-        source: capture.bytes,
-        request: { filename: capture.filename, mime: capture.mime, source: 'extension', ...source }
-      })
-    } else if (capture.imageUrl) {
-      // The capture's id names the download, so sending a waiting capture again starts nothing new.
-      await contentRequests.ingestImage(apiClient, {
-        organizationId,
-        id: capture.id,
-        url: capture.imageUrl,
-        ...source,
-        // A page address past the limit is left out rather than costing the capture.
-        ...(capture.sourceUrl && capture.sourceUrl.length > INGEST_URL_MAX_LENGTH ? { sourceUrl: undefined } : {})
-      })
-    } else {
-      return 'rejected'
-    }
-    return 'saved'
   } catch (error) {
     const outcome = uploadOutcomeOf(error)
     // The server no longer accepts the session: forget it, so the popup and the next save agree.

@@ -29,17 +29,17 @@ const session = (overrides: Partial<{ isPending: boolean; hasUser: boolean; fail
 describe('@m1.3 C-1.6 extension popup', () => {
   it('starts the sign-in from the popup instead of sending people to the web sign-in page', () => {
     const onSignIn = vi.fn()
-    render(<PopupContent status="signedOut" webUrl={webUrl} onSignIn={onSignIn} />)
+    render(<PopupContent status="signedOut" onSignIn={onSignIn} library={<p data-testid="library">library</p>} />)
 
     fireEvent.click(screen.getByTestId('popup-sign-in'))
 
     expect(onSignIn).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId('popup-sign-in-problem')).toBeNull()
-    expect(screen.queryByTestId('popup-recent-empty')).toBeNull()
+    expect(screen.queryByTestId('library')).toBeNull()
   })
 
   it('says why the last sign-in did not work and blocks a second start while one is on its way', () => {
-    render(<PopupContent status="signedOut" webUrl={webUrl} problem="denied" starting />)
+    render(<PopupContent status="signedOut" problem="denied" starting />)
 
     expect(screen.getByTestId('popup-sign-in-problem').textContent).toBeTruthy()
     expect(screen.getByTestId('popup-sign-in')).toHaveProperty('disabled', true)
@@ -47,7 +47,7 @@ describe('@m1.3 C-1.6 extension popup', () => {
 
   it('shows the code to compare, a way back to the approval page and a way out while waiting', () => {
     const onCancel = vi.fn()
-    render(<PopupContent status="approving" webUrl={webUrl} pending={pending} onCancel={onCancel} />)
+    render(<PopupContent status="approving" pending={pending} onCancel={onCancel} />)
 
     expect(screen.getByTestId('popup-user-code').textContent).toBe('ABCD2345')
     expect(screen.getByTestId('popup-open-approval').getAttribute('href')).toBe(pending.approvalUrl)
@@ -56,20 +56,19 @@ describe('@m1.3 C-1.6 extension popup', () => {
     expect(screen.queryByTestId('popup-sign-in')).toBeNull()
   })
 
-  it('shows the empty recent saves list and a way to the library once signed in', () => {
-    render(<PopupContent status="signedIn" webUrl={webUrl} />)
+  it('shows the library view once signed in', () => {
+    render(<PopupContent status="signedIn" library={<p data-testid="library">library</p>} />)
 
-    expect(screen.getByTestId('popup-recent-empty')).toBeTruthy()
-    expect(screen.getByTestId('popup-open-library').getAttribute('href')).toBe(`${webUrl}/library`)
+    expect(screen.getByTestId('library')).toBeTruthy()
     expect(screen.queryByTestId('popup-sign-in')).toBeNull()
   })
 
   it('shows neither state while the session is still loading', () => {
-    render(<PopupContent status="loading" webUrl={webUrl} />)
+    render(<PopupContent status="loading" library={<p data-testid="library">library</p>} />)
 
     expect(screen.getByTestId('popup-loading')).toBeTruthy()
     expect(screen.queryByTestId('popup-sign-in')).toBeNull()
-    expect(screen.queryByTestId('popup-recent-empty')).toBeNull()
+    expect(screen.queryByTestId('library')).toBeNull()
   })
 
   it.each([
