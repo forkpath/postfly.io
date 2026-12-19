@@ -135,6 +135,11 @@
       "doc": "文档",
       "type": "类型"
     },
+    "filters": {
+      "title": "筛选",
+      "count_one": "{{count}} 项筛选",
+      "count_other": "{{count}} 项筛选"
+    },
     "upload": "上传",
     "uploading": "正在上传 {{name}}",
     "uploadProgress": "{{percent}}%",
@@ -262,7 +267,10 @@
       "preview": "{{title}} 的预览",
       "previewPending": "正在准备可以在这里播放的版本，可能需要几分钟。",
       "previewUnavailable": "这个文件无法在这里播放，可以下载后打开。",
-      "sourcePage": "来源网页"
+      "sourcePage": "来源网页",
+      "size": "大小",
+      "open": "打开原文件",
+      "openFailed": "打不开这个文件，请再试一次。"
     },
     "source": {
       "upload": "上传",

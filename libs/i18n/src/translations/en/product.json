@@ -135,6 +135,11 @@
       "doc": "Docs",
       "type": "Type"
     },
+    "filters": {
+      "title": "Filters",
+      "count_one": "{{count}} filter",
+      "count_other": "{{count}} filters"
+    },
     "upload": "Upload",
     "uploading": "Uploading {{name}}",
     "uploadProgress": "{{percent}}%",
@@ -262,7 +267,10 @@
       "preview": "Preview of {{title}}",
       "previewPending": "Preparing a version that plays here. This can take a few minutes.",
       "previewUnavailable": "This file can't be played here. Download it to open it.",
-      "sourcePage": "Saved from"
+      "sourcePage": "Saved from",
+      "size": "Size",
+      "open": "Open original",
+      "openFailed": "Couldn't open the file. Try again."
     },
     "source": {
       "upload": "Upload",
