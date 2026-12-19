@@ -1,3 +1,5 @@
+import { resolve } from 'node:path'
+
 import tsconfigPaths from 'vite-tsconfig-paths'
 import { defineConfig } from 'vitest/config'
 
@@ -12,6 +14,14 @@ export default defineConfig(() => ({
     watch: false,
     globals: true,
     environment: 'node',
+    // The Expo plugin's own code runs in specs; only the native modules it imports are replaced.
+    server: { deps: { inline: ['@better-auth/expo'] } },
+    alias: Object.fromEntries(
+      ['react-native', 'expo-constants', 'expo-linking', 'expo-network'].map(name => [
+        name,
+        resolve(import.meta.dirname, 'tests/native-modules.ts')
+      ])
+    ),
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],
     coverage: unitCoverage('libs/auth-client-native')

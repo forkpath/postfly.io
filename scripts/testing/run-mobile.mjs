@@ -2,11 +2,11 @@ import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import { copyFile, cp, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 
 import { verifyMobileBundle } from './mobile-bundle.mjs'
+import { startMobileStubApi } from './mobile-stub-api.mjs'
 import { terminateProcessTree } from './process-tree.mjs'
 
 const platform = process.argv[2]
@@ -122,25 +122,8 @@ function command(
   return completion
 }
 
-const requests = []
-const server = createServer((request, response) => {
-  const path = new URL(request.url, 'http://127.0.0.1').pathname
-  requests.push({ method: request.method, path })
-  response.setHeader('Content-Type', 'application/json')
-  response.setHeader('Cache-Control', 'no-store')
-  // An external signed-out fixture. The app's auth client and navigation are real.
-  if (
-    request.method === 'GET' &&
-    [
-      '/api/auth/get-session',
-      '/api/auth/organization/get-full-organization',
-      '/api/auth/organization/get-active-member'
-    ].includes(path)
-  )
-    return response.end('null')
-  response.statusCode = 404
-  response.end(JSON.stringify({ message: 'No fixture for this request' }))
-})
+// The API the app talks to: a stand-in that checks the session cookie like the real server.
+let stub
 
 const sdk = env.ANDROID_HOME ?? env.ANDROID_SDK_ROOT ?? resolve(env.HOME, 'Library/Android/sdk')
 const adb = resolve(sdk, 'platform-tools/adb')
@@ -189,11 +172,8 @@ try {
     await command(resolve(sdk, 'emulator/emulator'), ['-accel-check'])
   }
 
-  await new Promise((resolveReady, reject) => {
-    server.once('error', reject)
-    server.listen(0, '127.0.0.1', resolveReady)
-  })
-  const port = server.address().port
+  stub = await startMobileStubApi()
+  const port = stub.port
   env.EXPO_PUBLIC_API_BASE_URL = `http://127.0.0.1:${port}`
   env.EXPO_PUBLIC_SITE_URL = env.EXPO_PUBLIC_API_BASE_URL
   workspace = await mkdtemp(resolve(tmpdir(), `postfly-mobile-${platform}-`))
@@ -460,8 +440,15 @@ try {
   )
   if (!(await readFile(resolve(report, 'junit.xml'), 'utf8')).includes('<testcase'))
     throw new Error('Maestro produced no test cases')
+  const { requests, violations } = stub.state
   if (!requests.some(request => request.path === '/api/auth/get-session'))
     throw new Error('The app never reached the signed-out session fixture')
+  // The Library flow must have searched and filtered on the server with the signed-in session.
+  const listed = requests.filter(request => request.session && request.path.endsWith('/assets'))
+  for (const parameter of ['q=', 'projectId=', 'types='])
+    if (!listed.some(request => request.query.includes(parameter)))
+      throw new Error(`The signed-in Library flow never listed assets with ${parameter}`)
+  if (violations.length > 0) throw new Error(`Requests the server would refuse: ${violations.join('; ')}`)
   passed = !interrupted
 } catch (error) {
   console.error(error.message)
@@ -516,11 +503,11 @@ try {
   }
   if (emulator) await emulator.completion.catch(() => undefined)
   if (androidLogcat) await androidLogcat.completion.catch(() => undefined)
-  server.closeAllConnections()
-  await new Promise(resolveClosed => server.close(resolveClosed))
+  if (stub) await stub.close()
   if (workspace) await cleanup(() => rm(workspace, { recursive: true, force: true }))
   await writeFile(resolve(report, 'timings.json'), JSON.stringify(timings, null, 2))
-  await writeFile(resolve(report, 'fixture-requests.json'), JSON.stringify(requests, null, 2))
+  // `unknown` lists requests the stand-in has no answer for: look there first when a flow fails.
+  await writeFile(resolve(report, 'fixture-requests.json'), JSON.stringify(stub?.state ?? {}, null, 2))
   await writeFile(
     resolve(report, 'run.json'),
     JSON.stringify(

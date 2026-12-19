@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { router } from 'expo-router'
 import { View } from 'react-native'
@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage, Button, Icons, Skeleton, Spin, Tex
 
 import { pathsConfig } from '~/config/paths'
 import { authClient } from '~/lib/auth'
+import { PRODUCT_WORKSPACE_KEY } from '~/modules/product/product-provider'
 
 import { CreateOrganizationBottomSheet } from './create-organization'
 import { organization } from './lib/api'
@@ -20,12 +21,15 @@ export const OrganizationPicker = () => {
   const activeOrganization = authClient.useActiveOrganization()
   const activeMember = authClient.useActiveMember()
 
+  const queryClient = useQueryClient()
+
   const setActiveOrganization = useMutation({
     ...organization.mutations.setActive,
     onSuccess: async () => {
       await activeOrganization.refetch()
       await activeMember.refetch()
-      router.replace(pathsConfig.dashboard.organization.index)
+      await queryClient.invalidateQueries({ queryKey: PRODUCT_WORKSPACE_KEY })
+      router.replace(pathsConfig.dashboard.user.index)
     }
   })
 

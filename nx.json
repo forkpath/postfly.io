@@ -202,6 +202,7 @@
     "unitTestGlobals": [
       "{workspaceRoot}/scripts/testing/unit-coverage.mts",
       "{workspaceRoot}/scripts/testing/unit-coverage-thresholds.json",
+      "{workspaceRoot}/scripts/testing/mobile-stub-api.mjs",
       {
         "env": "POSTFLY_TEST_COVERAGE"
       }

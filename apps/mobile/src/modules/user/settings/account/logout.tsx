@@ -6,7 +6,6 @@ import { Alert } from 'react-native'
 import { useTranslation } from '@libs/i18n'
 import { Icons, Text } from '@libs/ui-native'
 
-import { useSetupSteps } from '~/app/(setup)/steps/_layout'
 import { pathsConfig } from '~/config/paths'
 import { authClient } from '~/lib/auth'
 import { auth } from '~/modules/auth/lib/api'
@@ -15,13 +14,11 @@ import { Spinner } from '~/modules/common/spinner'
 
 export const Logout = () => {
   const { t } = useTranslation(['common', 'auth'])
-  const { reset } = useSetupSteps()
   const { refetch } = authClient.useListOrganizations()
 
   const signOut = useMutation({
     ...auth.mutations.signOut,
     onSuccess: async () => {
-      reset()
       await refetch()
       router.replace(pathsConfig.index)
     }

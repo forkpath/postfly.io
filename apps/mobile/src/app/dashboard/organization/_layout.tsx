@@ -5,7 +5,6 @@ import { useTranslation } from '@libs/i18n'
 import { cn } from '@libs/ui-core'
 import { Icons } from '@libs/ui-native'
 
-import { UserHeader } from '~/modules/common/layout/header'
 import { TabBarLabel } from '~/modules/common/styled'
 
 // Expo Router 58 removed the navigator `initialRouteName` prop; keep `index` as the back anchor.
@@ -32,22 +31,7 @@ export default function OrganizationLayout() {
         }
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          header: () => <UserHeader />,
-          title: t('home'),
-          tabBarIcon: ({ focused }) => (
-            <Icons.House
-              size={24}
-              className={cn('text-muted-foreground', {
-                'text-primary': focused
-              })}
-            />
-          ),
-          tabBarLabel: TabBarLabel
-        }}
-      />
+      <Tabs.Screen name="index" options={{ href: null, headerShown: false }} />
 
       <Tabs.Screen
         name="settings"

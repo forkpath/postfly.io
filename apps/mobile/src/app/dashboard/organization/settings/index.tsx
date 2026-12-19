@@ -1,7 +1,3 @@
-import type { QueryClient } from '@tanstack/react-query'
-
-import { useQueryClient } from '@tanstack/react-query'
-
 import Constants from 'expo-constants'
 import * as Linking from 'expo-linking'
 import { router } from 'expo-router'
@@ -15,10 +11,9 @@ import { appConfig } from '~/config/app'
 import { pathsConfig } from '~/config/paths'
 import { SettingsTile } from '~/modules/common/settings-tile'
 import { SafeAreaView, ScrollView } from '~/modules/common/styled'
-import { organization } from '~/modules/organization/lib/api'
 import { OrganizationInfo } from '~/modules/organization/settings/organization-info'
 
-const sections = (queryClient: QueryClient) =>
+const sections = () =>
   [
     [
       {
@@ -32,13 +27,7 @@ const sections = (queryClient: QueryClient) =>
       {
         title: 'account',
         icon: Icons.UserRound,
-        onPress: () => {
-          void queryClient.getMutationCache().build(queryClient, organization.mutations.setActive).execute({
-            organizationId: null
-          })
-
-          router.navigate(pathsConfig.dashboard.user.settings.index)
-        },
+        onPress: () => router.navigate(pathsConfig.dashboard.user.settings.index),
         visible: true
       }
     ],
@@ -82,15 +71,13 @@ const sections = (queryClient: QueryClient) =>
 export default function Settings() {
   const { t } = useTranslation('common')
 
-  const queryClient = useQueryClient()
-
   return (
     <SafeAreaView className="bg-background flex-1">
       <ScrollView className="bg-background flex-1" contentContainerClassName="gap-8 py-6" bounces={false}>
         <OrganizationInfo />
 
         <View className="gap-6">
-          {sections(queryClient).map((section, index) => (
+          {sections().map((section, index) => (
             <View key={index}>
               {section.map(item => (
                 <SettingsTile {...item} key={item.title}>

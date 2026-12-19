@@ -1,7 +1,7 @@
 import type { CreateOrganizationPayload } from '@libs/auth-contract'
 import type { BottomSheetContentRef } from '@libs/ui-native'
 
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema'
 import { router } from 'expo-router'
@@ -33,6 +33,7 @@ import {
 
 import { pathsConfig } from '~/config/paths'
 import { authClient } from '~/lib/auth'
+import { PRODUCT_WORKSPACE_KEY } from '~/modules/product/product-provider'
 
 import { organization } from './lib/api'
 
@@ -65,6 +66,7 @@ export const CreateOrganizationBottomSheet = ({
     }
   })
   const create = useMutation(organization.mutations.create)
+  const queryClient = useQueryClient()
 
   const onSubmit = async (data: CreateOrganizationPayload) => {
     const { slug } = await getSlug.mutateAsync(data)
@@ -78,7 +80,8 @@ export const CreateOrganizationBottomSheet = ({
 
     ref?.current?.dismiss()
     sheet.close()
-    router.replace(pathsConfig.dashboard.organization.index)
+    await queryClient.invalidateQueries({ queryKey: PRODUCT_WORKSPACE_KEY })
+    router.replace(pathsConfig.dashboard.user.index)
   }
 
   return (

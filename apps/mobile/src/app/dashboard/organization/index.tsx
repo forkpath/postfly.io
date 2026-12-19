@@ -1,26 +1,8 @@
-import { View } from 'react-native'
+import { Redirect } from 'expo-router'
 
-import { BuiltWith } from '@libs/ui-native'
+import { pathsConfig } from '~/config/paths'
 
-import { ScrollView } from '~/modules/common/styled'
-import { AreaChart } from '~/modules/home/charts/area'
-import { BarChart } from '~/modules/home/charts/bar'
-import { PieChart } from '~/modules/home/charts/pie'
-
-export default function Home() {
-  return (
-    <ScrollView
-      className="bg-background"
-      contentContainerClassName="gap-4 items-center bg-background px-6 py-2"
-      showsVerticalScrollIndicator={false}
-    >
-      <BarChart />
-      <PieChart />
-      <AreaChart />
-
-      <View className="pt-4 pb-10">
-        <BuiltWith />
-      </View>
-    </ScrollView>
-  )
+/** 工作区没有单独的首页：内容都在产品的标签页里。这里只留成员与设置两页。 */
+export default function OrganizationIndex() {
+  return <Redirect href={pathsConfig.dashboard.user.index} />
 }

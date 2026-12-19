@@ -7,7 +7,6 @@ import { router, useGlobalSearchParams } from 'expo-router'
 
 import { VerificationType } from '@libs/auth-contract'
 
-import { useSetupSteps } from '~/app/(setup)/steps/_layout'
 import { pathsConfig } from '~/config/paths'
 import { Spinner } from '~/modules/common/spinner'
 import { user } from '~/modules/user/lib/api'
@@ -15,13 +14,7 @@ import { user } from '~/modules/user/lib/api'
 import { auth } from './lib/api'
 
 const useVerificationMutations = ({ onSuccess, onError }: { onSuccess?: () => void; onError?: () => void }) => {
-  const { reset } = useSetupSteps()
-  const signOut = useMutation({
-    ...auth.mutations.signOut,
-    onSuccess: () => {
-      reset()
-    }
-  })
+  const signOut = useMutation(auth.mutations.signOut)
 
   return {
     [VerificationType.MAGIC_LINK]: useMutation({

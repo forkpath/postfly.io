@@ -79,6 +79,6 @@ pnpm nx run mobile:e2e:android
 pnpm nx run mobile:e2e:ios
 ```
 
-入口自动构建内嵌 JS 的独立 Release 测试包，创建专用模拟器、安装、执行 Maestro 页面往返与深链接流程，并保存报告和清理。无需生产账户或 EAS 订阅；需要固定版本的 SDK、Java / Xcode。新流程放在 `.maestro/`。
+入口自动构建内嵌 JS 的独立 Release 测试包，创建专用模拟器、安装、执行 Maestro 流程（未登录的页面往返、深链接，以及登录后浏览、搜索、筛选 Library），并保存报告和清理。应用连接的是测试用的服务端替身 `scripts/testing/mobile-stub-api.mjs`：它要求业务请求带登录后的会话 cookie，测试账号和固定的六条资产都在这个文件里；替身没有实现的请求记在报告的 `fixture-requests.json` 的 `unknown` 里，流程失败时先看这里。无需生产账户或 EAS 订阅；需要固定版本的 SDK、Java / Xcode。新流程放在 `.maestro/`。
 
 工具要求、隔离边界和报告见 [设备测试指南](../../docs/development/testing-mobile.md)；实际通过情况见 [项目现状](../../docs/development/status.md)。登录、支付、推送及真机硬件由使用这些能力的项目另做专项验收，Expo export 只验证打包。

@@ -127,6 +127,8 @@ export function LibraryScreen() {
         renderItem={({ item }) => <AssetRow asset={item} />}
         contentContainerClassName="grow pb-6"
         showsVerticalScrollIndicator={false}
+        // 键盘开着时点筛选或条目，第一下就生效，而不是只收起键盘。
+        keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.5}
         onEndReached={() => {
           if (assets.hasNextPage && !assets.isFetchingNextPage) void assets.fetchNextPage()

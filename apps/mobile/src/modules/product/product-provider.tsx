@@ -21,6 +21,9 @@ interface ProductValue {
 
 const ProductContext = createContext<ProductValue | null>(null)
 
+/** 「当前工作区」查询的键前缀。切换或新建工作区后让它失效，标签页就会改用新的工作区。 */
+export const PRODUCT_WORKSPACE_KEY = ['product', 'workspace'] as const
+
 const workspaceClient = {
   listOrganizations: async () =>
     ((await authClient.organization.list({})) as unknown as Array<{ id: string }> | null) ?? [],
@@ -42,8 +45,8 @@ function Ready({ organizationId, children }: { organizationId: string; children:
 }
 
 /**
- * 标签页外层：确定当前工作区（没有就建个人工作区）、启动时拉取功能开关，
- * 并让上传队列跨标签页存活，切到别的页上传也不会中断。
+ * 登录后所有页面的外层：确定当前工作区（没有就建个人工作区）、启动时拉取功能开关，
+ * 并让上传队列跨页面存活，切到别的页上传也不会中断。
  */
 export function ProductProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation('product')
@@ -53,7 +56,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
 
   useQuery(flagQueries.all(api))
   const workspace = useQuery({
-    queryKey: ['product', 'workspace', userId],
+    queryKey: [...PRODUCT_WORKSPACE_KEY, userId],
     queryFn: () =>
       resolveWorkspace(workspaceClient, {
         name: name ? t('workspace.defaultName', { name }) : t('workspace.fallbackName')
