@@ -68,6 +68,25 @@ export function ingestedIds(jobId: string): { assetId: string; versionId: string
 }
 
 /**
+ * The project and tags that were asked for and still exist in this organization: one deleted
+ * while the job waited is left out rather than costing the capture.
+ */
+export async function existingFiling(
+  prisma: Pick<PrismaService, 'project' | 'tag'>,
+  organizationId: string,
+  projectId: string | null,
+  tagIds: readonly string[]
+): Promise<{ projectId: string | null; tagIds: string[] }> {
+  const [project, tags] = await Promise.all([
+    projectId ? prisma.project.findFirst({ where: { id: projectId, organizationId }, select: { id: true } }) : null,
+    tagIds.length > 0
+      ? prisma.tag.findMany({ where: { id: { in: [...tagIds] }, organizationId }, select: { id: true } })
+      : []
+  ])
+  return { projectId: project?.id ?? null, tagIds: tags.map(tag => tag.id) }
+}
+
+/**
  * ingest.image: downloads an image from the public web on a person's behalf (a capture the
  * browser extension could not read inside the page) and adds it to the library like an upload:
  * the original goes to storage, the asset starts as processing, and the usual ingest job reads
@@ -103,7 +122,7 @@ export class IngestImageJob implements JobHandler {
       await report(80)
 
       const owner = { organizationId: job.organizationId, userId: job.userId }
-      const filed = await this.filing(job.organizationId, input.data.projectId, input.data.tagIds)
+      const filed = await existingFiling(this.prisma, job.organizationId, input.data.projectId, input.data.tagIds)
       await this.prisma.$transaction([
         this.prisma.asset.create({
           data: {
@@ -139,26 +158,6 @@ export class IngestImageJob implements JobHandler {
     }
     // The same job as after an upload: dimensions, duplicate check, thumbnail, then ready.
     await this.dispatcher.followUp(job, assetId, 'media.extract-metadata')
-  }
-
-  /**
-   * The project and tags that were asked for and still exist in this organization: one deleted
-   * while the job waited is left out rather than costing the image.
-   */
-  private async filing(
-    organizationId: string,
-    projectId: string | null,
-    tagIds: readonly string[]
-  ): Promise<{ projectId: string | null; tagIds: string[] }> {
-    const [project, tags] = await Promise.all([
-      projectId
-        ? this.prisma.project.findFirst({ where: { id: projectId, organizationId }, select: { id: true } })
-        : null,
-      tagIds.length > 0
-        ? this.prisma.tag.findMany({ where: { id: { in: [...tagIds] }, organizationId }, select: { id: true } })
-        : []
-    ])
-    return { projectId: project?.id ?? null, tagIds: tags.map(tag => tag.id) }
   }
 
   private async download(address: string, referer: string | null): Promise<PublicFetchResult> {

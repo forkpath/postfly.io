@@ -2,7 +2,10 @@
 FROM node:24.14.1-alpine
 
 # ffprobe reads media metadata; later stages use ffmpeg for conversion.
-RUN apk add --no-cache libc6-compat ffmpeg && \
+# yt-dlp downloads videos for ingest.video (it joins streams with ffmpeg). Sites change often:
+# when one stops downloading, raise the version here.
+RUN apk add --no-cache libc6-compat ffmpeg python3 py3-pip && \
+    pip install --no-cache-dir --break-system-packages yt-dlp==2026.12.12 && \
     corepack enable && corepack prepare pnpm@10.34.5 --activate
 
 WORKDIR /app
