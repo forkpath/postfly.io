@@ -226,6 +226,24 @@ describe('@m1.1 library API', () => {
     await expect(contentRequests.ingestImage(api, { organizationId, ...request })).rejects.toThrow()
   })
 
+  it("C-1.4 asks which sites videos can be saved from, and for a page's video to be downloaded", async () => {
+    const rule = { site: 'youtube', hosts: ['www.youtube.com'], pages: ['^/watch'], player: 'video' }
+    const { api, get, post } = apiClient({ status: { jobId } })
+    get.mockResolvedValueOnce({ sites: [rule] })
+    expect(await contentRequests.listVideoSites(api)).toEqual([rule])
+    expect(get).toHaveBeenCalledWith('/video-sites')
+    // A rule the client could not use is not trusted.
+    get.mockResolvedValueOnce({ sites: [{ ...rule, pages: ['('] }] })
+    await expect(contentRequests.listVideoSites(api)).rejects.toThrow()
+
+    const request = { id: jobId, url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', sourceTitle: ' A talk ' }
+    expect(await contentRequests.ingestVideo(api, { organizationId, ...request })).toEqual({ jobId })
+    expect(post).toHaveBeenCalledWith('/organizations/org-1/ingest/video', { ...request, sourceTitle: 'A talk' })
+    post.mockClear()
+    await expect(contentRequests.ingestVideo(api, { organizationId, ...request, url: 'about:blank' })).rejects.toThrow()
+    expect(post).not.toHaveBeenCalled()
+  })
+
   it('asks for a signed download URL per version and validates it', async () => {
     const versionId = '00000000-0000-4000-8000-0000000000aa'
     const download = { url: 'https://s3.test/file?X-Amz-Signature=abc', expiresAt: now }

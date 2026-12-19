@@ -354,7 +354,29 @@
       "menuSelection": "保存选中内容到 Postfly",
       "clipped": "已保存到 Postfly，稍后会成为一篇文档。",
       "clipUnreadable": "Postfly 无法读取这个页面。",
-      "clipTooLarge": "这个页面太大，无法保存。"
+      "clipTooLarge": "这个页面太大，无法保存。",
+      "videoQueued": "Postfly 正在下载这个视频，完成后会出现在你的资产库里。",
+      "videoFailed": "Postfly 无法保存这个页面的视频。"
+    },
+    "video": {
+      "banner": {
+        "title": "把这个视频保存到 Postfly",
+        "notice": "仅转储你拥有或已获授权的内容。",
+        "save": "保存视频",
+        "saving": "保存中…",
+        "dismiss": "暂不"
+      },
+      "sites": {
+        "title": "视频",
+        "description": "Postfly 可以在这些站点提示保存视频。允许某个站点后，它的视频页上会出现提示。",
+        "allow": "允许",
+        "allowed": "已允许",
+        "refused": "浏览器没有允许访问这个站点。",
+        "name": {
+          "bilibili": "哔哩哔哩",
+          "xiaohongshu": "小红书"
+        }
+      }
     },
     "target": {
       "title": "保存到",

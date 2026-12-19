@@ -2056,6 +2056,28 @@ export type I18nTranslations = {
                 "clipped": string;
                 "clipUnreadable": string;
                 "clipTooLarge": string;
+                "videoQueued": string;
+                "videoFailed": string;
+            };
+            "video": {
+                "banner": {
+                    "title": string;
+                    "notice": string;
+                    "save": string;
+                    "saving": string;
+                    "dismiss": string;
+                };
+                "sites": {
+                    "title": string;
+                    "description": string;
+                    "allow": string;
+                    "allowed": string;
+                    "refused": string;
+                    "name": {
+                        "bilibili": string;
+                        "xiaohongshu": string;
+                    };
+                };
             };
             "target": {
                 "title": string;
