@@ -358,6 +358,7 @@ const webE2e = readJson('apps/web-e2e/project.json')
 requireTargetInput(web, 'build', 'viteBuildEnvironment')
 requireTargetInput(desktop, 'build', 'viteBuildEnvironment')
 requireTargetInput(extension, 'build-chrome', 'viteBuildEnvironment')
+requireTargetInput(extension, 'build-edge', 'viteBuildEnvironment')
 requireTargetInput(extension, 'build-firefox', 'viteBuildEnvironment')
 requireTargetInput(mobile, 'export', 'expoBuildEnvironment')
 

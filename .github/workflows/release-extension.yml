@@ -105,7 +105,11 @@ jobs:
       - name: Build extension packages
         run: |
           pnpm nx run extension:build-chrome
+          pnpm nx run extension:build-edge
           pnpm nx run extension:build-firefox
+
+      - name: Check what each package asks for
+        run: node apps/extension/scripts/check-packages.mjs --built
 
       - name: Collect release artifacts
         run: |
