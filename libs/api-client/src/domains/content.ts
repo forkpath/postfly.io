@@ -314,10 +314,14 @@ export const contentMutations = {
 
 // ==================== 上传 ====================
 
-/** 浏览器的 File / Blob、React Native 的 Blob 都满足这个形状。 */
-export interface UploadSource {
+/**
+ * 浏览器的 File / Blob、React Native 的 Blob 都满足这个形状。
+ * `TPart` 是一个分片交给传输函数时的样子：默认是 Blob；移动端整文件单分片上传时是文件本身
+ * （交给系统在后台发送，不读进内存）。
+ */
+export interface UploadSource<TPart = Blob> {
   readonly size: number
-  slice(start: number, end: number): Blob
+  slice(start: number, end: number): TPart
 }
 
 export interface UploadProgress {
@@ -327,12 +331,20 @@ export interface UploadProgress {
   totalBytes: number
 }
 
-/** 把一个分片 PUT 到预签名地址，返回对象存储给出的 ETag。 */
-export type UploadPartTransport = (input: { url: string; body: Blob; signal?: AbortSignal }) => Promise<string>
+/**
+ * 把一个分片 PUT 到预签名地址，返回对象存储给出的 ETag。
+ * 能知道发送进度的传输函数可以调用 `onProgress`（这个分片已发送的字节数），进度条就不必等整片传完才动。
+ */
+export type UploadPartTransport<TPart = Blob> = (input: {
+  url: string
+  body: TPart
+  signal?: AbortSignal
+  onProgress?: (sentBytes: number) => void
+}) => Promise<string>
 
-export interface UploadAssetOptions {
+export interface UploadAssetOptions<TPart = Blob> {
   organizationId: string
-  source: UploadSource
+  source: UploadSource<TPart>
   /** 新上传时必填；续传时可省略。 */
   request?: Omit<CreateUploadReq, 'sizeBytes'>
   /** 传入上一次中断时拿到的 uploadId 即续传，只补对象存储里缺的分片。 */
@@ -341,8 +353,8 @@ export interface UploadAssetOptions {
   concurrency?: number
   signal?: AbortSignal
   onProgress?: (progress: UploadProgress) => void
-  /** 默认用 fetch；测试或需要上传进度细分的端可以替换。 */
-  transport?: UploadPartTransport
+  /** 默认用 fetch（只适用于 Blob 分片）；测试、需要上传进度细分或分片不是 Blob 的端要替换。 */
+  transport?: UploadPartTransport<TPart>
 }
 
 export class UploadPartError extends Error {
@@ -369,9 +381,13 @@ export const fetchUploadPart: UploadPartTransport = async ({ url, body, signal }
  * 分片直传：申请 → 取预签名地址 → 直接 PUT 到对象存储 → 完成。
  * 文件不经过 engine；中断后带上 `resumeUploadId` 再调一次即可续传。
  */
-export async function uploadAsset(api: ApiClient, options: UploadAssetOptions): Promise<CompleteUploadRes> {
+export async function uploadAsset<TPart = Blob>(
+  api: ApiClient,
+  options: UploadAssetOptions<TPart>
+): Promise<CompleteUploadRes> {
   const { organizationId, source, signal, onProgress } = options
-  const transport = options.transport ?? fetchUploadPart
+  // 没给传输函数时分片就是 Blob（见 UploadAssetOptions.transport）。
+  const transport = options.transport ?? (fetchUploadPart as unknown as UploadPartTransport<TPart>)
   const concurrency = Math.max(1, Math.min(options.concurrency ?? 3, 8))
   const uploads = `${base(organizationId)}/uploads`
 
@@ -397,7 +413,13 @@ export async function uploadAsset(api: ApiClient, options: UploadAssetOptions): 
   }
 
   const { uploadId, assetId, partSize, partCount } = session
-  const report = () => onProgress?.({ uploadId, assetId, uploadedBytes, totalBytes: source.size })
+  // 正在传的分片各自已发送的字节数；传完后并入 uploadedBytes。
+  const inFlight = new Map<number, number>()
+  const report = () => {
+    let sending = 0
+    for (const sent of inFlight.values()) sending += sent
+    onProgress?.({ uploadId, assetId, uploadedBytes: uploadedBytes + sending, totalBytes: source.size })
+  }
   report()
 
   const missing: number[] = []
@@ -416,13 +438,28 @@ export async function uploadAsset(api: ApiClient, options: UploadAssetOptions): 
       for (let part = queue.shift(); part; part = queue.shift()) {
         signal?.throwIfAborted()
         const { start, end } = uploadPartRange(source.size, partSize, part.partNumber)
+        const { partNumber } = part
         try {
-          etags.set(part.partNumber, await transport({ url: part.url, body: source.slice(start, end), signal }))
+          etags.set(
+            partNumber,
+            await transport({
+              url: part.url,
+              body: source.slice(start, end),
+              signal,
+              onProgress: sentBytes => {
+                inFlight.set(partNumber, Math.max(0, Math.min(sentBytes, end - start)))
+                report()
+              }
+            })
+          )
         } catch (error) {
+          inFlight.delete(partNumber)
+          report()
           if (signal?.aborted) throw error
           const status = /^HTTP (\d{3})$/.exec(error instanceof Error ? error.message : '')
           throw new UploadPartError(part.partNumber, status ? Number(status[1]) : null, uploadId)
         }
+        inFlight.delete(partNumber)
         uploadedBytes += end - start
         report()
       }

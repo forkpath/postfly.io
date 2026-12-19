@@ -12,12 +12,15 @@ import { UploadPartError } from './content'
 export type UploadState = 'queued' | 'uploading' | 'waiting' | 'done' | 'failed' | 'rejected'
 export type UploadRejection = 'unsupported' | 'tooLarge'
 
-/** 一个待上传的文件。Web 直接给 File；移动端相册只有 uri，用 open 延迟取出 Blob。 */
+/**
+ * 一个待上传的文件。Web 直接给 File（分片是 Blob）；移动端给的是磁盘上的文件，
+ * 分片的样子由该端的传输函数决定（见 useUploadQueue 的 `transport`）。
+ */
 export interface UploadCandidate {
   name: string
   mime: string
   size: number
-  open(): UploadSource | Promise<UploadSource>
+  open(): UploadSource<unknown> | Promise<UploadSource<unknown>>
 }
 
 /** 这一批文件入库时归入的项目和带上的标签。 */

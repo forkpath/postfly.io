@@ -47,10 +47,10 @@ function source(size = 20 * MIB) {
   return { size, slice: vi.fn((start: number, end: number) => ({ size: end - start }) as Blob) }
 }
 
-function apiClient(overrides: { status?: unknown } = {}) {
+function apiClient(overrides: { status?: unknown; session?: unknown } = {}) {
   const get = vi.fn().mockResolvedValue(overrides.status)
   const post = vi.fn(async (url: string, body: { partNumbers?: number[] }) => {
-    if (url.endsWith('/uploads')) return session
+    if (url.endsWith('/uploads')) return overrides.session ?? session
     if (url.endsWith('/parts')) {
       return { parts: body.partNumbers?.map(partNumber => ({ partNumber, url: `https://s3.test/part/${partNumber}` })) }
     }
@@ -337,6 +337,64 @@ describe('uploadAsset', () => {
     expect(progress[0]).toBe(0)
     expect(progress.at(-1)).toBe(20 * MIB)
     expect(result.asset.id).toBe(assetId)
+  })
+
+  it('@m1.4 C-2.3 sends a whole file as one part of any shape and reports progress inside the part', async () => {
+    const size = 20 * MIB
+    const { api, post } = apiClient({ session: { ...session, partSize: size, partCount: 1 } })
+    // What a phone hands over: the file on disk, not a Blob.
+    const file = { uri: 'file:///videos/launch.mp4' }
+    const slice = vi.fn(() => file)
+    const sent: Array<typeof file> = []
+    const progress: number[] = []
+
+    await uploadAsset<typeof file>(api, {
+      organizationId,
+      source: { size, slice },
+      request: { filename: 'launch.mp4', mime: 'video/mp4', singlePart: true },
+      transport: async ({ body, onProgress }) => {
+        sent.push(body)
+        onProgress?.(5 * MIB)
+        onProgress?.(size + 123)
+        return '"etag-whole"'
+      },
+      onProgress: value => progress.push(value.uploadedBytes)
+    })
+
+    expect(post).toHaveBeenNthCalledWith(
+      1,
+      '/organizations/org-1/uploads',
+      { filename: 'launch.mp4', mime: 'video/mp4', sizeBytes: size, source: 'upload', singlePart: true },
+      { signal: undefined }
+    )
+    expect(slice).toHaveBeenCalledExactlyOnceWith(0, size)
+    expect(sent).toEqual([file])
+    // Never more than the file, and the finished part is counted once.
+    expect(progress).toEqual([0, 5 * MIB, size, size])
+    expect(post).toHaveBeenLastCalledWith(
+      `/organizations/org-1/uploads/${uploadId}/complete`,
+      { parts: [{ partNumber: 1, etag: '"etag-whole"' }] },
+      { signal: undefined }
+    )
+  })
+
+  it('takes back the bytes of a part that failed half-way', async () => {
+    const { api } = apiClient()
+    const progress: number[] = []
+
+    await uploadAsset(api, {
+      organizationId,
+      source: source(),
+      concurrency: 1,
+      request: { filename: 'cover.png', mime: 'image/png' },
+      transport: async ({ onProgress }) => {
+        onProgress?.(3 * MIB)
+        throw new Error('HTTP 500')
+      },
+      onProgress: value => progress.push(value.uploadedBytes)
+    }).catch(() => undefined)
+
+    expect(progress).toEqual([0, 3 * MIB, 0])
   })
 
   it('resumes by uploading only the parts object storage does not hold in full', async () => {

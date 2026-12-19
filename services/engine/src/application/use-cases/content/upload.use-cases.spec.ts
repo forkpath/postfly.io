@@ -137,6 +137,14 @@ describe('UploadUseCases', () => {
     expect(h.assets.createUploaded).not.toHaveBeenCalled()
   })
 
+  it('C-2.3 plans the whole file as one part when the client asks for a single part', async () => {
+    const view = await h.uploads.begin(scope, { ...input, singlePart: true })
+
+    expect(view).toMatchObject({ partSize: input.sizeBytes, partCount: 1 })
+    expect(await reason(() => h.uploads.signParts(scope, view.uploadId, [2]))).toBe('invalid:invalid_parts')
+    expect(await h.uploads.signParts(scope, view.uploadId, [1])).toHaveLength(1)
+  })
+
   it('rejects what it cannot store before touching storage', async () => {
     expect(await reason(() => h.uploads.begin(scope, { ...input, mime: 'application/zip' }))).toBe(
       'invalid:unsupported_media_type'

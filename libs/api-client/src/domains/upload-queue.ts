@@ -1,4 +1,5 @@
 import type { ApiClient } from '../lib/client'
+import type { UploadPartTransport } from './content'
 import type { UploadCandidate, UploadDestination, UploadItem, UploadNetwork } from './upload-scheduler'
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
@@ -36,11 +37,22 @@ const NO_ITEMS: UploadItem[] = []
 const noItems = () => NO_ITEMS
 const subscribeToNothing = () => () => undefined
 
+export interface UploadQueueOptions {
+  /**
+   * 怎样把一个分片送到对象存储。默认用 fetch 发 Blob；移动端换成「把文件交给系统发送」，
+   * 这时候选文件的 `open()` 给出的分片必须是这个函数认得的样子。
+   */
+  transport?: UploadPartTransport<unknown>
+  /** 整个文件作为一个分片上传（移动端后台上传用）。默认按 8 MiB 分片。 */
+  singlePart?: boolean
+}
+
 /**
  * 各端共用的上传队列：分片直传，最多同时传 3 个文件，出错或断网后自动续传。
  * 每传完一个文件就让该工作区的资产列表失效，Library 随即刷新。
+ * `options` 在调用方要保持同一个对象（放在模块顶层），否则每次渲染都会重建队列。
  */
-export function useUploadQueue(api: ApiClient, organizationId: string): UploadQueue {
+export function useUploadQueue(api: ApiClient, organizationId: string, options?: UploadQueueOptions): UploadQueue {
   const queryClient = useQueryClient()
   // 调度器跟着 effect 走：卸载、换工作区时取消还在进行的上传，下一次挂载拿到全新的一个。
   // 不能放在 useMemo 里再由 effect 销毁：开发模式（StrictMode）会把 effect 清理后重跑一遍，
@@ -55,14 +67,16 @@ export function useUploadQueue(api: ApiClient, organizationId: string): UploadQu
         void queryClient.invalidateQueries({ queryKey: contentKeys.usage(organizationId) })
       },
       upload: async ({ candidate, destination, resumeUploadId, signal, onProgress }) =>
-        uploadAsset(api, {
+        uploadAsset<unknown>(api, {
           organizationId,
           source: await candidate.open(),
           resumeUploadId,
           signal,
+          transport: options?.transport,
           request: {
             filename: candidate.name,
             mime: candidate.mime,
+            ...(options?.singlePart ? { singlePart: true } : {}),
             ...(destination.projectId ? { projectId: destination.projectId } : {}),
             ...(destination.tagIds?.length ? { tagIds: destination.tagIds } : {})
           },
@@ -74,7 +88,7 @@ export function useUploadQueue(api: ApiClient, organizationId: string): UploadQu
       created.dispose()
       setScheduler(current => (current === created ? null : current))
     }
-  }, [api, organizationId, queryClient])
+  }, [api, organizationId, options, queryClient])
 
   const items = useSyncExternalStore(
     scheduler?.subscribe ?? subscribeToNothing,

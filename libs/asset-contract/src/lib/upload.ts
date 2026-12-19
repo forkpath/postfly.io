@@ -20,10 +20,21 @@ export interface UploadPlan {
   partCount: number
 }
 
-/** Picks the smallest part size that keeps the upload within S3's part-count limit. */
-export function planUploadParts(sizeBytes: number): UploadPlan {
+/**
+ * Picks the smallest part size that keeps the upload within S3's part-count limit.
+ *
+ * `singlePart` plans the whole file as one part. A phone hands the file to the operating system
+ * to send in the background (it cannot hand over a slice), and one request is what the system
+ * keeps going while the app is suspended. Every file within `UPLOAD_MAX_FILE_SIZE` fits in one
+ * S3 part.
+ */
+export function planUploadParts(sizeBytes: number, options: { singlePart?: boolean } = {}): UploadPlan {
   if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) {
     throw new RangeError('sizeBytes must be a positive integer')
+  }
+  if (options.singlePart) {
+    if (sizeBytes > UPLOAD_MAX_FILE_SIZE) throw new RangeError('sizeBytes is over the single-part limit')
+    return { partSize: sizeBytes, partCount: 1 }
   }
   let partSize = UPLOAD_DEFAULT_PART_SIZE
   while (Math.ceil(sizeBytes / partSize) > UPLOAD_MAX_PART_COUNT) {
@@ -93,7 +104,9 @@ export const createUploadReqSchema = z.strictObject({
     .string()
     .trim()
     .transform(title => title.slice(0, ASSET_SOURCE_TITLE_MAX_LENGTH))
-    .optional()
+    .optional(),
+  /** true sends the whole file as one part (see `planUploadParts`); the default is 8 MiB parts. */
+  singlePart: z.boolean().optional()
 })
 export type CreateUploadReq = z.input<typeof createUploadReqSchema>
 

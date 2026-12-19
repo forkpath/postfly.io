@@ -45,6 +45,8 @@ export interface BeginUploadInput {
   source: AssetSource
   sourceUrl?: string
   sourceTitle?: string
+  /** The whole file as one part, for clients that hand the file to the system to send. */
+  singlePart?: boolean
 }
 
 export interface UploadView {
@@ -108,7 +110,7 @@ export class UploadUseCases {
     const assetId = this.newId()
     const versionId = this.newId()
     const storageKey = assetStorageKey({ organizationId: scope.organizationId, assetId, versionId, filename })
-    const plan = planUploadParts(input.sizeBytes)
+    const plan = planUploadParts(input.sizeBytes, { singlePart: input.singlePart })
     const { storageUploadId } = await this.storage.begin(storageKey, input.mime)
     const session: UploadSession = {
       id: this.newId(),
