@@ -1,0 +1,91 @@
+appId: io.postfly.mobile.e2e
+name: '@m1.4 A6 Sign in, browse the Library, search and filter'
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-login
+    timeout: 30000
+- tapOn:
+    id: welcome-login
+
+# Sign in with the keyboard alone: Next moves to the password, Go submits.
+- tapOn:
+    id: login-email
+- inputText: mobile@example.test
+- pressKey: Enter
+- inputText: correct-horse-battery
+- pressKey: Enter
+# The system may offer to save the password.
+- runFlow:
+    when:
+      visible: 'Not Now|Not now|Never|No thanks'
+    commands:
+      - tapOn: 'Not Now|Not now|Never|No thanks'
+- extendedWaitUntil:
+    visible:
+      id: home-empty
+    timeout: 30000
+
+# Browse: the Library lists what the workspace holds.
+- tapOn:
+    id: tab-library
+- extendedWaitUntil:
+    visible: '.*Harbor at dawn.*'
+    timeout: 30000
+- assertVisible: '.*Studio notes.*'
+- takeScreenshot: library
+
+# Filter by type.
+- tapOn:
+    id: library-filter-video
+- assertNotVisible: '.*Harbor at dawn.*'
+- assertVisible: '.*Launch teaser.*'
+- tapOn:
+    id: library-filter-all
+- assertVisible: '.*Harbor at dawn.*'
+
+# Search by name.
+- tapOn:
+    id: library-search
+- inputText: night
+- pressKey: Enter
+- assertNotVisible: '.*Harbor at dawn.*'
+- assertVisible: '.*Harbor at night.*'
+- tapOn:
+    id: library-search
+- eraseText: 5
+- pressKey: Enter
+- assertVisible: '.*Harbor at dawn.*'
+
+# Filter by project, then narrow by time range.
+- tapOn:
+    id: library-filters
+- assertVisible:
+    id: library-filter-sheet
+- tapOn:
+    id: library-project-Podcast
+- tapOn:
+    id: library-filter-done
+- assertNotVisible: '.*Harbor at dawn.*'
+- assertVisible: '.*Episode 12 raw.*'
+- assertVisible: '.*Old trailer.*'
+- tapOn:
+    id: library-filters
+- tapOn:
+    id: library-range-last30d
+- tapOn:
+    id: library-filter-done
+- assertNotVisible: '.*Old trailer.*'
+- assertVisible: '.*Episode 12 raw.*'
+- takeScreenshot: library-filtered
+
+# Open an asset.
+- tapOn: '.*Episode 12 raw.*'
+- extendedWaitUntil:
+    visible:
+      id: asset-detail-title
+    timeout: 15000
+- takeScreenshot: asset-detail

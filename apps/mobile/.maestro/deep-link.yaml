@@ -3,6 +3,7 @@ name: Cold deep link preserves route parameters
 ---
 - launchApp:
     clearState: true
+    clearKeychain: true
 - extendedWaitUntil:
     visible:
       id: welcome-login

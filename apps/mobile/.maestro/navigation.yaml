@@ -3,6 +3,7 @@ name: Signed-out startup and navigation
 ---
 - launchApp:
     clearState: true
+    clearKeychain: true
 - extendedWaitUntil:
     visible:
       id: welcome-login
