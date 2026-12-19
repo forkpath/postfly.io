@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { router } from 'expo-router'
 import { View } from 'react-native'
@@ -31,6 +31,7 @@ import { authClient } from '~/lib/auth'
 import { billing } from '~/modules/billing/lib/api'
 import { Spinner } from '~/modules/common/spinner'
 import { organization } from '~/modules/organization/lib/api'
+import { PRODUCT_WORKSPACE_KEY } from '~/modules/product/product-provider'
 
 import { CreateOrganizationBottomSheet } from './create-organization'
 
@@ -52,17 +53,16 @@ export const AccountSwitcher = () => {
     }))
   )
 
+  const queryClient = useQueryClient()
   const createOrganizationBottomSheet = useBottomSheet()
   const setActiveOrganization = useMutation({
     ...organization.mutations.setActive,
-    onSuccess: async (_, variables) => {
+    onSuccess: async () => {
       await activeOrganization.refetch()
       await activeMember.refetch()
-      if (variables?.organizationId || variables?.organizationSlug) {
-        router.replace(pathsConfig.dashboard.organization.index)
-      } else {
-        router.replace(pathsConfig.dashboard.user.index)
-      }
+      // The tabs work inside the chosen workspace; forget the one they resolved before.
+      await queryClient.invalidateQueries({ queryKey: PRODUCT_WORKSPACE_KEY })
+      router.replace(pathsConfig.dashboard.user.index)
     }
   })
 
@@ -112,24 +112,8 @@ export const AccountSwitcher = () => {
         </DropdownMenuTrigger>
 
         <DropdownMenuContent sideOffset={4} align="start">
-          <DropdownMenuItem onPress={() => setActiveOrganization.mutate({ organizationId: null })}>
-            <Avatar alt={session.data?.user.name ?? ''} className="size-6">
-              <AvatarImage source={{ uri: session.data?.user.image ?? undefined }} />
-              <AvatarFallback>
-                <Icons.UserRound size={14} className="text-muted-foreground" />
-              </AvatarFallback>
-            </Avatar>
-            <Text>{t('account.personal')}</Text>
-
-            {!activeOrganization.data ? (
-              <Icons.Check className="text-muted-foreground ml-auto" size={16} />
-            ) : (
-              <View className="size-4" />
-            )}
-          </DropdownMenuItem>
           {!!organizations.data?.length && (
             <>
-              <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuLabel className="text-muted-foreground tracking-tight">{`${t('organizations')} (${organizations.data.length})`}</DropdownMenuLabel>
                 {organizations.data.map(organization => (

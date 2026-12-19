@@ -32,6 +32,13 @@ const getSections = (session?: Session | null) =>
         visible: !!session?.session
       },
       {
+        // 当前工作区的名称与成员。
+        title: 'organization',
+        icon: Icons.Building,
+        onPress: () => router.navigate(pathsConfig.dashboard.organization.settings.index),
+        visible: !!session?.session
+      },
+      {
         title: 'billing',
         icon: Icons.Wallet,
         onPress: () => router.navigate(pathsConfig.dashboard.user.settings.billing),

@@ -38,13 +38,13 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
       ...auth.mutations.signIn.email,
       onSuccess: ctx => {
         if ('twoFactorRedirect' in ctx) {
-          console.log('twoFactorRedirect')
           return onTwoFactorRedirect?.()
         }
-        console.log('redirectTo', redirectTo)
         router.navigate(redirectTo)
       }
     })
+
+    const submit = () => void form.handleSubmit(data => signIn.mutateAsync(data))()
 
     return (
       <View className="gap-6">
@@ -62,6 +62,9 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
                 autoComplete="email"
                 inputMode="email"
                 keyboardType="email-address"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => form.setFocus('password')}
                 spellCheck={false}
                 maxLength={254}
                 editable={!form.formState.isSubmitting}
@@ -89,8 +92,11 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
               <Input
                 {...field}
                 secureTextEntry
+                testID="login-password"
                 autoComplete="password"
+                returnKeyType="go"
                 onChangeText={field.onChange}
+                onSubmitEditing={submit}
                 editable={!form.formState.isSubmitting}
               />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -115,9 +121,10 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
         />
 
         <Button
+          testID="login-submit"
           className="w-full"
           size="lg"
-          onPress={() => void form.handleSubmit(data => signIn.mutateAsync(data))()}
+          onPress={submit}
           disabled={form.formState.isSubmitting}
         >
           {form.formState.isSubmitting ? (

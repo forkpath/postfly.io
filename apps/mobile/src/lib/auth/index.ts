@@ -5,7 +5,7 @@ import { createClient } from '@libs/auth-client-native'
 import { APP_SLUG, Platform } from '@libs/common'
 import { config as i18nConfig } from '@libs/i18n'
 
-import { getBaseUrl } from '~/lib/api'
+import { getBaseUrl } from '~/lib/api/base-url'
 import { useI18nConfig } from '~/lib/providers/i18n'
 
 export const authClient = createClient({

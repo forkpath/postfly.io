@@ -1,4 +1,3 @@
-const STEPS_PREFIX = '/steps'
 const DASHBOARD_PREFIX = '/dashboard'
 const ORGANIZATION_DASHBOARD_PREFIX = '/dashboard/organization'
 const AUTH_PREFIX = `/auth`
@@ -14,11 +13,6 @@ const pathsConfig = {
       updatePassword: `${AUTH_PREFIX}/password/update`,
       error: `${AUTH_PREFIX}/error`,
       join: `${AUTH_PREFIX}/join`
-    },
-    steps: {
-      start: `${STEPS_PREFIX}/start`,
-      required: `${STEPS_PREFIX}/required`,
-      paywall: `${STEPS_PREFIX}/paywall`
     }
   },
   dashboard: {
@@ -62,4 +56,4 @@ const pathsConfig = {
   }
 } as const
 
-export { pathsConfig, AUTH_PREFIX, STEPS_PREFIX, DASHBOARD_PREFIX }
+export { pathsConfig, AUTH_PREFIX, DASHBOARD_PREFIX }
