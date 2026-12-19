@@ -4,8 +4,13 @@
  * 拉取失败或尚未返回时，客户端按这里的默认值运行。
  */
 export const FEATURE_FLAGS = {
-  /** 浏览器插件在特定站点转储视频（YouTube / Bilibili / 小红书 / Twitter）。 */
-  'extension.video-capture': { default: false }
+  /** 浏览器插件在特定站点转储视频的总开关；关着时下面四个站点开关都不生效。 */
+  'extension.video-capture': { default: false },
+  /** 各站点自己的开关：总开关与站点开关都打开，这个站点才能转储视频。 */
+  'extension.video-capture.youtube': { default: false },
+  'extension.video-capture.bilibili': { default: false },
+  'extension.video-capture.xiaohongshu': { default: false },
+  'extension.video-capture.x': { default: false }
 } as const satisfies Record<string, { default: boolean }>
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS

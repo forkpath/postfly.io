@@ -28,13 +28,15 @@
     "loadFailed": "任务列表加载失败。",
     "deletedAsset": "已删除的资产",
     "webImage": "来自网页的图片",
+    "webVideo": "来自网页的视频",
     "retry": "重试",
     "retryFailed": "重试失败，请刷新后再试。",
     "type": {
       "extractMetadata": "读取文件信息",
       "makePreview": "生成预览",
       "ingestImage": "下载图片",
-      "ingestWeb": "把网页整理成文档"
+      "ingestWeb": "把网页整理成文档",
+      "ingestVideo": "下载视频"
     },
     "status": {
       "queued": "等待中",
@@ -53,7 +55,11 @@
       "fetchFailed": "没能从该网站下载这张图片。",
       "unknown": "处理时出了点问题。",
       "clipTooLarge": "网页太大，无法整理成文档，已作为 HTML 文件保留。",
-      "clipUnreadable": "网页无法整理成文档，已作为 HTML 文件保留。"
+      "clipUnreadable": "网页无法整理成文档，已作为 HTML 文件保留。",
+      "videoSiteOff": "这个站点的视频转储已关闭。",
+      "videoUnavailable": "站点不允许 Postfly 下载这个视频：它可能是私密的、已被删除，或需要登录。",
+      "videoTooLarge": "视频超过 2 GB，或者是直播。",
+      "videoFailed": "无法从站点下载这个视频。"
     }
   },
   "home": {

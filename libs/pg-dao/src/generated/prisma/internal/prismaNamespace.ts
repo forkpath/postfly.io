@@ -424,7 +424,8 @@ export const ModelName = {
   DocCommentThread: 'DocCommentThread',
   DocComment: 'DocComment',
   InboxMessage: 'InboxMessage',
-  FeatureFlag: 'FeatureFlag'
+  FeatureFlag: 'FeatureFlag',
+  VideoSiteRule: 'VideoSiteRule'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -440,7 +441,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "passkey" | "twoFactor" | "organization" | "member" | "invitation" | "organizationRole" | "deviceCode" | "webhookEvent" | "customer" | "subscription" | "order" | "project" | "tag" | "asset" | "assetVersion" | "assetTag" | "job" | "savedView" | "doc" | "docMember" | "docCommentThread" | "docComment" | "inboxMessage" | "featureFlag"
+    modelProps: "user" | "session" | "account" | "verification" | "passkey" | "twoFactor" | "organization" | "member" | "invitation" | "organizationRole" | "deviceCode" | "webhookEvent" | "customer" | "subscription" | "order" | "project" | "tag" | "asset" | "assetVersion" | "assetTag" | "job" | "savedView" | "doc" | "docMember" | "docCommentThread" | "docComment" | "inboxMessage" | "featureFlag" | "videoSiteRule"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2516,6 +2517,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    VideoSiteRule: {
+      payload: Prisma.$VideoSiteRulePayload<ExtArgs>
+      fields: Prisma.VideoSiteRuleFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VideoSiteRuleFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoSiteRulePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VideoSiteRuleFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoSiteRulePayload>
+        }
+        findFirst: {
+          args: Prisma.VideoSiteRuleFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoSiteRulePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VideoSiteRuleFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoSiteRulePayload>
+        }
+        findMany: {
+          args: Prisma.VideoSiteRuleFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoSiteRulePayload>[]
+        }
+        create: {
+          args: Prisma.VideoSiteRuleCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoSiteRulePayload>
+        }
+        createMany: {
+          args: Prisma.VideoSiteRuleCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VideoSiteRuleCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoSiteRulePayload>[]
+        }
+        delete: {
+          args: Prisma.VideoSiteRuleDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoSiteRulePayload>
+        }
+        update: {
+          args: Prisma.VideoSiteRuleUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoSiteRulePayload>
+        }
+        deleteMany: {
+          args: Prisma.VideoSiteRuleDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VideoSiteRuleUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VideoSiteRuleUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoSiteRulePayload>[]
+        }
+        upsert: {
+          args: Prisma.VideoSiteRuleUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoSiteRulePayload>
+        }
+        aggregate: {
+          args: Prisma.VideoSiteRuleAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVideoSiteRule>
+        }
+        groupBy: {
+          args: Prisma.VideoSiteRuleGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VideoSiteRuleGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VideoSiteRuleCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VideoSiteRuleCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2974,6 +3049,17 @@ export const FeatureFlagScalarFieldEnum = {
 } as const
 
 export type FeatureFlagScalarFieldEnum = (typeof FeatureFlagScalarFieldEnum)[keyof typeof FeatureFlagScalarFieldEnum]
+
+
+export const VideoSiteRuleScalarFieldEnum = {
+  site: 'site',
+  hosts: 'hosts',
+  pages: 'pages',
+  player: 'player',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VideoSiteRuleScalarFieldEnum = (typeof VideoSiteRuleScalarFieldEnum)[keyof typeof VideoSiteRuleScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -3453,6 +3539,7 @@ export type GlobalOmitConfig = {
   docComment?: Prisma.DocCommentOmit
   inboxMessage?: Prisma.InboxMessageOmit
   featureFlag?: Prisma.FeatureFlagOmit
+  videoSiteRule?: Prisma.VideoSiteRuleOmit
 }
 
 /* Types for Logging */

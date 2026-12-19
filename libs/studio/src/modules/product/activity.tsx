@@ -34,14 +34,28 @@ const REASONS: ReadonlyMap<string, string> = new Map([
   ['fetch_redirects', 'fetchFailed'],
   ['fetch_unreachable', 'fetchFailed'],
   ['clip_too_large', 'clipTooLarge'],
-  ['clip_unreadable', 'clipUnreadable']
+  ['clip_unreadable', 'clipUnreadable'],
+  ['site_not_enabled', 'videoSiteOff'],
+  ['video_unavailable', 'videoUnavailable'],
+  ['no_video', 'videoTooLarge'],
+  ['too_large', 'videoTooLarge'],
+  ['download_failed', 'videoFailed'],
+  ['timeout', 'videoFailed'],
+  ['yt_dlp_unavailable', 'videoFailed']
 ])
 
 const TYPES: Readonly<Record<Job['type'], string>> = {
   'media.extract-metadata': 'extractMetadata',
   'media.make-preview': 'makePreview',
   'ingest.image': 'ingestImage',
-  'ingest.web': 'ingestWeb'
+  'ingest.web': 'ingestWeb',
+  'ingest.video': 'ingestVideo'
+}
+
+/** What a job is called before it has made its asset. */
+const PENDING_TITLES: Readonly<Partial<Record<Job['type'], string>>> = {
+  'ingest.image': 'product:activity.webImage',
+  'ingest.video': 'product:activity.webVideo'
 }
 
 export function jobReasonKey(job: Pick<Job, 'error'>): string {
@@ -140,7 +154,7 @@ export function ActivityButton() {
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {job.assetTitle ??
                       // A download has no asset until it succeeds; without this it would read "Deleted asset".
-                      t(job.type === 'ingest.image' ? 'product:activity.webImage' : 'product:activity.deletedAsset')}
+                      t(PENDING_TITLES[job.type] ?? 'product:activity.deletedAsset')}
                   </span>
                   {job.status === 'running' && (
                     <span className="text-muted-foreground tabular-nums">

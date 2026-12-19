@@ -28,13 +28,15 @@
     "loadFailed": "Activity could not be loaded.",
     "deletedAsset": "Deleted asset",
     "webImage": "Image from the web",
+    "webVideo": "Video from the web",
     "retry": "Retry",
     "retryFailed": "Could not retry. Refresh and try again.",
     "type": {
       "extractMetadata": "Reading file details",
       "makePreview": "Making preview",
       "ingestImage": "Fetching image",
-      "ingestWeb": "Making a document from the page"
+      "ingestWeb": "Making a document from the page",
+      "ingestVideo": "Fetching video"
     },
     "status": {
       "queued": "Waiting",
@@ -53,7 +55,11 @@
       "fetchFailed": "The image couldn't be downloaded from the site.",
       "unknown": "Something went wrong while processing.",
       "clipTooLarge": "The page is too large to turn into a document. It was kept as an HTML file.",
-      "clipUnreadable": "The page couldn't be turned into a document. It was kept as an HTML file."
+      "clipUnreadable": "The page couldn't be turned into a document. It was kept as an HTML file.",
+      "videoSiteOff": "Saving videos from this site is switched off.",
+      "videoUnavailable": "The site didn't let Postfly download this video. It may be private, removed or need a sign-in.",
+      "videoTooLarge": "The video is larger than 2 GB, or it is a live stream.",
+      "videoFailed": "The video couldn't be downloaded from the site."
     }
   },
   "home": {

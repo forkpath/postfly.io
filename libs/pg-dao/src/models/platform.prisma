@@ -28,3 +28,16 @@ model FeatureFlag {
   @@map("feature_flag")
   @@schema("public")
 }
+
+/// 视频转储站点的识别规则覆盖值。只存与内置规则不同的站点；内置规则在 @libs/asset-contract。
+/// 全局数据，不属于任何工作区：改一行就能跟上站点改版，不用发新版插件。
+model VideoSiteRule {
+  site      String   @id
+  hosts     String[]
+  pages     String[]
+  player    String?
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("video_site_rule")
+  @@schema("public")
+}

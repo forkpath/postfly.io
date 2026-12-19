@@ -53,6 +53,20 @@ pnpm nx run platform-contract:test --run
 
 当前开关：
 
-| key                       | 默认 | 说明                                      |
-| ------------------------- | ---- | ----------------------------------------- |
-| `extension.video-capture` | 关   | 浏览器插件在特定站点转储视频（M1.3 交付） |
+| key                                   | 默认 | 说明                                                       |
+| ------------------------------------- | ---- | ---------------------------------------------------------- |
+| `extension.video-capture`             | 关   | 浏览器插件视频转储的总开关；关着时下面四个站点开关都不生效 |
+| `extension.video-capture.youtube`     | 关   | YouTube 的视频转储                                         |
+| `extension.video-capture.bilibili`    | 关   | Bilibili 的视频转储                                        |
+| `extension.video-capture.xiaohongshu` | 关   | 小红书网页版的视频转储                                     |
+| `extension.video-capture.x`           | 关   | X（Twitter）的视频转储                                     |
+
+### 视频转储的站点开关与识别规则
+
+一个站点要同时打开总开关和它自己的开关才生效（决策 D-038）。打开前需要法务确认；默认全关。
+
+- 打开 YouTube：对 `extension.video-capture` 和 `extension.video-capture.youtube` 各执行一次上面的 `insert`。关闭时把 `enabled` 改成 `false` 或删掉该行；关总开关即可一次停掉全部站点。
+- 已打开站点的识别规则由 engine 的 `GET /api/v1/video-sites` 下发（匿名可读，缓存 15 秒）。内置规则在 `@libs/asset-contract` 的 `DEFAULT_VIDEO_SITE_RULES`。
+- 站点改版后不用发版：在 `public.video_site_rule` 里为该站点写一行，整条替换内置规则。`hosts` 是精确域名，`pages` 是匹配「路径加查询串」的正则，`player` 是播放器的 CSS 选择器（可为空）。例如：
+  `insert into video_site_rule (site, hosts, pages, player, updated_at) values ('x', '{x.com,twitter.com}', '{"^/[^/]+/status/\\d+"}', 'video', now()) on conflict (site) do update set hosts = excluded.hosts, pages = excluded.pages, player = excluded.player, updated_at = now();`
+- 删掉该行即恢复内置规则。格式不对的行会被忽略。

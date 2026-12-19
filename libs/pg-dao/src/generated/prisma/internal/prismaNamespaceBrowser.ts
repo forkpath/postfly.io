@@ -78,7 +78,8 @@ export const ModelName = {
   DocCommentThread: 'DocCommentThread',
   DocComment: 'DocComment',
   InboxMessage: 'InboxMessage',
-  FeatureFlag: 'FeatureFlag'
+  FeatureFlag: 'FeatureFlag',
+  VideoSiteRule: 'VideoSiteRule'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -516,6 +517,17 @@ export const FeatureFlagScalarFieldEnum = {
 } as const
 
 export type FeatureFlagScalarFieldEnum = (typeof FeatureFlagScalarFieldEnum)[keyof typeof FeatureFlagScalarFieldEnum]
+
+
+export const VideoSiteRuleScalarFieldEnum = {
+  site: 'site',
+  hosts: 'hosts',
+  pages: 'pages',
+  player: 'player',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VideoSiteRuleScalarFieldEnum = (typeof VideoSiteRuleScalarFieldEnum)[keyof typeof VideoSiteRuleScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -157,3 +157,9 @@ export type InboxMessage = Prisma.InboxMessageModel
  * 服务端下发的功能开关覆盖值。只存与注册表默认值不同的开关；注册表在 @libs/platform-contract。
  */
 export type FeatureFlag = Prisma.FeatureFlagModel
+/**
+ * Model VideoSiteRule
+ * 视频转储站点的识别规则覆盖值。只存与内置规则不同的站点；内置规则在 @libs/asset-contract。
+ * 全局数据，不属于任何工作区：改一行就能跟上站点改版，不用发新版插件。
+ */
+export type VideoSiteRule = Prisma.VideoSiteRuleModel
