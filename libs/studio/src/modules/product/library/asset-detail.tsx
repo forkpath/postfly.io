@@ -283,6 +283,23 @@ export function AssetDetail({ assetId, projects, tags, onClose, onOpen }: AssetD
               <dd className="text-foreground">{date(asset.createdAt)}</dd>
               <dt>{t('product:library.detail.source')}</dt>
               <dd className="text-foreground">{t(`product:library.source.${asset.source}`)}</dd>
+              {asset.sourceUrl && /^https?:\/\//i.test(asset.sourceUrl) && (
+                <>
+                  <dt>{t('product:library.detail.sourcePage')}</dt>
+                  <dd className="min-w-0">
+                    <a
+                      href={asset.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={asset.sourceUrl}
+                      className="text-primary block truncate underline-offset-4 hover:underline"
+                      data-testid="asset-source-page"
+                    >
+                      {asset.sourceTitle || asset.sourceUrl}
+                    </a>
+                  </dd>
+                </>
+              )}
               <dt>{t('product:library.detail.format')}</dt>
               <dd className="text-foreground">{asset.mime}</dd>
             </dl>

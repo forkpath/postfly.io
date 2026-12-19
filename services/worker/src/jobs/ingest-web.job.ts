@@ -80,6 +80,7 @@ export class IngestWebJob implements JobHandler {
         source: true,
         sourceUrl: true,
         sourceTitle: true,
+        projectId: true,
         doc: { select: { assetId: true } },
         versions: { where: { kind: 'original' }, take: 1, select: { storageKey: true } }
       }
@@ -149,7 +150,7 @@ export class IngestWebJob implements JobHandler {
    */
   private async saveImage(
     job: JobRow,
-    page: { userId: string; sourceUrl: string | null; sourceTitle: string | null },
+    page: { userId: string; sourceUrl: string | null; sourceTitle: string | null; projectId: string | null },
     image: ClipImage
   ): Promise<string | null> {
     const { assetId, versionId } = ingestedIds(`${job.id}:image:${image.index}`)
@@ -193,6 +194,8 @@ export class IngestWebJob implements JobHandler {
             source: 'extension',
             sourceUrl: page.sourceUrl,
             sourceTitle: page.sourceTitle,
+            // The pictures of an article are filed with it; its tags stay on the article alone.
+            projectId: page.projectId,
             status: 'processing'
           }
         }),

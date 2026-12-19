@@ -278,4 +278,18 @@ describe('@m1.1 LibraryPage', () => {
     // The request is consumed: nothing is applied a second time.
     expect(lastList()).toEqual({})
   })
+
+  it('@m1.3 C-1.5 opens the asset named by the caller (a link from the browser extension) and says so once', async () => {
+    const opened = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <LibraryPage openAssetId={id(3)} onAssetOpened={opened} />
+      </QueryClientProvider>
+    )
+    await waitFor(() =>
+      expect(server.get.mock.calls.some(([url]) => url === `/organizations/${ORG}/assets/${id(3)}`)).toBe(true)
+    )
+    expect(opened).toHaveBeenCalledTimes(1)
+  })
 })

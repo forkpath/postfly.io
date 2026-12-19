@@ -64,9 +64,17 @@ test('popup shows the empty recent saves list while its own session is valid', a
       })
     })
   )
+  const organizationId = '0b9f7c58-6c58-4c53-9d36-0d3a0a6a4a11'
+  const answer = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  await context.route('**/api/auth/organization/list', route => route.fulfill(answer([{ id: organizationId }])))
+  await context.route('**/api/auth/organization/set-active', route => route.fulfill(answer({ id: organizationId })))
+  await context.route(`**/api/v1/organizations/${organizationId}/**`, route =>
+    route.fulfill(answer({ items: [], nextCursor: null }))
+  )
   await page.goto(`chrome-extension://${extensionId}/popup.html`)
   await page.evaluate(() => chrome.storage.local.set({ authToken: 'token' }))
   await expect(page.getByTestId('popup-recent-empty')).toBeVisible()
+  await expect(page.getByTestId('popup-project')).toHaveValue('')
   await expect(page.getByTestId('popup-open-library')).toHaveAttribute('href', /\/library$/)
   await expect(page.getByTestId('popup-sign-in')).toHaveCount(0)
   await testInfo.attach('popup-signed-in', { body: await page.screenshot(), contentType: 'image/png' })

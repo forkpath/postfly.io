@@ -858,10 +858,22 @@ test.describe('@m1.1 library', () => {
     })
 
     // 从 Home 打开：跳到资产库，并直接打开这个资产的详情。
+    const detailRequest = page.waitForResponse(response =>
+      /\/assets\/[0-9a-f-]{36}$/.test(new URL(response.url()).pathname)
+    )
     await item.getByRole('button', { name: `Open ${title}` }).click()
     await expect(page).toHaveURL(/\/library$/)
     await expect(page.getByTestId('asset-detail').getByRole('heading', { name: title })).toBeVisible()
     await page.keyboard.press('Escape')
+
+    // M1.3 C-1.5：浏览器插件「最近收集」里的链接带着资产 id 打开资产库，直接显示这个资产的详情；
+    // 打开后 id 从地址里去掉，关掉详情再刷新不会又弹出来。
+    const assetId = new URL((await detailRequest).url()).pathname.split('/').pop()
+    await page.goto(`/library?asset=${assetId}`)
+    await expect(page.getByTestId('asset-detail').getByRole('heading', { name: title })).toBeVisible()
+    await expect(page).toHaveURL(/\/library$/)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('asset-detail')).toBeHidden()
     await purge(page, title, 1)
 
     // 彻底删除后，占用的空间回到原来的数。

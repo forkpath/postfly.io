@@ -45,7 +45,17 @@ function storedLayout(): LibraryLayout {
   }
 }
 
-export function LibraryPage() {
+export interface LibraryPageProps {
+  /**
+   * An asset to show as soon as the page opens: a link from outside the app (the browser
+   * extension's recent list) names it in the address.
+   */
+  readonly openAssetId?: string | null
+  /** Called once that asset's details have been opened, so the caller can drop it from the address. */
+  readonly onAssetOpened?: () => void
+}
+
+export function LibraryPage({ openAssetId = null, onAssetOpened }: LibraryPageProps = {}) {
   const { t } = useTranslation(['product'])
   const [filter, setFilter] = useState(EMPTY_FILTER)
   const [trashed, setTrashed] = useState(false)
@@ -65,6 +75,13 @@ export function LibraryPage() {
       // 隐私模式下写不进去，只影响下次打开时的默认布局。
     }
   }
+
+  useEffect(() => {
+    if (!openAssetId) return
+    setTrashed(false)
+    setOpenId(openAssetId)
+    onAssetOpened?.()
+  }, [openAssetId, onAssetOpened])
 
   // ⌘K 等外部入口发来的请求：打开某个资产的详情，或把筛选换成指定的条件。
   const { intent, clear: clearIntent } = useLibraryIntent()

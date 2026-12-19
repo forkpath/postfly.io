@@ -1957,6 +1957,7 @@ export type I18nTranslations = {
                 "preview": string;
                 "previewPending": string;
                 "previewUnavailable": string;
+                "sourcePage": string;
             };
             "source": {
                 "upload": string;
@@ -2019,6 +2020,11 @@ export type I18nTranslations = {
                 "title": string;
                 "emptyTitle": string;
                 "emptyDescription": string;
+                "problem": string;
+                "open": string;
+                "waiting": string;
+                "processing": string;
+                "failed": string;
             };
             "openLibrary": string;
             "approving": {
@@ -2044,6 +2050,17 @@ export type I18nTranslations = {
                 "clipped": string;
                 "clipUnreadable": string;
                 "clipTooLarge": string;
+            };
+            "target": {
+                "title": string;
+                "project": string;
+                "noProject": string;
+                "tags": string;
+                "noTags": string;
+                "newTag": string;
+                "addTag": string;
+                "problem": string;
+                "tagProblem": string;
             };
         };
         "studio": {

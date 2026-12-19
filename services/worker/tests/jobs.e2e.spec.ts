@@ -547,6 +547,51 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     site.reachable = false
   }, 60_000)
 
+  it('@m1.3 C-1.5 M1.3-A10 files a downloaded image under the chosen project and tags of its own organization only', async () => {
+    site.image = fixture('filed.png', ['-f', 'lavfi', '-i', 'testsrc=size=40x30', '-frames:v', '1'])
+    site.reachable = true
+    const project = await prisma.project.create({
+      data: { id: randomUUID(), organizationId, userId, name: `Clips ${randomUUID()}` }
+    })
+    const tag = await prisma.tag.create({
+      data: { id: randomUUID(), organizationId, userId, name: `web ${randomUUID()}` }
+    })
+    const theirTag = await prisma.tag.create({
+      data: { id: randomUUID(), organizationId: otherOrganizationId, userId, name: `theirs ${randomUUID()}` }
+    })
+    const run = async (input: Record<string, unknown>) => {
+      const id = randomUUID()
+      await prisma.job.create({
+        data: {
+          id,
+          organizationId,
+          userId,
+          type: 'ingest.image',
+          status: 'queued',
+          input: { url: `${websiteOrigin}/photos/harbor.png`, sourceUrl: null, sourceTitle: null, ...input }
+        }
+      })
+      const message = jobDispatchMessage(await job(id), 'ingest.image', new Date())
+      await amqp.publish(PLATFORM_EVENT_EXCHANGE, message.routingKey, message.envelope, message.options)
+      await expect.poll(async () => (await job(id)).status).toBe('succeeded')
+      const { assetId } = ingestedIds(id)
+      const tags = await prisma.assetTag.findMany({ where: { assetId } })
+      return {
+        ...(await asset(assetId)),
+        tags: tags.map(row => ({ tagId: row.tagId, organizationId: row.organizationId }))
+      }
+    }
+
+    // A tag deleted while the job waited and one of another organization are left out; the image is still saved.
+    const filed = await run({ projectId: project.id, tagIds: [tag.id, theirTag.id, randomUUID()] })
+    expect(filed).toMatchObject({ organizationId, projectId: project.id, tags: [{ tagId: tag.id, organizationId }] })
+
+    await prisma.project.delete({ where: { id: project.id } })
+    const unfiled = await run({ projectId: project.id, tagIds: [] })
+    expect(unfiled).toMatchObject({ projectId: null, tags: [] })
+    site.reachable = false
+  }, 60_000)
+
   it('@m1.3 C-1.3 M1.3-A4 M1.3-A5 M1.3-A11 turns a clipped page into a document with its images embedded, once', async () => {
     site.image = fixture('clip.png', ['-f', 'lavfi', '-i', 'testsrc=size=48x36', '-frames:v', '1'])
     site.reachable = true

@@ -1,5 +1,6 @@
 import type { ThemeConfig } from '@libs/ui-core'
 import type { PendingSignIn, SignInProblem } from '~/lib/auth/device-sign-in'
+import type { CaptureTarget } from '~/lib/capture/target'
 import type { WxtStorageItem } from 'wxt/utils/storage'
 
 import { useEffect, useState } from 'react'
@@ -17,7 +18,9 @@ export const StorageKey = {
   /** A sign-in waiting for approval on the web. */
   SIGN_IN: 'local:signIn',
   /** Why the last sign-in ended without a session. */
-  SIGN_IN_PROBLEM: 'local:signInProblem'
+  SIGN_IN_PROBLEM: 'local:signInProblem',
+  /** The project and tags new captures are filed under, as chosen in the popup. */
+  CAPTURE_TARGET: 'local:captureTarget'
 } as const
 
 export type StorageKey = (typeof StorageKey)[keyof typeof StorageKey]
@@ -29,6 +32,9 @@ const storage = {
   [StorageKey.AUTH_TOKEN]: browserStorage.defineItem<string | null>(StorageKey.AUTH_TOKEN, { fallback: null }),
   [StorageKey.SIGN_IN]: browserStorage.defineItem<PendingSignIn | null>(StorageKey.SIGN_IN, { fallback: null }),
   [StorageKey.SIGN_IN_PROBLEM]: browserStorage.defineItem<SignInProblem | null>(StorageKey.SIGN_IN_PROBLEM, {
+    fallback: null
+  }),
+  [StorageKey.CAPTURE_TARGET]: browserStorage.defineItem<CaptureTarget | null>(StorageKey.CAPTURE_TARGET, {
     fallback: null
   })
 } as const

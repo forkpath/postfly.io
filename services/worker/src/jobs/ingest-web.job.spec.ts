@@ -60,6 +60,7 @@ function harness() {
       source: 'extension',
       sourceUrl: 'https://blog.example.test/post',
       sourceTitle: ' Harbor at dawn ',
+      projectId: '00000000-0000-4000-8000-0000000000a1',
       doc: null as { assetId: string } | null,
       versions: [{ storageKey: `org/${ORG}/asset/${ASSET}/v1/harbor.html` }]
     } as Record<string, unknown> | null,
@@ -141,6 +142,7 @@ describe('@m1.3 C-1.3 IngestWebJob', () => {
         source: 'extension',
         sourceUrl: 'https://blog.example.test/post',
         sourceTitle: ' Harbor at dawn ',
+        projectId: '00000000-0000-4000-8000-0000000000a1',
         status: 'processing',
         mime: 'image/png',
         sizeBytes: BigInt(PNG.length)

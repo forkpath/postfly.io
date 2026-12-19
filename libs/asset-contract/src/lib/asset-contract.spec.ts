@@ -16,6 +16,7 @@ import {
   cursorPageResSchema,
   DOC_CHANGED_EVENT,
   entityParamsSchema,
+  INGEST_MAX_TAGS,
   INGEST_URL_MAX_LENGTH,
   ingestImageInputSchema,
   ingestImageReqSchema,
@@ -214,10 +215,13 @@ describe('@m0 upload planning', () => {
       sourceTitle: `  ${'t'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH + 50)}  `
     })
     expect(captured.sourceTitle).toBe('t'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH))
-    expect(
-      createUploadReqSchema.safeParse({ filename: 'a.png', mime: 'image/png', sizeBytes: 10, sourceUrl: 'not a url' })
-        .success
-    ).toBe(false)
+    // The source is shown as a link on the web, so only a web address is taken.
+    for (const sourceUrl of ['not a url', 'javascript:alert(1)', 'data:text/html,x', 'chrome://extensions']) {
+      expect(
+        createUploadReqSchema.safeParse({ filename: 'a.png', mime: 'image/png', sizeBytes: 10, sourceUrl }).success,
+        sourceUrl
+      ).toBe(false)
+    }
     expect(
       createUploadReqSchema.safeParse({ filename: 'a.png', mime: 'image/png', sizeBytes: UPLOAD_MAX_FILE_SIZE + 1 })
         .success
@@ -461,5 +465,31 @@ describe('@m1.1 library schemas', () => {
       false
     )
     expect(ingestImageInputSchema.safeParse({ url }).success).toBe(false)
+  })
+
+  it('@m1.3 C-1.5 files a fetched image under a project and tags, and reads jobs queued before that', () => {
+    const id = '00000000-0000-4000-8000-000000000001'
+    const projectId = '00000000-0000-4000-8000-0000000000a1'
+    const tagId = '00000000-0000-4000-8000-0000000000b1'
+    const url = 'https://images.example.com/a.png'
+    expect(ingestImageReqSchema.parse({ id, url, projectId, tagIds: [tagId] })).toMatchObject({
+      projectId,
+      tagIds: [tagId]
+    })
+    expect(ingestImageReqSchema.safeParse({ id, url, projectId: null }).success).toBe(true)
+    expect(ingestImageReqSchema.safeParse({ id, url, projectId: 'p1' }).success).toBe(false)
+    expect(ingestImageReqSchema.safeParse({ id, url, tagIds: ['t1'] }).success).toBe(false)
+    expect(
+      ingestImageReqSchema.safeParse({ id, url, tagIds: Array.from({ length: INGEST_MAX_TAGS + 1 }, () => tagId) })
+        .success
+    ).toBe(false)
+
+    expect(ingestImageInputSchema.parse({ url, sourceUrl: null, sourceTitle: null })).toMatchObject({
+      projectId: null,
+      tagIds: []
+    })
+    expect(
+      ingestImageInputSchema.parse({ url, sourceUrl: null, sourceTitle: null, projectId, tagIds: [tagId] })
+    ).toMatchObject({ projectId, tagIds: [tagId] })
   })
 })

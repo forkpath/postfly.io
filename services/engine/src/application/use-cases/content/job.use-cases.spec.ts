@@ -32,7 +32,8 @@ function harness(status: JobView['status'] = 'failed') {
       finishedAt: status === 'failed' ? earlier : null
     } as JobView | null,
     requeued: true,
-    created: 'created' as 'created' | 'exists' | 'taken'
+    created: 'created' as 'created' | 'exists' | 'taken',
+    ownsReferences: true
   }
   const jobs = {
     find: vi.fn(async () => state.job),
@@ -47,8 +48,9 @@ function harness(status: JobView['status'] = 'failed') {
   }
   const events = { assetCreated: vi.fn(async () => undefined), jobQueued: vi.fn(async () => undefined) }
   const logger = { warn: vi.fn() }
-  const useCases = new JobUseCases(jobs, access, events, () => now, logger)
-  return { state, jobs, access, events, logger, useCases }
+  const references = { ownsReferences: vi.fn(async () => state.ownsReferences) }
+  const useCases = new JobUseCases(jobs, access, events, () => now, logger, references)
+  return { state, jobs, access, events, logger, references, useCases }
 }
 
 describe('@m1.1 P-7.2 retrying a job', () => {
@@ -131,7 +133,7 @@ describe('@m1.3 C-1.1 asking the server to fetch an image', () => {
         status: 'queued',
         assetId: null
       }),
-      { url: request.url, sourceUrl: request.sourceUrl, sourceTitle: request.sourceTitle }
+      { url: request.url, sourceUrl: request.sourceUrl, sourceTitle: request.sourceTitle, projectId: null, tagIds: [] }
     )
     expect(h.events.jobQueued).toHaveBeenCalledWith(
       { userId: 'user-2', organizationId: 'org-1', correlationId: 'corr-1' },
@@ -145,8 +147,30 @@ describe('@m1.3 C-1.1 asking the server to fetch an image', () => {
     expect(h.jobs.createQueued).toHaveBeenCalledWith(expect.anything(), {
       url: request.url,
       sourceUrl: null,
-      sourceTitle: null
+      sourceTitle: null,
+      projectId: null,
+      tagIds: []
     })
+  })
+
+  it('@m1.3 C-1.5 files the image in the chosen project and tags, and refuses ones the workspace does not have', async () => {
+    const PROJECT = '00000000-0000-4000-8000-0000000000a1'
+    const TAG = '00000000-0000-4000-8000-0000000000b1'
+    const h = harness()
+    await h.useCases.ingestImage(scope, { ...request, projectId: PROJECT, tagIds: [TAG, TAG] })
+    expect(h.references.ownsReferences).toHaveBeenCalledWith('org-1', PROJECT, [TAG])
+    expect(h.jobs.createQueued).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ projectId: PROJECT, tagIds: [TAG] })
+    )
+
+    const foreign = harness()
+    foreign.state.ownsReferences = false
+    await expect(foreign.useCases.ingestImage(scope, { ...request, projectId: PROJECT })).rejects.toMatchObject({
+      code: 'invalid',
+      reason: 'unknown_project_or_tag'
+    })
+    expect(foreign.jobs.createQueued).not.toHaveBeenCalled()
   })
 
   it('@m1.3 A11 answers a repeated request with the same job and does not queue it again', async () => {

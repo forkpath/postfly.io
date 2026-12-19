@@ -109,6 +109,36 @@ describe('@m1.2 P-2.4 documents in the library', () => {
   })
 })
 
+describe('@m1.3 C-1.5 where a collected asset came from', () => {
+  it('links to the page it was saved from, by its title, and shows nothing for an upload', async () => {
+    server.asset = detail([ORIGINAL], {
+      source: 'extension',
+      sourceUrl: 'https://example.com/gallery?page=2',
+      sourceTitle: 'Gallery of the coast'
+    })
+    renderDetail()
+    const link = await screen.findByTestId('asset-source-page')
+    expect(link.textContent).toBe('Gallery of the coast')
+    expect(link.getAttribute('href')).toBe('https://example.com/gallery?page=2')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+
+    cleanup()
+    server.asset = detail([ORIGINAL], { source: 'extension', sourceUrl: 'https://example.com/a', sourceTitle: null })
+    renderDetail()
+    expect((await screen.findByTestId('asset-source-page')).textContent).toBe('https://example.com/a')
+
+    // Only a web address becomes a link: anything else stored there must not be clickable.
+    for (const sourceUrl of [null, `${'java'}script:alert(1)`, 'data:text/html,<p>x</p>']) {
+      cleanup()
+      server.asset = detail([ORIGINAL], { sourceUrl })
+      renderDetail()
+      await screen.findByText('product:library.detail.download')
+      expect(screen.queryByTestId('asset-source-page')).toBeNull()
+    }
+  })
+})
+
 describe('@m1.1 P-3.2 asset preview', () => {
   it('plays the converted preview when there is one, and keeps it out of the list of files', async () => {
     server.asset = detail([ORIGINAL, THUMBNAIL, PREVIEW])

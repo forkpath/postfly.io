@@ -50,6 +50,11 @@ export class StubServer {
   readonly stored: StoredUpload[] = []
   /** Downloads the extension asked the server to make, as sent. */
   readonly ingested: Array<Record<string, unknown>> = []
+  /** The workspace's projects and tags, as the popup lists them. */
+  readonly projects: Array<{ id: string; name: string }> = []
+  readonly tags: Array<{ id: string; name: string }> = []
+  /** The library, newest first: what the web Home would show. */
+  readonly assets: Array<Record<string, unknown>> = []
   /** The image on the gallery page, as served. */
   readonly image = png(64, 48)
   private readonly uploads = new Map<string, { request: Record<string, unknown>; bytes: Buffer | null }>()
@@ -78,7 +83,20 @@ export class StubServer {
     this.seen.length = 0
     this.stored.length = 0
     this.ingested.length = 0
+    this.projects.length = 0
+    this.tags.length = 0
+    this.assets.length = 0
     this.uploads.clear()
+  }
+
+  /** Like the API: a project or tag the workspace does not have is refused. */
+  private knows(request: Record<string, unknown>): boolean {
+    const projectId = request['projectId']
+    const tagIds = (request['tagIds'] as string[] | undefined) ?? []
+    return (
+      (projectId == null || this.projects.some(project => project.id === projectId)) &&
+      tagIds.every(id => this.tags.some(tag => tag.id === id))
+    )
   }
 
   requests(path: string): Seen[] {
@@ -154,7 +172,9 @@ export class StubServer {
       const [, uploadId = '', step] = path.slice(uploads.length).split('/')
       if (!uploadId) {
         const id = randomUUID()
-        this.uploads.set(id, { request: JSON.parse(body) as Record<string, unknown>, bytes: null })
+        const asked = JSON.parse(body) as Record<string, unknown>
+        if (!this.knows(asked)) return json(400, UNKNOWN_FILING)
+        this.uploads.set(id, { request: asked, bytes: null })
         return json(201, {
           uploadId: id,
           assetId: randomUUID(),
@@ -170,7 +190,9 @@ export class StubServer {
       }
       if (step === 'complete' && upload.bytes) {
         this.stored.push({ request: upload.request, bytes: upload.bytes })
-        return json(200, { asset: ASSET(upload.request, upload.bytes.length), jobId: randomUUID() })
+        const asset = ASSET(upload.request, upload.bytes.length)
+        this.assets.unshift(asset)
+        return json(200, { asset, jobId: randomUUID() })
       }
       return json(400, null)
     }
@@ -178,9 +200,36 @@ export class StubServer {
       if (!signedIn) return json(401, null)
       if (this.uploadsDown) return json(503, null)
       const asked = JSON.parse(body) as Record<string, unknown>
+      if (!this.knows(asked)) return json(400, UNKNOWN_FILING)
       // Like the API: the same id again answers the same job and starts nothing new.
       if (!this.ingested.some(earlier => earlier['id'] === asked['id'])) this.ingested.push(asked)
       return json(202, { jobId: asked['id'] })
+    }
+    const organization = `/api/v1/organizations/${ORGANIZATION_ID}`
+    if (path === `${organization}/projects` || path === `${organization}/tags` || path === `${organization}/assets`) {
+      if (!signedIn) return json(401, null)
+      const now = new Date().toISOString()
+      if (path.endsWith('/assets')) {
+        const limit = Number(new URL(request.url ?? '/', ORIGIN).searchParams.get('limit') ?? 50)
+        return json(200, { items: this.assets.slice(0, limit), nextCursor: null })
+      }
+      if (path.endsWith('/tags') && method === 'POST') {
+        const tag = { id: randomUUID(), name: String((JSON.parse(body) as { name: unknown }).name) }
+        this.tags.push(tag)
+        return json(201, { ...tag, color: null, createdAt: now })
+      }
+      if (path.endsWith('/tags')) {
+        return json(200, { items: this.tags.map(tag => ({ ...tag, color: null, createdAt: now })) })
+      }
+      return json(200, {
+        items: this.projects.map((project, sortOrder) => ({
+          ...project,
+          color: null,
+          sortOrder,
+          createdAt: now,
+          updatedAt: now
+        }))
+      })
     }
     if (path === '/api/auth/sign-out') {
       this.revoked = true
@@ -213,6 +262,9 @@ const SESSION = () => {
   }
 }
 
+/** The API's answer to a project or tag the workspace does not have. */
+const UNKNOWN_FILING = { code: 400, msg: 'Content: unknown_project_or_tag', data: null }
+
 const APPROVAL_PAGE = `<!doctype html><html><body>
 <h1>Approve ${USER_CODE}</h1>
 <button id="approve" onclick="fetch('/stub/approve',{method:'POST'}).then(()=>document.title='approved')">Approve</button>
@@ -225,7 +277,7 @@ const ASSET = (request: Record<string, unknown>, sizeBytes: number) => {
     id: randomUUID(),
     type: 'image',
     title: String(request['filename']),
-    projectId: null,
+    projectId: request['projectId'] ?? null,
     source: request['source'],
     sourceUrl: request['sourceUrl'] ?? null,
     sourceTitle: request['sourceTitle'] ?? null,
@@ -235,7 +287,7 @@ const ASSET = (request: Record<string, unknown>, sizeBytes: number) => {
     durationMs: null,
     width: null,
     height: null,
-    tagIds: [],
+    tagIds: request['tagIds'] ?? [],
     duplicateOfId: null,
     thumbnailUrl: null,
     deletedAt: null,
