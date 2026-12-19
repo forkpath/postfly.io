@@ -217,6 +217,15 @@ export class AssetUseCases {
   }
 }
 
+export interface IngestImageRequest {
+  /** Chosen by the client, so a repeated request is recognised. */
+  id: string
+  url: string
+  sourceUrl?: string
+  sourceTitle?: string
+  correlationId?: string
+}
+
 export class JobUseCases {
   constructor(
     private readonly jobs: JobRepository,
@@ -249,6 +258,42 @@ export class JobUseCases {
       )
     }
     return { ...queued, assetTitle: job.assetTitle }
+  }
+
+  /**
+   * Queues the download of an image from the public web into the library. Nothing is fetched here:
+   * the worker does it, behind its guard against private addresses. The client chose the job's id,
+   * so the same request sent twice queues one download.
+   */
+  async ingestImage(scope: ContentScope, input: IngestImageRequest): Promise<{ jobId: string }> {
+    await this.access.authorize(scope, 'write')
+    const job = Job.queue({
+      id: input.id,
+      organizationId: scope.organizationId,
+      userId: scope.userId,
+      type: 'ingest.image',
+      assetId: null,
+      now: this.now()
+    }).snapshot()
+    const outcome = await this.jobs.createQueued(job, {
+      url: input.url,
+      sourceUrl: input.sourceUrl ?? null,
+      sourceTitle: input.sourceTitle || null
+    })
+    if (outcome === 'taken') throw new ContentError('conflict', 'id_in_use')
+    if (outcome === 'created') {
+      try {
+        await this.events.jobQueued(
+          { userId: scope.userId, organizationId: scope.organizationId, correlationId: input.correlationId ?? '' },
+          { id: job.id, type: job.type }
+        )
+      } catch (error) {
+        this.logger.warn(
+          `job.dispatch for ${job.id} was not published and will be re-dispatched: ${error instanceof Error ? error.message : String(error)}`
+        )
+      }
+    }
+    return { jobId: job.id }
   }
 
   async list(scope: ContentScope, filter: JobFilter, page: PageRequest): Promise<Page<JobView>> {

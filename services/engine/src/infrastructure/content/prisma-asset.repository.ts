@@ -348,6 +348,43 @@ export class PrismaJobRepository implements JobRepository {
     return row ? toJobView(row) : null
   }
 
+  async createQueued(
+    job: JobSnapshot,
+    input: Readonly<Record<string, unknown>>
+  ): Promise<'created' | 'exists' | 'taken'> {
+    const mine = (row: { organizationId: string; userId: string; type: string }) =>
+      row.organizationId === job.organizationId && row.userId === job.userId && row.type === job.type
+        ? 'exists'
+        : 'taken'
+    const select = { organizationId: true, userId: true, type: true } as const
+    const existing = await prisma.job.findUnique({ where: { id: job.id }, select })
+    if (existing) return mine(existing)
+    try {
+      await prisma.job.create({
+        data: {
+          id: job.id,
+          organizationId: job.organizationId,
+          userId: job.userId,
+          type: job.type,
+          status: job.status,
+          progress: job.progress,
+          assetId: job.assetId,
+          attempts: job.attempts,
+          input: input as Prisma.InputJsonObject,
+          createdAt: job.createdAt,
+          updatedAt: job.updatedAt
+        }
+      })
+      return 'created'
+    } catch (error) {
+      // Two copies of the same request raced; the other one created the row.
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error
+      const winner = await prisma.job.findUnique({ where: { id: job.id }, select })
+      if (!winner) throw error
+      return mine(winner)
+    }
+  }
+
   async requeue(job: JobSnapshot): Promise<boolean> {
     return prisma.$transaction(async tx => {
       const moved = await tx.job.updateMany({

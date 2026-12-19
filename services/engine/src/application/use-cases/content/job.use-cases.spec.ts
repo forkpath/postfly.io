@@ -31,12 +31,14 @@ function harness(status: JobView['status'] = 'failed') {
       startedAt: earlier,
       finishedAt: status === 'failed' ? earlier : null
     } as JobView | null,
-    requeued: true
+    requeued: true,
+    created: 'created' as 'created' | 'exists' | 'taken'
   }
   const jobs = {
     find: vi.fn(async () => state.job),
     list: vi.fn(async () => ({ items: [], nextCursor: null })),
-    requeue: vi.fn(async () => state.requeued)
+    requeue: vi.fn(async () => state.requeued),
+    createQueued: vi.fn(async () => state.created)
   }
   const access = {
     authorize: vi.fn(async () => {
@@ -102,6 +104,77 @@ describe('@m1.1 P-7.2 retrying a job', () => {
     const h = harness()
     h.events.jobQueued.mockRejectedValueOnce(new Error('broker closed'))
     await expect(h.useCases.retry(scope, JOB)).resolves.toMatchObject({ status: 'queued' })
+    expect(h.logger.warn).toHaveBeenCalledWith(expect.stringContaining(JOB))
+  })
+})
+
+describe('@m1.3 C-1.1 asking the server to fetch an image', () => {
+  const request = {
+    id: JOB,
+    url: 'https://images.example.com/harbor.jpg',
+    sourceUrl: 'https://example.com/gallery',
+    sourceTitle: 'Gallery',
+    correlationId: 'corr-1'
+  }
+
+  it('queues one download job under the id the client chose and tells the ingest queue', async () => {
+    const h = harness()
+    await expect(h.useCases.ingestImage(scope, request)).resolves.toEqual({ jobId: JOB })
+
+    expect(h.access.authorize).toHaveBeenCalledWith(scope, 'write')
+    expect(h.jobs.createQueued).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: JOB,
+        organizationId: 'org-1',
+        userId: 'user-2',
+        type: 'ingest.image',
+        status: 'queued',
+        assetId: null
+      }),
+      { url: request.url, sourceUrl: request.sourceUrl, sourceTitle: request.sourceTitle }
+    )
+    expect(h.events.jobQueued).toHaveBeenCalledWith(
+      { userId: 'user-2', organizationId: 'org-1', correlationId: 'corr-1' },
+      { id: JOB, type: 'ingest.image' }
+    )
+  })
+
+  it('stores missing page details as null', async () => {
+    const h = harness()
+    await h.useCases.ingestImage(scope, { id: JOB, url: request.url })
+    expect(h.jobs.createQueued).toHaveBeenCalledWith(expect.anything(), {
+      url: request.url,
+      sourceUrl: null,
+      sourceTitle: null
+    })
+  })
+
+  it('@m1.3 A11 answers a repeated request with the same job and does not queue it again', async () => {
+    const h = harness()
+    h.state.created = 'exists'
+    await expect(h.useCases.ingestImage(scope, request)).resolves.toEqual({ jobId: JOB })
+    expect(h.events.jobQueued).not.toHaveBeenCalled()
+  })
+
+  it('@m1.3 A10 refuses an id that belongs to someone else, and a non-member', async () => {
+    const taken = harness()
+    taken.state.created = 'taken'
+    await expect(taken.useCases.ingestImage(scope, request)).rejects.toMatchObject({
+      code: 'conflict',
+      reason: 'id_in_use'
+    })
+    expect(taken.events.jobQueued).not.toHaveBeenCalled()
+
+    const stranger = harness()
+    stranger.state.member = false
+    await expect(stranger.useCases.ingestImage(scope, request)).rejects.toMatchObject({ code: 'forbidden' })
+    expect(stranger.jobs.createQueued).not.toHaveBeenCalled()
+  })
+
+  it('keeps the job when the broker cannot be reached; the sweep delivers it later', async () => {
+    const h = harness()
+    h.events.jobQueued.mockRejectedValueOnce(new Error('broker closed'))
+    await expect(h.useCases.ingestImage(scope, request)).resolves.toEqual({ jobId: JOB })
     expect(h.logger.warn).toHaveBeenCalledWith(expect.stringContaining(JOB))
   })
 })

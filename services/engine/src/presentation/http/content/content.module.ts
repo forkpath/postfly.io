@@ -68,6 +68,7 @@ import { S3MultipartStorage } from '~/infrastructure/content/s3-multipart.storag
 import { AssetController, JobController, UsageController } from './asset.controller'
 import { DocCommentController } from './doc-comment.controller'
 import { DocController } from './doc.controller'
+import { IngestController } from './ingest.controller'
 import { ProjectController, TagController } from './project.controller'
 import { SavedViewController } from './saved-view.controller'
 import { UploadController } from './upload.controller'
@@ -80,6 +81,7 @@ const now = () => new Date()
     UploadController,
     AssetController,
     JobController,
+    IngestController,
     UsageController,
     ProjectController,
     TagController,

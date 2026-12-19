@@ -19,6 +19,7 @@ import {
   assetDetailSchema,
   assetSchema,
   completeUploadResSchema,
+  ingestImageResSchema,
   jobSchema,
   listAssetsResSchema,
   listJobsResSchema,
@@ -942,6 +943,115 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
       updatedAt: fresh.updatedAt
     })
     await index.close()
+  })
+
+  it('@m1.3 C-1.1 A10 A11 queues a server-side image download once per id, inside one organization', async () => {
+    const channel = app.get(AmqpConnection).channel
+    const ingestQueue = `test.jobs-ingest.${randomUUID()}`
+    await channel.assertQueue(ingestQueue, { exclusive: true, autoDelete: true })
+    await channel.bindQueue(ingestQueue, PLATFORM_EVENT_EXCHANGE, 'jobs.ingest')
+    const dispatched = async () => {
+      for (let attempt = 0; attempt < 50; attempt += 1) {
+        const message = await channel.get(ingestQueue, { noAck: true })
+        if (message) return JSON.parse(message.content.toString())
+        await new Promise(resolve => setTimeout(resolve, 100))
+      }
+      return null
+    }
+    const id = randomUUID()
+    const body = {
+      id,
+      url: 'https://images.example.com/photos/harbor.jpg',
+      sourceUrl: 'https://example.com/gallery',
+      sourceTitle: `  ${'t'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH + 20)}`
+    }
+    const ingest = (payload: unknown, session?: string, organizationId = orgId) =>
+      request(route('/ingest/image', organizationId), 'POST', payload, session)
+
+    expect((await ingest(body, '')).status).toBe(401)
+    for (const session of [stranger.cookie, admin.cookie]) {
+      expect((await ingest(body, session)).status).toBe(403)
+    }
+    for (const bad of [
+      {},
+      { ...body, id: 'not-a-uuid' },
+      { ...body, url: 'ftp://example.com/a.png' },
+      { ...body, url: 'file:///etc/passwd' },
+      { ...body, url: 'javascript:alert(1)' },
+      { ...body, url: 'data:image/png;base64,AAAA' },
+      { ...body, url: `https://example.com/${'a'.repeat(2100)}` },
+      { ...body, sourceUrl: 'chrome://extensions' },
+      { ...body, organizationId: otherOrgId },
+      { ...body, userId: stranger.id },
+      { ...body, assetId: randomUUID() }
+    ]) {
+      expect((await ingest(bad)).status, JSON.stringify(bad).slice(0, 120)).toBe(400)
+    }
+    expect(await prisma.job.count({ where: { id } })).toBe(0)
+
+    // An address on a private network is accepted here on purpose: engine connects to nothing,
+    // and the worker refuses it when it runs the job.
+    expect(await data(await ingest(body, member.cookie), ingestImageResSchema, 202)).toEqual({ jobId: id })
+    const row = await prisma.job.findUniqueOrThrow({ where: { id } })
+    expect(row).toMatchObject({
+      organizationId: orgId,
+      userId: member.id,
+      type: 'ingest.image',
+      status: 'queued',
+      assetId: null,
+      attempts: 0,
+      input: {
+        url: body.url,
+        sourceUrl: body.sourceUrl,
+        sourceTitle: 't'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH)
+      }
+    })
+    expect(await dispatched()).toMatchObject({
+      id,
+      type: 'job.dispatch',
+      version: 1,
+      actor: { userId: member.id, organizationId: orgId },
+      payload: { jobId: id }
+    })
+    expect(await data(await request(route('/jobs/' + id)), jobSchema)).toMatchObject({
+      id,
+      type: 'ingest.image',
+      status: 'queued',
+      assetId: null,
+      assetTitle: null
+    })
+
+    // A11: the same request again answers the same job; nothing new is stored or announced.
+    expect(await data(await ingest(body, member.cookie), ingestImageResSchema, 202)).toEqual({ jobId: id })
+    expect(await prisma.job.count({ where: { organizationId: orgId, type: 'ingest.image' } })).toBe(1)
+    expect(await channel.get(ingestQueue, { noAck: true })).toBe(false)
+
+    // A10: the id belongs to the member who asked. A colleague or another organization cannot
+    // reuse it, learn anything about it, or change it.
+    expect((await ingest(body)).status).toBe(409)
+    expect((await ingest({ ...body, url: 'https://evil.example/x.png' }, stranger.cookie, otherOrgId)).status).toBe(409)
+    expect((await request(route('/jobs/' + id, otherOrgId), 'GET', undefined, stranger.cookie)).status).toBe(404)
+    const theirs = await data(
+      await request(route('/jobs', otherOrgId), 'GET', undefined, stranger.cookie),
+      listJobsResSchema
+    )
+    expect(theirs.items.map(job => job.id)).not.toContain(id)
+    expect(await prisma.job.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      organizationId: orgId,
+      userId: member.id,
+      input: { url: body.url }
+    })
+    expect(await channel.get(ingestQueue, { noAck: true })).toBe(false)
+
+    // Page details are optional.
+    const bare = randomUUID()
+    expect(await data(await ingest({ id: bare, url: body.url }), ingestImageResSchema, 202)).toEqual({ jobId: bare })
+    expect((await prisma.job.findUniqueOrThrow({ where: { id: bare } })).input).toEqual({
+      url: body.url,
+      sourceUrl: null,
+      sourceTitle: null
+    })
+    await channel.deleteQueue(ingestQueue)
   })
 
   it('@m1.1 P-7.1 reports what an organization keeps: assets per type, and stored bytes with versions and trash', async () => {
