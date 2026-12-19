@@ -6,6 +6,8 @@ import { idSchema } from './shared'
 /** The largest image the server downloads on a person's behalf. */
 export const INGEST_IMAGE_MAX_BYTES = 20 * 1024 * 1024
 export const INGEST_URL_MAX_LENGTH = 2048
+/** The same limit as an upload's tags. */
+export const INGEST_MAX_TAGS = 50
 
 const webUrlSchema = z
   .string()
@@ -27,7 +29,10 @@ export const ingestImageReqSchema = z.strictObject({
     .string()
     .trim()
     .transform(title => title.slice(0, ASSET_SOURCE_TITLE_MAX_LENGTH))
-    .optional()
+    .optional(),
+  /** Where the image is filed, as for an upload. */
+  projectId: idSchema.nullable().optional(),
+  tagIds: z.array(idSchema).max(INGEST_MAX_TAGS).optional()
 })
 export type IngestImageReq = z.input<typeof ingestImageReqSchema>
 
@@ -39,7 +44,10 @@ export type IngestImageRes = z.infer<typeof ingestImageResSchema>
 export const ingestImageInputSchema = z.object({
   url: webUrlSchema,
   sourceUrl: z.string().nullable(),
-  sourceTitle: z.string().nullable()
+  sourceTitle: z.string().nullable(),
+  /** Absent on jobs queued before filing was offered. */
+  projectId: idSchema.nullable().default(null),
+  tagIds: z.array(idSchema).default([])
 })
 export type IngestImageInput = z.infer<typeof ingestImageInputSchema>
 

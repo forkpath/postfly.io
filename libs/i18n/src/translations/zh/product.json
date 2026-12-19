@@ -255,7 +255,8 @@
       "downloadVersion": "下载{{kind}}",
       "preview": "{{title}} 的预览",
       "previewPending": "正在准备可以在这里播放的版本，可能需要几分钟。",
-      "previewUnavailable": "这个文件无法在这里播放，可以下载后打开。"
+      "previewUnavailable": "这个文件无法在这里播放，可以下载后打开。",
+      "sourcePage": "来源网页"
     },
     "source": {
       "upload": "上传",
@@ -317,7 +318,12 @@
     "recent": {
       "title": "最近收集",
       "emptyTitle": "还没有收集内容",
-      "emptyDescription": "浏览时收集的图片和文章会显示在这里。"
+      "emptyDescription": "浏览时收集的图片和文章会显示在这里。",
+      "problem": "最近收集的内容没有加载出来。",
+      "open": "打开 {{title}}",
+      "waiting": "等待发送：{{count}}",
+      "processing": "处理中",
+      "failed": "失败"
     },
     "openLibrary": "打开资产库",
     "approving": {
@@ -343,6 +349,17 @@
       "clipped": "已保存到 Postfly，稍后会成为一篇文档。",
       "clipUnreadable": "Postfly 无法读取这个页面。",
       "clipTooLarge": "这个页面太大，无法保存。"
+    },
+    "target": {
+      "title": "保存到",
+      "project": "项目",
+      "noProject": "不放入项目",
+      "tags": "标签",
+      "noTags": "还没有标签，可以在下面新建。",
+      "newTag": "新标签",
+      "addTag": "添加",
+      "problem": "项目和标签没有加载出来。",
+      "tagProblem": "标签没有添加成功。"
     }
   },
   "studio": {

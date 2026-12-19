@@ -82,7 +82,12 @@ export const createUploadReqSchema = z.strictObject({
   projectId: idSchema.nullable().optional(),
   tagIds: z.array(idSchema).max(50).optional(),
   source: assetSourceSchema.default('upload'),
-  sourceUrl: z.string().url().optional(),
+  /** The web page the file was collected from. Shown as a link, so only web addresses are taken. */
+  sourceUrl: z
+    .string()
+    .url()
+    .refine(url => /^https?:\/\//i.test(url), 'Only http and https addresses can be a source')
+    .optional(),
   /** Title of the page the file was collected from; cut to the limit rather than refused. */
   sourceTitle: z
     .string()

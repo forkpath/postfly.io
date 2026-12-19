@@ -255,7 +255,8 @@
       "downloadVersion": "Download {{kind}}",
       "preview": "Preview of {{title}}",
       "previewPending": "Preparing a version that plays here. This can take a few minutes.",
-      "previewUnavailable": "This file can't be played here. Download it to open it."
+      "previewUnavailable": "This file can't be played here. Download it to open it.",
+      "sourcePage": "Saved from"
     },
     "source": {
       "upload": "Upload",
@@ -317,7 +318,12 @@
     "recent": {
       "title": "Recent saves",
       "emptyTitle": "Nothing saved yet",
-      "emptyDescription": "Images and articles you save while browsing will show up here."
+      "emptyDescription": "Images and articles you save while browsing will show up here.",
+      "problem": "Recent saves could not be loaded.",
+      "open": "Open {{title}}",
+      "waiting": "Waiting to be sent: {{count}}",
+      "processing": "Processing",
+      "failed": "Failed"
     },
     "openLibrary": "Open Library",
     "approving": {
@@ -343,6 +349,17 @@
       "clipped": "Saved to Postfly. It will show up as a document in a moment.",
       "clipUnreadable": "Postfly couldn't read this page.",
       "clipTooLarge": "This page is too large to save."
+    },
+    "target": {
+      "title": "Save to",
+      "project": "Project",
+      "noProject": "No project",
+      "tags": "Tags",
+      "noTags": "No tags yet. Add one below.",
+      "newTag": "New tag",
+      "addTag": "Add",
+      "problem": "Projects and tags could not be loaded.",
+      "tagProblem": "The tag could not be added."
     }
   },
   "studio": {
