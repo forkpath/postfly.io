@@ -2,6 +2,8 @@ import type { MonitoringExtensionAdapter } from '@libs/monitoring'
 
 import * as Sentry from '@sentry/browser'
 
+import { TELEMETRY_ENABLED } from '~/lib/telemetry'
+
 export const sentryMonitoringAdapter: MonitoringExtensionAdapter = {
   captureException: exception => {
     Sentry.captureException(exception)
@@ -12,7 +14,7 @@ export const sentryMonitoringAdapter: MonitoringExtensionAdapter = {
   initialize: () => {
     if (Sentry.getClient()) return
 
-    const dsn = import.meta.env.VITE_SENTRY_EXTENSION_DSN as string | undefined
+    const dsn = TELEMETRY_ENABLED ? (import.meta.env.VITE_SENTRY_EXTENSION_DSN as string | undefined) : undefined
     if (!dsn) return
 
     Sentry.init({

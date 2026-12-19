@@ -147,7 +147,7 @@ WXT 开发服务器启动后会：
 
 #### HMR（热重载）
 
-- **popup / sidepanel / options / tabs** 等页面：支持 HMR，代码修改后自动刷新
+- **popup** 页面：支持 HMR，代码修改后自动刷新
 - **background service worker**：修改后需要在 `chrome://extensions/` 中点击扩展的刷新按钮
 - **content script**：修改后需要刷新目标页面
 - **manifest 变更**（权限等）：需要在 `chrome://extensions/` 中移除并重新加载扩展
@@ -185,13 +185,7 @@ apps/extension/
     │   └── billing/      # 账单 API 封装
     └── app/              # WXT 入口点（entrypoints）
         ├── background/   # Service Worker（消息处理）
-        ├── content/      # 注入页面的脚本
-        ├── popup/        # 弹出窗口
-        ├── sidepanel/    # 侧边栏
-        ├── options/      # 设置页
-        ├── tabs/         # 自定义标签页
-        ├── newtab/       # 新标签页
-        └── devtools/     # DevTools 面板
+        └── popup/        # 弹出窗口
 ```
 
 ## 架构说明
@@ -224,7 +218,7 @@ Extension: fetch('http://localhost:8000/api/billing/me') → 直接请求
 
 扩展使用 `@webext-core/messaging` 进行跨上下文通信：
 
-- **background ↔ popup/sidepanel/options**: 通过 `sendMessage` / `onMessage`
+- **background ↔ popup**: 通过 `sendMessage` / `onMessage`
 - **background ↔ content script**: 通过同样的 messaging API
 
 ## 生产打包
@@ -238,7 +232,15 @@ pnpm build:extension:chrome
 nx run extension:build-chrome
 ```
 
-产物位于 `apps/extension/build/chrome-mv3-prod.zip`。
+产物位于 `apps/extension/build/extension-<版本>-chrome.zip`。
+
+### Edge 扩展
+
+```bash
+nx run extension:build-edge
+```
+
+产物位于 `apps/extension/build/extension-<版本>-edge.zip`。Edge 运行的是与 Chrome 相同的扩展，单独打包是因为 Edge 加载项商店要单独上传。
 
 ### Firefox 扩展
 
@@ -248,7 +250,17 @@ pnpm build:extension:firefox
 nx run extension:build-firefox
 ```
 
-产物位于 `apps/extension/build/firefox-mv3-prod.zip`。
+产物位于 `apps/extension/build/extension-<版本>-firefox.zip`，同时生成商店审核要用的源码包 `extension-<版本>-sources.zip`。
+
+三个包都是 Manifest V3，只包含弹窗和后台脚本，不接管新标签页、不带设置页或侧边栏（决策 D-040）。Firefox 包要求 Firefox 140 以上，清单里声明了会发送的数据类型（`data_collection_permissions`），并且不带用量统计和错误上报（`src/lib/telemetry.ts`）。
+
+### 检查三个包
+
+```bash
+xvfb-run -a pnpm nx run extension:check-packages
+```
+
+用示例地址构建三个包，逐项核对清单（权限、可访问的站点、可选站点、包含的页面、Firefox 的专有设置），并把 Chrome 和 Edge 的包加载进 Chromium 运行。清单里多出任何一项都会失败；确实要加时改 `scripts/check-packages.mjs`。发布流程对真正的发布包再核对一次（`--built`）。
 
 ### 类型检查
 
@@ -328,7 +340,13 @@ nx run extension:typecheck
 2. **上传与提交**
    - 运行 `pnpm build:extension:firefox` 生成 `.zip`
    - 在 Add-on Developer Hub 中提交 `.zip`
+   - 同时上传 `extension-<版本>-sources.zip`（代码经过打包压缩，商店要求提供源码）
    - Firefox 审核通常较快（1-2 个工作日）
+
+### Edge 加载项
+
+1. 在 [Microsoft Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview) 注册开发者账号（免费）
+2. 运行 `nx run extension:build-edge`，上传 `extension-<版本>-edge.zip`
 
 ### 版本管理
 

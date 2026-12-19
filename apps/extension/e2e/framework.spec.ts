@@ -1,17 +1,24 @@
 import { expect, test } from './fixtures'
 
-for (const name of ['options', 'sidepanel', 'newtab', 'tabs']) {
-  test(`${name} starts, talks to its background worker and survives reload`, async ({
-    page,
-    extensionId
-  }, testInfo) => {
-    await page.goto(`chrome-extension://${extensionId}/${name}.html`)
-    await expect(page.locator('main code')).toHaveText(`app/${name}`)
-    await page.reload()
-    await expect(page.locator('main code')).toHaveText(`app/${name}`)
-    await testInfo.attach(name, { body: await page.screenshot(), contentType: 'image/png' })
-  })
-}
+test('the package is the popup and its background worker, and takes over no browser page', async ({
+  context,
+  page,
+  extensionId
+}) => {
+  const manifest = await context.serviceWorkers()[0].evaluate(() => chrome.runtime.getManifest())
+  expect(manifest.action?.default_popup).toBe('popup.html')
+  expect(manifest.chrome_url_overrides).toBeUndefined()
+  expect(manifest.devtools_page).toBeUndefined()
+  expect(manifest.options_ui).toBeUndefined()
+  expect(manifest.permissions).not.toContain('sidePanel')
+  expect(manifest.permissions).not.toContain('tabs')
+  expect(JSON.stringify(manifest.host_permissions)).not.toContain('<all_urls>')
+
+  for (const name of ['options', 'sidepanel', 'newtab', 'tabs', 'devtools']) {
+    const response = await page.goto(`chrome-extension://${extensionId}/${name}.html`).catch(() => null)
+    expect(response?.ok() ?? false, `${name}.html is not in the package`).toBe(false)
+  }
+})
 
 test('storage persists across extension page reloads', async ({ context, page, extensionId }) => {
   await page.goto(`chrome-extension://${extensionId}/popup.html`)

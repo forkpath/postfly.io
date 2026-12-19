@@ -105,25 +105,23 @@ export const PopupVideoSites = () => {
     retry: false
   })
 
-  // The browser only shows its permission prompt in answer to a click, so this runs straight from one.
   const allow = useMutation({
-    mutationFn: async (site: VideoSite) => {
-      const origins = sites.data?.find(candidate => candidate.site === site)?.origins ?? []
-      const granted = await browser.permissions.request({ origins }).catch(() => false)
-      return { site, granted }
-    },
+    mutationFn: async ({ site, asked }: { site: VideoSite; asked: Promise<boolean> }) => ({
+      site,
+      granted: await asked.catch(() => false)
+    }),
     onSuccess: async ({ site, granted }) => {
       setRefused(granted ? null : site)
       await queryClient.invalidateQueries({ queryKey: KEY })
     }
   })
 
-  return (
-    <PopupVideoSitesContent
-      sites={sites.data ?? []}
-      refused={refused}
-      asking={allow.isPending}
-      onAllow={site => allow.mutate(site)}
-    />
-  )
+  // A browser only shows its permission prompt when asked straight from the click (Firefox is
+  // strict about it), so the request starts here and the mutation only waits for the answer.
+  const ask = (site: VideoSite) => {
+    const origins = sites.data?.find(candidate => candidate.site === site)?.origins ?? []
+    allow.mutate({ site, asked: Promise.resolve(browser.permissions.request({ origins })) })
+  }
+
+  return <PopupVideoSitesContent sites={sites.data ?? []} refused={refused} asking={allow.isPending} onAllow={ask} />
 }
