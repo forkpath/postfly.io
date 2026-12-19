@@ -1,9 +1,22 @@
-import { Redirect, Stack } from 'expo-router'
+import { useCallback } from 'react'
+
+import { Redirect, router, Stack, usePathname } from 'expo-router'
 
 import { pathsConfig } from '~/config/paths'
 import { authClient } from '~/lib/auth'
 import { Spinner } from '~/modules/common/spinner'
 import { ProductProvider } from '~/modules/product/product-provider'
+import { usePendingShare } from '~/modules/product/use-share-intake'
+
+/** 登录后还有没处理的分享时，带用户去保存页。 */
+function PendingShare() {
+  const pathname = usePathname()
+  usePendingShare(
+    pathname,
+    useCallback(() => router.push(pathsConfig.dashboard.user.share), [])
+  )
+  return null
+}
 
 export default function DashboardLayout() {
   const session = authClient.useSession()
@@ -20,6 +33,7 @@ export default function DashboardLayout() {
   // 上传队列也挂在这里，切换页面时上传不会中断。
   return (
     <ProductProvider>
+      <PendingShare />
       <Stack
         screenOptions={{
           animation: 'fade',

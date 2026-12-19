@@ -2051,6 +2051,19 @@ export type I18nTranslations = {
                 "save": string;
             };
         };
+        "share": {
+            "title": string;
+            "empty": string;
+            "toLibrary": string;
+            "linkHint": string;
+            "project": string;
+            "noProject": string;
+            "failed": string;
+            "save_one": string;
+            "save_other": string;
+            "saving": string;
+            "cancel": string;
+        };
         "extension": {
             "signedOut": {
                 "title": string;

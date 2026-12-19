@@ -84,8 +84,35 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       }
     ],
     [
+      'expo-sharing',
+      {
+        // Other apps can share photos, videos, audio, files, links and text to Postfly (C-3.1 to C-3.3).
+        ios: {
+          enabled: true,
+          activationRule: {
+            supportsImageWithMaxCount: 20,
+            supportsMovieWithMaxCount: 5,
+            supportsFileWithMaxCount: 10,
+            supportsWebUrlWithMaxCount: 1,
+            supportsWebPageWithMaxCount: 1,
+            supportsText: true
+          }
+        },
+        android: {
+          enabled: true,
+          singleShareMimeTypes: ['image/*', 'video/*', 'audio/*', 'text/plain'],
+          multipleShareMimeTypes: ['image/*', 'video/*', 'audio/*']
+        }
+      }
+    ],
+    [
       'expo-audio',
-      { microphonePermission: 'Postfly uses the microphone to record sound for your videos and audio recordings.' }
+      {
+        microphonePermission: 'Postfly uses the microphone to record sound for your videos and audio recordings.',
+        // Recording and listening back happen with the app open; no background audio service is declared.
+        enableBackgroundPlayback: false,
+        enableBackgroundRecording: false
+      }
     ],
     'expo-web-browser',
     '@react-native-google-signin/google-signin',
