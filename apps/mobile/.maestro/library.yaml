@@ -18,16 +18,28 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
 - pressKey: Enter
 - inputText: correct-horse-battery
 - pressKey: Enter
-# The system may offer to save the password.
-- runFlow:
-    when:
-      visible: 'Not Now|Not now|Never|No thanks'
-    commands:
-      - tapOn: 'Not Now|Not now|Never|No thanks'
 - extendedWaitUntil:
     visible:
       id: home-empty
     timeout: 30000
+# iOS offers to save the password some time after sign-in, over whatever is on screen by then.
+# Give it time to appear here, where nothing else is happening.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: 'Not Now'
+          timeout: 20000
+          optional: true
+      - tapOn:
+          text: 'Not Now'
+          optional: true
+- runFlow:
+    when:
+      visible: 'Not now|Never|No thanks'
+    commands:
+      - tapOn: 'Not now|Never|No thanks'
 
 # Browse: the Library lists what the workspace holds.
 - tapOn:
@@ -52,6 +64,12 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
     id: library-search
 - inputText: night
 - pressKey: Enter
+# A new text field can be what makes the offer to save the password appear.
+- runFlow:
+    when:
+      visible: 'Not Now'
+    commands:
+      - tapOn: 'Not Now'
 - assertNotVisible: '.*Harbor at dawn.*'
 - assertVisible: '.*Harbor at night.*'
 - tapOn:
