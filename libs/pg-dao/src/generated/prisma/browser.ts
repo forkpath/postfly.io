@@ -123,6 +123,16 @@ export type AssetTag = Prisma.AssetTagModel
  */
 export type Job = Prisma.JobModel
 /**
+ * Model Notification
+ * 
+ */
+export type Notification = Prisma.NotificationModel
+/**
+ * Model PushDevice
+ * 
+ */
+export type PushDevice = Prisma.PushDeviceModel
+/**
  * Model SavedView
  * 
  */

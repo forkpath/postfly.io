@@ -52,14 +52,16 @@ function harness(initial: JobRow | null = base) {
     )
   }
   const statuses: string[] = []
+  const endings: string[] = []
   const events = { updated: vi.fn(async (row: JobRow) => void statuses.push(`${row.status}:${row.progress}`)) }
   const handler = {
     run: vi.fn(async (_job: JobRow, report: (p: number) => Promise<void>) => report(80)),
     failed: vi.fn()
   }
-  const runner = new JobRunner(jobs as never, events as never)
+  const finished = { finished: vi.fn(async (row: JobRow) => void endings.push(row.status)) }
+  const runner = new JobRunner(jobs as never, events as never, finished as never)
   runner.register('media.extract-metadata', handler)
-  return { runner, jobs, events, handler, statuses, current: () => job }
+  return { runner, jobs, events, handler, finished, statuses, endings, current: () => job }
 }
 
 describe('JobRunner', () => {
@@ -73,6 +75,8 @@ describe('JobRunner', () => {
     expect(h.statuses).toEqual(['running:0', 'running:80', 'succeeded:100'])
     expect(h.current()).toMatchObject({ status: 'succeeded', attempts: 1 })
     expect(h.events.updated).toHaveBeenCalledWith(expect.anything(), 'corr-1')
+    expect(h.endings).toEqual(['succeeded'])
+    expect(h.finished.finished).toHaveBeenCalledWith(expect.objectContaining({ id: base.id }), 'corr-1')
   })
 
   it("never touches a job outside the envelope's organization", async () => {
@@ -109,6 +113,8 @@ describe('JobRunner', () => {
     })
     expect(h.handler.failed).not.toHaveBeenCalled()
     expect(h.statuses).toEqual(['running:0', 'queued:0'])
+    // Another attempt follows, so nothing has ended yet.
+    expect(h.endings).toEqual([])
   })
 
   it('fails the job on the last attempt and lets the handler clean up', async () => {
@@ -116,6 +122,7 @@ describe('JobRunner', () => {
     await expect(h.runner.run(envelope, { attempt: 5, maxAttempts: 5 }, base.id)).rejects.toThrow('boom')
     expect(h.current()).toMatchObject({ status: 'failed', error: { code: 'internal_error', message: 'boom' } })
     expect(h.handler.failed).toHaveBeenCalledTimes(1)
+    expect(h.endings).toEqual(['failed'])
   })
 
   it('finishes a permanent failure at once without asking for a retry', async () => {
@@ -124,6 +131,7 @@ describe('JobRunner', () => {
     expect(h.current()).toMatchObject({ status: 'failed', error: { code: 'unreadable_media' } })
     expect(h.handler.failed).toHaveBeenCalledTimes(1)
     expect(h.statuses).toEqual(['running:0', 'failed:0'])
+    expect(h.endings).toEqual(['failed'])
   })
 
   it('fails a job whose type has no handler', async () => {

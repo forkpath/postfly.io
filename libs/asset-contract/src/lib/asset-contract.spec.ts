@@ -24,16 +24,23 @@ import {
   ingestUrlReqSchema,
   isJobTerminal,
   JOB_DISPATCH_EVENT,
+  JOB_FINISHED_EVENT,
   JOB_QUEUE_TRIGGERS,
   JOB_QUEUES,
   JOB_TYPES,
   jobDispatchPayloadSchema,
+  jobFinishedPayloadSchema,
   jobQueueName,
   jobQueueOf,
   jobUpdatedPayloadSchema,
   listAssetsReqSchema,
+  markNotificationsReadReqSchema,
+  NOTIFY_JOB_TYPES,
   organizationChannel,
   planUploadParts,
+  pushLocaleOf,
+  registerPushDeviceReqSchema,
+  removePushDeviceReqSchema,
   sanitizeUploadFilename,
   savedViewRangeStart,
   signUploadPartsReqSchema,
@@ -339,6 +346,8 @@ describe('@m0 events', () => {
     expect(JOB_QUEUE_TRIGGERS.media).toEqual([ASSET_CREATED_EVENT])
     // Saved documents are followed by the index group (word count, search text).
     expect(JOB_QUEUE_TRIGGERS.index).toEqual([DOC_CHANGED_EVENT])
+    // Finished jobs are followed by the notify group, which tells their owner.
+    expect(JOB_QUEUE_TRIGGERS.notify).toEqual([JOB_FINISHED_EVENT])
     expect(jobDispatchPayloadSchema.safeParse({ jobId: JOB_ID }).success).toBe(true)
     expect(jobDispatchPayloadSchema.safeParse({ jobId: 'job-1' }).success).toBe(false)
     expect(JOB_DISPATCH_EVENT).toBe('job.dispatch')
@@ -510,6 +519,46 @@ describe('@m1.1 library schemas', () => {
       tagIds: []
     })
     expect(ingestUrlInputSchema.safeParse({ url: 'ftp://x/a', sourceTitle: null }).success).toBe(false)
+  })
+
+  it('@m1.4 D5 describes finished jobs, notifications and the phones that are pushed to', () => {
+    expect(jobFinishedPayloadSchema.safeParse({ jobId: JOB_ID, type: 'ingest.url', status: 'failed' }).success).toBe(
+      true
+    )
+    // A job that is still going has not finished, whatever the message says.
+    for (const status of ['queued', 'running', 'canceled']) {
+      expect(jobFinishedPayloadSchema.safeParse({ jobId: JOB_ID, type: 'ingest.url', status }).success).toBe(false)
+    }
+    expect(NOTIFY_JOB_TYPES.every(type => (JOB_TYPES as readonly string[]).includes(type))).toBe(true)
+    expect(NOTIFY_JOB_TYPES).not.toContain('media.extract-metadata')
+
+    const token = 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]'
+    expect(registerPushDeviceReqSchema.parse({ token: ` ${token} `, platform: 'android' })).toEqual({
+      token,
+      platform: 'android'
+    })
+    for (const bad of [
+      { platform: 'ios' },
+      { token: '', platform: 'ios' },
+      { token, platform: 'web' },
+      { token: 't'.repeat(513), platform: 'ios' },
+      { token, platform: 'ios', locale: 'z' },
+      { token, platform: 'ios', userId: 'user_2' }
+    ]) {
+      expect(registerPushDeviceReqSchema.safeParse(bad).success, JSON.stringify(bad).slice(0, 80)).toBe(false)
+    }
+    expect(removePushDeviceReqSchema.safeParse({ token, platform: 'ios' }).success).toBe(false)
+
+    expect(markNotificationsReadReqSchema.parse({})).toEqual({})
+    expect(markNotificationsReadReqSchema.safeParse({ ids: [] }).success).toBe(false)
+    expect(markNotificationsReadReqSchema.safeParse({ ids: ['nope'] }).success).toBe(false)
+    expect(markNotificationsReadReqSchema.safeParse({ ids: [JOB_ID], userId: 'user_2' }).success).toBe(false)
+
+    expect(pushLocaleOf('zh-Hans-CN')).toBe('zh')
+    expect(pushLocaleOf(' ZH_TW ')).toBe('zh')
+    expect(pushLocaleOf('en-US')).toBe('en')
+    expect(pushLocaleOf('ja-JP')).toBe('en')
+    expect(pushLocaleOf(null)).toBe('en')
   })
 
   it('@m1.3 C-1.5 files a fetched image under a project and tags, and reads jobs queued before that', () => {

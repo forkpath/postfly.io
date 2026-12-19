@@ -29,6 +29,9 @@ import { fetchPublic } from '~/jobs/public-fetch'
 import { SearchIndexer } from '~/jobs/search-indexer'
 import { TrashPurger } from '~/jobs/trash-purger'
 import { fetchVideo, VIDEO_FETCH } from '~/jobs/video-fetch'
+import { JobFinishedHandler } from '~/notify/job-finished.handler'
+import { JobFinishedPublisher } from '~/notify/job-finished.publisher'
+import { PUSH_SENDER, pushSenderFromEnvironment } from '~/notify/push-sender'
 
 import { InboxService } from './inbox.service'
 import { PlatformEventConsumer } from './platform-event.consumer'
@@ -83,6 +86,7 @@ const workerConfig = () => ({
     PlatformEventConsumer,
     JobStore,
     JobEventsPublisher,
+    JobFinishedPublisher,
     JobRunner,
     ObjectStorage,
     { provide: MEDIA_PROBE, useClass: FfprobeMediaProbe },
@@ -98,6 +102,9 @@ const workerConfig = () => ({
     IngestVideoJob,
     IngestUrlJob,
     DocChangedHandler,
+    // PUSH_PROVIDER unset: notifications are written for the apps to list and nothing is pushed.
+    { provide: PUSH_SENDER, useFactory: () => pushSenderFromEnvironment(process.env) },
+    JobFinishedHandler,
     JobQueueSubscriber,
     JobScheduler,
     TrashPurger,

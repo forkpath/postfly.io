@@ -7,6 +7,8 @@ import { Injectable, Logger } from '@nestjs/common'
 
 import { jobTypeSchema } from '@libs/asset-contract'
 
+import { JobFinishedPublisher } from '~/notify/job-finished.publisher'
+
 import { JobEventsPublisher } from './job-events.publisher'
 import { jobErrorOf, PermanentJobError } from './job.error'
 import { JobStore } from './job.store'
@@ -28,7 +30,8 @@ export class JobRunner {
 
   constructor(
     private readonly jobs: JobStore,
-    private readonly events: JobEventsPublisher
+    private readonly events: JobEventsPublisher,
+    private readonly finished: JobFinishedPublisher
   ) {}
 
   register(type: JobType, handler: JobHandler): void {
@@ -61,7 +64,10 @@ export class JobRunner {
         if (advanced) await this.events.updated(advanced, envelope.correlationId)
       })
       const done = await this.jobs.succeed(running.id, now())
-      if (done) await this.events.updated(done, envelope.correlationId)
+      if (done) {
+        await this.events.updated(done, envelope.correlationId)
+        await this.finished.finished(done, envelope.correlationId)
+      }
     } catch (error) {
       const permanent = error instanceof PermanentJobError
       const final = permanent || context.attempt >= context.maxAttempts
@@ -69,6 +75,7 @@ export class JobRunner {
       if (failed) {
         if (final) await handler?.failed?.(failed)
         await this.events.updated(failed, envelope.correlationId)
+        if (final) await this.finished.finished(failed, envelope.correlationId)
       }
       // A permanent failure is a finished job, not a poisoned message: acknowledge it.
       if (!permanent) throw error

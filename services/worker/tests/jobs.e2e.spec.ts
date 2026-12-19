@@ -9,6 +9,7 @@ import type { AssetCreatedPayload, AssetType, DocChangedPayload } from '@libs/as
 import type { EventEnvelopeV1 } from '@libs/platform-contract'
 import type { PublicFetch } from '~/jobs/ingest-image.job'
 import type { VideoFetch } from '~/jobs/video-fetch'
+import type { PushMessage, PushSender } from '~/notify/push-sender'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
@@ -29,6 +30,7 @@ import {
   assetStorageKey,
   DOC_CHANGED_EVENT,
   DOC_MIME,
+  JOB_FINISHED_EVENT,
   JOB_QUEUES,
   JOB_UPDATED_EVENT,
   jobQueueName,
@@ -51,6 +53,8 @@ import { fetchPublic, isPublicAddress } from '~/jobs/public-fetch'
 import { SearchIndexer } from '~/jobs/search-indexer'
 import { TrashPurger } from '~/jobs/trash-purger'
 import { VIDEO_FETCH, VideoFetchError } from '~/jobs/video-fetch'
+import { jobFinishedEnvelope } from '~/notify/job-finished.publisher'
+import { PUSH_SENDER } from '~/notify/push-sender'
 
 describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storage and ffprobe', () => {
   let app: INestApplication
@@ -84,6 +88,16 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     const path = join(options.directory, 'video.mp4')
     writeFileSync(path, videos.file)
     return { path, contentType: 'video/mp4', sizeBytes: videos.file.length, title: 'Harbor at dawn' }
+  }
+
+  // Where the push service stands: what would have been sent to phones is kept here.
+  const pushes: PushMessage[] = []
+  const fakePushSender: PushSender = {
+    enabled: true,
+    send: async messages => {
+      pushes.push(...messages)
+      return { unregistered: [] }
+    }
   }
 
   function fixture(name: string, args: string[]): Buffer {
@@ -191,6 +205,8 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
       .useValue(guardedFetch)
       .overrideProvider(VIDEO_FETCH)
       .useValue(fakeVideoFetch)
+      .overrideProvider(PUSH_SENDER)
+      .useValue(fakePushSender)
       .compile()
     app = moduleRef.createNestApplication({ logger: false, abortOnError: false })
     await app.listen(0, '127.0.0.1')
@@ -1371,4 +1387,95 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     await finish(third)
     expect(await asset(third.assetId)).toMatchObject({ contentHash: sha256, duplicateOfId: null })
   }, 40_000)
+
+  it('@m1.4 D5 A10 tells the owner once that a job they left running ended, on their phones and in their organization only', async () => {
+    const token = `ExponentPushToken[${randomUUID()}]`
+    await prisma.pushDevice.create({ data: { id: randomUUID(), userId, token, platform: 'ios', locale: 'zh-Hans-CN' } })
+    const notifyInbox = (id: string) =>
+      prisma.inboxMessage.findUnique({
+        where: { consumer_messageId: { consumer: 'worker.jobs.notify.v1', messageId: id } }
+      })
+    const notificationsOf = (jobId: string) => prisma.notification.findMany({ where: { jobId } })
+    const mine = () => pushes.filter(push => push.to === token)
+    await prisma.featureFlag.deleteMany({ where: { key: { startsWith: 'extension.video-capture' } } })
+
+    try {
+      // A video job from a site that is switched off fails for good; the worker itself announces the ending.
+      const jobId = randomUUID()
+      await prisma.job.create({
+        data: {
+          id: jobId,
+          organizationId,
+          userId,
+          type: 'ingest.video',
+          status: 'queued',
+          input: {
+            url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            site: 'youtube',
+            sourceTitle: 'Harbor at dawn - YouTube',
+            projectId: null,
+            tagIds: []
+          }
+        }
+      })
+      const message = jobDispatchMessage({ id: jobId, userId, organizationId }, 'ingest.video', new Date())
+      await amqp.publish(PLATFORM_EVENT_EXCHANGE, message.routingKey, message.envelope, message.options)
+
+      await expect.poll(async () => (await notificationsOf(jobId)).length).toBe(1)
+      await expect.poll(async () => (await notificationsOf(jobId))[0]?.pushedAt ?? null).not.toBeNull()
+      const [notification] = await notificationsOf(jobId)
+      expect(notification).toMatchObject({
+        organizationId,
+        userId,
+        kind: 'job.failed',
+        jobType: 'ingest.video',
+        assetId: null,
+        title: 'Harbor at dawn - YouTube',
+        errorCode: 'site_not_enabled',
+        readAt: null
+      })
+      expect(mine()).toEqual([
+        {
+          to: token,
+          title: '视频保存失败',
+          body: 'Harbor at dawn - YouTube',
+          data: { notificationId: notification?.id, kind: 'job.failed', jobId, organizationId }
+        }
+      ])
+
+      // A10: the same message again, and the same ending under another message id: still one of each.
+      const finished = await job(jobId)
+      const envelope = jobFinishedEnvelope(finished, randomUUID(), new Date())
+      if (!envelope) throw new Error('A failed video job should be announced')
+      const send = (value: typeof envelope) =>
+        amqp.publish(PLATFORM_EVENT_EXCHANGE, JOB_FINISHED_EVENT, value, { persistent: true, messageId: value.id })
+      await expect.poll(async () => (await notifyInbox(envelope.id))?.status).toBe('processed')
+      await send(envelope)
+      const again = { ...envelope, id: `${envelope.id}:again` }
+      await send(again)
+      await expect.poll(async () => (await notifyInbox(again.id))?.status).toBe('processed')
+      expect(await notificationsOf(jobId)).toHaveLength(1)
+      expect(mine()).toHaveLength(1)
+
+      // A message that names another organization finds no job there and tells nobody.
+      const foreign = {
+        ...envelope,
+        id: `${envelope.id}:foreign`,
+        actor: { userId, organizationId: otherOrganizationId }
+      }
+      await send(foreign)
+      await expect.poll(async () => (await notifyInbox(foreign.id))?.status).toBe('processed')
+      expect(await prisma.notification.count({ where: { organizationId: otherOrganizationId } })).toBe(0)
+      expect(mine()).toHaveLength(1)
+
+      // A job nobody is waiting for ends without a notification.
+      const quiet = await uploaded({ type: 'doc', mime: 'text/plain', filename: 'quiet.txt' })
+      await publish(created(quiet))
+      await expect.poll(async () => (await job(quiet.jobId)).status).toBe('succeeded')
+      expect(await notificationsOf(quiet.jobId)).toHaveLength(0)
+      expect((await amqp.channel.checkQueue('jobs.notify.dlq')).messageCount).toBe(0)
+    } finally {
+      await prisma.pushDevice.deleteMany({ where: { token } })
+    }
+  })
 })

@@ -79,7 +79,7 @@ export const JOB_QUEUE_TRIGGERS: Readonly<Record<JobQueue, readonly string[]>> =
   ingest: [],
   publish: [],
   index: ['doc.changed'],
-  notify: []
+  notify: ['job.finished']
 }
 
 export function isJobTerminal(status: JobStatus): boolean {

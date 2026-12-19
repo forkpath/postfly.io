@@ -20,6 +20,7 @@ import type {
   ListSavedViewsRes,
   ListTagsRes,
   Project,
+  RegisterPushDeviceReq,
   SavedView,
   SavedViewFilter,
   Tag,
@@ -51,11 +52,17 @@ import {
   jobSchema,
   listAssetsResSchema,
   listJobsResSchema,
+  listNotificationsResSchema,
   listProjectsResSchema,
   listSavedViewsResSchema,
   listTagsResSchema,
   listVideoSitesResSchema,
+  markNotificationsReadReqSchema,
+  markNotificationsReadResSchema,
   projectSchema,
+  pushDeviceResSchema,
+  registerPushDeviceReqSchema,
+  removePushDeviceReqSchema,
   savedViewRangeStart,
   savedViewSchema,
   signUploadPartsResSchema,
@@ -196,6 +203,28 @@ export const contentRequests = {
   ingestVideo: async (api: ApiClient, { organizationId, ...request }: OrganizationScope & IngestVideoReq) =>
     ingestVideoResSchema.parse(
       await api.post<unknown>(`${base(organizationId)}/ingest/video`, ingestVideoReqSchema.parse(request))
+    ),
+  /** What this person was told about their finished jobs in the organization, newest first. */
+  listNotifications: async (
+    api: ApiClient,
+    { organizationId, ...page }: OrganizationScope & { cursor?: string; limit?: number }
+  ) =>
+    listNotificationsResSchema.parse(await api.get<unknown>(`${base(organizationId)}/notifications`, { params: page })),
+  /** Marks the named notifications read, or every unread one without `ids`. Answers what is still unread. */
+  markNotificationsRead: async (api: ApiClient, { organizationId, ids }: OrganizationScope & { ids?: string[] }) =>
+    markNotificationsReadResSchema.parse(
+      await api.post<unknown>(
+        `${base(organizationId)}/notifications/read`,
+        markNotificationsReadReqSchema.parse(ids ? { ids } : {})
+      )
+    ),
+  /** Tells the server where to reach this phone. Sent on every launch; the phone follows whoever is signed in. */
+  registerPushDevice: async (api: ApiClient, request: RegisterPushDeviceReq) =>
+    pushDeviceResSchema.parse(await api.post<unknown>('/push-devices', registerPushDeviceReqSchema.parse(request))),
+  /** Stops pushes to this phone, before signing out on it. */
+  removePushDevice: async (api: ApiClient, token: string) =>
+    pushDeviceResSchema.parse(
+      await api.post<unknown>('/push-devices/remove', removePushDeviceReqSchema.parse({ token }))
     ),
   /** The sites videos can be saved from right now, with how their video pages are recognised. No session needed. */
   listVideoSites: async (api: ApiClient) => listVideoSitesResSchema.parse(await api.get<unknown>('/video-sites')).sites

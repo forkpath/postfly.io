@@ -48,6 +48,8 @@ dev:worker 从根 .env 注入；app.module 组装 mongo/rabbitmq；main 读 WORK
 | `WORKER_SEARCH_INDEX_INTERVAL_MS` / `WORKER_SEARCH_FULL_SYNC_INTERVAL_MS`                                         | 搜索索引跟随资产变化的轮询间隔与全量同步间隔                   | 默认 3000 / 86400000                     | 一般不需要改；`WORKER_SCHEDULER=false` 的进程不写索引        |
 | `FFPROBE_PATH`                                                                                                    | ffprobe 可执行文件路径                                         | 默认从 PATH 查找                         | 镜像内置；本机开发需安装 FFmpeg                              |
 | `YT_DLP_PATH`                                                                                                     | yt-dlp 可执行文件路径（`ingest.video` 下载视频用）             | 默认从 PATH 查找                         | 镜像内置固定版本；视频转储默认关闭，本机不装也不影响其他任务 |
+| `PUSH_PROVIDER`                                                                                                   | 任务完成后是否给手机发推送：`expo` 表示经 Expo 推送服务发送    | 默认不发，只写站内通知                   | 手机端配好 APNs/FCM 凭据后再设为 expo                        |
+| `EXPO_ACCESS_TOKEN`                                                                                               | Expo 推送服务的访问令牌                                        | 可选                                     | 仅当 Expo 项目开启了「发送推送需要令牌」                     |
 | `WORKER_CONCURRENCY`                                                                                              | prefetchCount 并发控制输入                                     | 默认/校验见 rabbitmq.module.ts           | 依据 Worker 容量配置，不等于 Nx parallel                     |
 
 加载时机、dotenv wrapper 和秘密管理见[环境指南](../../docs/development/environment.md)。本表未包含真实凭据。

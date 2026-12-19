@@ -19,7 +19,11 @@ import {
   ingestVideoReqSchema,
   listAssetsReqSchema,
   listJobsReqSchema,
+  listNotificationsReqSchema,
+  markNotificationsReadReqSchema,
   organizationParamsSchema,
+  registerPushDeviceReqSchema,
+  removePushDeviceReqSchema,
   setDocMemberReqSchema,
   signUploadPartsReqSchema,
   updateAssetReqSchema,
@@ -59,6 +63,11 @@ export class AssetBatchDto extends createZodDto(assetBatchReqSchema) {}
 
 export class CreateSavedViewDto extends createZodDto(createSavedViewReqSchema) {}
 export class UpdateSavedViewDto extends createZodDto(updateSavedViewReqSchema) {}
+
+export class ListNotificationsDto extends createZodDto(listNotificationsReqSchema) {}
+export class MarkNotificationsReadDto extends createZodDto(markNotificationsReadReqSchema) {}
+export class RegisterPushDeviceDto extends createZodDto(registerPushDeviceReqSchema) {}
+export class RemovePushDeviceDto extends createZodDto(removePushDeviceReqSchema) {}
 
 export class CreateDocDto extends createZodDto(createDocReqSchema) {}
 export class ImportDocDto extends createZodDto(importDocReqSchema) {}

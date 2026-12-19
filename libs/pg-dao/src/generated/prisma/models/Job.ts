@@ -299,6 +299,7 @@ export type JobWhereInput = {
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   asset?: Prisma.XOR<Prisma.AssetNullableScalarRelationFilter, Prisma.AssetWhereInput> | null
+  notifications?: Prisma.NotificationListRelationFilter
 }
 
 export type JobOrderByWithRelationInput = {
@@ -321,6 +322,7 @@ export type JobOrderByWithRelationInput = {
   organization?: Prisma.OrganizationOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
   asset?: Prisma.AssetOrderByWithRelationInput
+  notifications?: Prisma.NotificationOrderByRelationAggregateInput
 }
 
 export type JobWhereUniqueInput = Prisma.AtLeast<{
@@ -346,6 +348,7 @@ export type JobWhereUniqueInput = Prisma.AtLeast<{
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   asset?: Prisma.XOR<Prisma.AssetNullableScalarRelationFilter, Prisma.AssetWhereInput> | null
+  notifications?: Prisma.NotificationListRelationFilter
 }, "id">
 
 export type JobOrderByWithAggregationInput = {
@@ -411,6 +414,7 @@ export type JobCreateInput = {
   organization: Prisma.OrganizationCreateNestedOneWithoutJobsInput
   user: Prisma.UserCreateNestedOneWithoutJobsInput
   asset?: Prisma.AssetCreateNestedOneWithoutJobsInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutJobInput
 }
 
 export type JobUncheckedCreateInput = {
@@ -430,6 +434,7 @@ export type JobUncheckedCreateInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutJobInput
 }
 
 export type JobUpdateInput = {
@@ -449,6 +454,7 @@ export type JobUpdateInput = {
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutJobsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutJobsNestedInput
   asset?: Prisma.AssetUpdateOneWithoutJobsNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutJobNestedInput
 }
 
 export type JobUncheckedUpdateInput = {
@@ -468,6 +474,7 @@ export type JobUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutJobNestedInput
 }
 
 export type JobCreateManyInput = {
@@ -593,6 +600,11 @@ export type JobMinOrderByAggregateInput = {
 export type JobSumOrderByAggregateInput = {
   progress?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
+}
+
+export type JobScalarRelationFilter = {
+  is?: Prisma.JobWhereInput
+  isNot?: Prisma.JobWhereInput
 }
 
 export type JobCreateNestedManyWithoutUserInput = {
@@ -725,6 +737,20 @@ export type EnumJobStatusFieldUpdateOperationsInput = {
   set?: $Enums.JobStatus
 }
 
+export type JobCreateNestedOneWithoutNotificationsInput = {
+  create?: Prisma.XOR<Prisma.JobCreateWithoutNotificationsInput, Prisma.JobUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.JobCreateOrConnectWithoutNotificationsInput
+  connect?: Prisma.JobWhereUniqueInput
+}
+
+export type JobUpdateOneRequiredWithoutNotificationsNestedInput = {
+  create?: Prisma.XOR<Prisma.JobCreateWithoutNotificationsInput, Prisma.JobUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.JobCreateOrConnectWithoutNotificationsInput
+  upsert?: Prisma.JobUpsertWithoutNotificationsInput
+  connect?: Prisma.JobWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.JobUpdateToOneWithWhereWithoutNotificationsInput, Prisma.JobUpdateWithoutNotificationsInput>, Prisma.JobUncheckedUpdateWithoutNotificationsInput>
+}
+
 export type JobCreateWithoutUserInput = {
   id?: string
   type: string
@@ -741,6 +767,7 @@ export type JobCreateWithoutUserInput = {
   finishedAt?: Date | string | null
   organization: Prisma.OrganizationCreateNestedOneWithoutJobsInput
   asset?: Prisma.AssetCreateNestedOneWithoutJobsInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutJobInput
 }
 
 export type JobUncheckedCreateWithoutUserInput = {
@@ -759,6 +786,7 @@ export type JobUncheckedCreateWithoutUserInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutJobInput
 }
 
 export type JobCreateOrConnectWithoutUserInput = {
@@ -825,6 +853,7 @@ export type JobCreateWithoutOrganizationInput = {
   finishedAt?: Date | string | null
   user: Prisma.UserCreateNestedOneWithoutJobsInput
   asset?: Prisma.AssetCreateNestedOneWithoutJobsInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutJobInput
 }
 
 export type JobUncheckedCreateWithoutOrganizationInput = {
@@ -843,6 +872,7 @@ export type JobUncheckedCreateWithoutOrganizationInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutJobInput
 }
 
 export type JobCreateOrConnectWithoutOrganizationInput = {
@@ -887,6 +917,7 @@ export type JobCreateWithoutAssetInput = {
   finishedAt?: Date | string | null
   organization: Prisma.OrganizationCreateNestedOneWithoutJobsInput
   user: Prisma.UserCreateNestedOneWithoutJobsInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutJobInput
 }
 
 export type JobUncheckedCreateWithoutAssetInput = {
@@ -905,6 +936,7 @@ export type JobUncheckedCreateWithoutAssetInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutJobInput
 }
 
 export type JobCreateOrConnectWithoutAssetInput = {
@@ -931,6 +963,98 @@ export type JobUpdateWithWhereUniqueWithoutAssetInput = {
 export type JobUpdateManyWithWhereWithoutAssetInput = {
   where: Prisma.JobScalarWhereInput
   data: Prisma.XOR<Prisma.JobUpdateManyMutationInput, Prisma.JobUncheckedUpdateManyWithoutAssetInput>
+}
+
+export type JobCreateWithoutNotificationsInput = {
+  id?: string
+  type: string
+  status?: $Enums.JobStatus
+  progress?: number
+  input?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  output?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  attempts?: number
+  parentRunId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  startedAt?: Date | string | null
+  finishedAt?: Date | string | null
+  organization: Prisma.OrganizationCreateNestedOneWithoutJobsInput
+  user: Prisma.UserCreateNestedOneWithoutJobsInput
+  asset?: Prisma.AssetCreateNestedOneWithoutJobsInput
+}
+
+export type JobUncheckedCreateWithoutNotificationsInput = {
+  id?: string
+  organizationId: string
+  userId: string
+  type: string
+  status?: $Enums.JobStatus
+  progress?: number
+  assetId?: string | null
+  input?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  output?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  attempts?: number
+  parentRunId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  startedAt?: Date | string | null
+  finishedAt?: Date | string | null
+}
+
+export type JobCreateOrConnectWithoutNotificationsInput = {
+  where: Prisma.JobWhereUniqueInput
+  create: Prisma.XOR<Prisma.JobCreateWithoutNotificationsInput, Prisma.JobUncheckedCreateWithoutNotificationsInput>
+}
+
+export type JobUpsertWithoutNotificationsInput = {
+  update: Prisma.XOR<Prisma.JobUpdateWithoutNotificationsInput, Prisma.JobUncheckedUpdateWithoutNotificationsInput>
+  create: Prisma.XOR<Prisma.JobCreateWithoutNotificationsInput, Prisma.JobUncheckedCreateWithoutNotificationsInput>
+  where?: Prisma.JobWhereInput
+}
+
+export type JobUpdateToOneWithWhereWithoutNotificationsInput = {
+  where?: Prisma.JobWhereInput
+  data: Prisma.XOR<Prisma.JobUpdateWithoutNotificationsInput, Prisma.JobUncheckedUpdateWithoutNotificationsInput>
+}
+
+export type JobUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
+  progress?: Prisma.IntFieldUpdateOperationsInput | number
+  input?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  output?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  parentRunId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutJobsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutJobsNestedInput
+  asset?: Prisma.AssetUpdateOneWithoutJobsNestedInput
+}
+
+export type JobUncheckedUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
+  progress?: Prisma.IntFieldUpdateOperationsInput | number
+  assetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  input?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  output?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  parentRunId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type JobCreateManyUserInput = {
@@ -967,6 +1091,7 @@ export type JobUpdateWithoutUserInput = {
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutJobsNestedInput
   asset?: Prisma.AssetUpdateOneWithoutJobsNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutJobNestedInput
 }
 
 export type JobUncheckedUpdateWithoutUserInput = {
@@ -985,6 +1110,7 @@ export type JobUncheckedUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutJobNestedInput
 }
 
 export type JobUncheckedUpdateManyWithoutUserInput = {
@@ -1039,6 +1165,7 @@ export type JobUpdateWithoutOrganizationInput = {
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutJobsNestedInput
   asset?: Prisma.AssetUpdateOneWithoutJobsNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutJobNestedInput
 }
 
 export type JobUncheckedUpdateWithoutOrganizationInput = {
@@ -1057,6 +1184,7 @@ export type JobUncheckedUpdateWithoutOrganizationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutJobNestedInput
 }
 
 export type JobUncheckedUpdateManyWithoutOrganizationInput = {
@@ -1111,6 +1239,7 @@ export type JobUpdateWithoutAssetInput = {
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutJobsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutJobsNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutJobNestedInput
 }
 
 export type JobUncheckedUpdateWithoutAssetInput = {
@@ -1129,6 +1258,7 @@ export type JobUncheckedUpdateWithoutAssetInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutJobNestedInput
 }
 
 export type JobUncheckedUpdateManyWithoutAssetInput = {
@@ -1149,6 +1279,35 @@ export type JobUncheckedUpdateManyWithoutAssetInput = {
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
+
+/**
+ * Count Type JobCountOutputType
+ */
+
+export type JobCountOutputType = {
+  notifications: number
+}
+
+export type JobCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  notifications?: boolean | JobCountOutputTypeCountNotificationsArgs
+}
+
+/**
+ * JobCountOutputType without action
+ */
+export type JobCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the JobCountOutputType
+   */
+  select?: Prisma.JobCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * JobCountOutputType without action
+ */
+export type JobCountOutputTypeCountNotificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.NotificationWhereInput
+}
 
 
 export type JobSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1171,6 +1330,8 @@ export type JobSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   asset?: boolean | Prisma.Job$assetArgs<ExtArgs>
+  notifications?: boolean | Prisma.Job$notificationsArgs<ExtArgs>
+  _count?: boolean | Prisma.JobCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["job"]>
 
 export type JobSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1241,6 +1402,8 @@ export type JobInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   asset?: boolean | Prisma.Job$assetArgs<ExtArgs>
+  notifications?: boolean | Prisma.Job$notificationsArgs<ExtArgs>
+  _count?: boolean | Prisma.JobCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type JobIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
@@ -1259,6 +1422,7 @@ export type $JobPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     organization: Prisma.$OrganizationPayload<ExtArgs>
     user: Prisma.$UserPayload<ExtArgs>
     asset: Prisma.$AssetPayload<ExtArgs> | null
+    notifications: Prisma.$NotificationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1674,6 +1838,7 @@ export interface Prisma__JobClient<T, Null = never, ExtArgs extends runtime.Type
   organization<T extends Prisma.OrganizationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrganizationDefaultArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   asset<T extends Prisma.Job$assetArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Job$assetArgs<ExtArgs>>): Prisma.Prisma__AssetClient<runtime.Types.Result.GetResult<Prisma.$AssetPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  notifications<T extends Prisma.Job$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Job$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2136,6 +2301,30 @@ export type Job$assetArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
    */
   include?: Prisma.AssetInclude<ExtArgs> | null
   where?: Prisma.AssetWhereInput
+}
+
+/**
+ * Job.notifications
+ */
+export type Job$notificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Notification
+   */
+  select?: Prisma.NotificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Notification
+   */
+  omit?: Prisma.NotificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.NotificationInclude<ExtArgs> | null
+  where?: Prisma.NotificationWhereInput
+  orderBy?: Prisma.NotificationOrderByWithRelationInput | Prisma.NotificationOrderByWithRelationInput[]
+  cursor?: Prisma.NotificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.NotificationScalarFieldEnum | Prisma.NotificationScalarFieldEnum[]
 }
 
 /**

@@ -173,25 +173,26 @@ model AssetTag {
 
 // One row per background task of any kind; the Activity page reads this table directly.
 model Job {
-  id             String       @id @default(cuid())
-  organizationId String       @map("organization_id")
-  organization   Organization @relation("OrganizationJobs", fields: [organizationId], references: [id], onDelete: Cascade)
-  userId         String       @map("user_id")
-  user           User         @relation("UserJobs", fields: [userId], references: [id], onDelete: Restrict)
+  id             String         @id @default(cuid())
+  organizationId String         @map("organization_id")
+  organization   Organization   @relation("OrganizationJobs", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String         @map("user_id")
+  user           User           @relation("UserJobs", fields: [userId], references: [id], onDelete: Restrict)
   type           String
-  status         JobStatus    @default(queued)
-  progress       Int          @default(0)
-  assetId        String?      @map("asset_id")
-  asset          Asset?       @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  status         JobStatus      @default(queued)
+  progress       Int            @default(0)
+  assetId        String?        @map("asset_id")
+  asset          Asset?         @relation(fields: [assetId], references: [id], onDelete: Cascade)
   input          Json?
   output         Json?
   error          Json?
-  attempts       Int          @default(0)
-  parentRunId    String?      @map("parent_run_id")
-  createdAt      DateTime     @default(now()) @map("created_at")
-  updatedAt      DateTime     @updatedAt @map("updated_at")
-  startedAt      DateTime?    @map("started_at")
-  finishedAt     DateTime?    @map("finished_at")
+  attempts       Int            @default(0)
+  parentRunId    String?        @map("parent_run_id")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  startedAt      DateTime?      @map("started_at")
+  finishedAt     DateTime?      @map("finished_at")
+  notifications  Notification[]
 
   @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)], map: "job_organization_created_idx")
   @@index([organizationId, status], map: "job_organization_status_idx")
@@ -199,6 +200,52 @@ model Job {
   // The scheduler looks for jobs that stayed queued too long, across all organizations.
   @@index([status, updatedAt], map: "job_status_updated_idx")
   @@map("job")
+  @@schema("content")
+}
+
+// What a person is told when a job they left running ends. One row per job and outcome, however
+// many times the message that announces the outcome is delivered. Private to that person.
+model Notification {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  organization   Organization @relation("OrganizationNotifications", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  kind           String
+  jobId          String       @map("job_id")
+  job            Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  jobType        String       @map("job_type")
+  assetId        String?      @map("asset_id")
+  // The asset's title or the link, as it was when the job finished.
+  title          String?
+  errorCode      String?      @map("error_code")
+  readAt         DateTime?    @map("read_at")
+  // Set once the push for this row has been handed to the push service (or there was nobody to push to).
+  pushedAt       DateTime?    @map("pushed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@unique([jobId, kind], map: "notification_job_kind_unique")
+  @@index([organizationId, userId, createdAt(sort: Desc), id(sort: Desc)], map: "notification_owner_created_idx")
+  @@index([organizationId, userId, readAt], map: "notification_owner_read_idx")
+  @@map("notification")
+  @@schema("content")
+}
+
+// A phone that asked for pushes. It belongs to a person, not to an organization: the same phone
+// is told about that person's jobs in every workspace. A token names one installation of the app.
+model PushDevice {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  user      User     @relation("UserPushDevices", fields: [userId], references: [id], onDelete: Cascade)
+  token     String
+  platform  String
+  locale    String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([token], map: "push_device_token_unique")
+  @@index([userId], map: "push_device_user_idx")
+  @@map("push_device")
   @@schema("content")
 }
 
@@ -242,16 +289,16 @@ enum DocWorkspaceRole {
 // A rich-text document. It is an asset of type doc; the text itself is a Yjs state in MongoDB
 // (doc_contents, keyed by the asset id), so this row only carries what queries and permissions need.
 model Doc {
-  assetId          String           @id @map("asset_id")
-  asset            Asset            @relation(fields: [assetId], references: [id], onDelete: Cascade)
-  organizationId   String           @map("organization_id")
-  organization     Organization     @relation("OrganizationDocs", fields: [organizationId], references: [id], onDelete: Cascade)
-  workspaceRole    DocWorkspaceRole @default(editor) @map("workspace_role")
-  wordCount        Int              @default(0) @map("word_count")
+  assetId          String             @id @map("asset_id")
+  asset            Asset              @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  organizationId   String             @map("organization_id")
+  organization     Organization       @relation("OrganizationDocs", fields: [organizationId], references: [id], onDelete: Cascade)
+  workspaceRole    DocWorkspaceRole   @default(editor) @map("workspace_role")
+  wordCount        Int                @default(0) @map("word_count")
   // When the stored text last changed; null until someone has typed.
-  contentUpdatedAt DateTime?        @map("content_updated_at")
-  createdAt        DateTime         @default(now()) @map("created_at")
-  updatedAt        DateTime         @updatedAt @map("updated_at")
+  contentUpdatedAt DateTime?          @map("content_updated_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
   members          DocMember[]
   commentThreads   DocCommentThread[]
 

@@ -26,11 +26,14 @@ import {
   jobSchema,
   listAssetsResSchema,
   listJobsResSchema,
+  listNotificationsResSchema,
   listProjectsResSchema,
   listSavedViewsResSchema,
   listTagsResSchema,
   listVideoSitesResSchema,
+  markNotificationsReadResSchema,
   projectSchema,
+  pushDeviceResSchema,
   savedViewSchema,
   signUploadPartsResSchema,
   tagSchema,
@@ -1377,5 +1380,106 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
 
     expect(done.asset).toMatchObject({ type: 'video', title: 'walk', sizeBytes: bytes.length })
     expect(await prisma.asset.count({ where: { organizationId: singleOrgId } })).toBe(1)
+  })
+
+  it('@m1.4 D5 lists a person’s notifications inside one organization, marks them read, and keeps phones per person', async () => {
+    const seed = async (organizationId: string, userId: string, at: string, kind = 'job.succeeded') => {
+      const jobId = randomUUID()
+      await prisma.job.create({
+        data: { id: jobId, organizationId, userId, type: 'ingest.url', status: 'succeeded', progress: 100 }
+      })
+      const id = randomUUID()
+      await prisma.notification.create({
+        data: {
+          id,
+          organizationId,
+          userId,
+          kind,
+          jobId,
+          jobType: 'ingest.url',
+          title: 'A long read',
+          errorCode: kind === 'job.failed' ? 'url_failed' : null,
+          createdAt: new Date(at)
+        }
+      })
+      return id
+    }
+    const first = await seed(orgId, owner.id, '2026-12-19T10:00:00.000Z')
+    const second = await seed(orgId, owner.id, '2026-12-19T11:00:00.000Z', 'job.failed')
+    const third = await seed(orgId, owner.id, '2026-12-19T12:00:00.000Z')
+    const colleagues = await seed(orgId, member.id, '2026-12-19T12:30:00.000Z')
+    const elsewhere = await seed(otherOrgId, stranger.id, '2026-12-19T13:00:00.000Z')
+
+    // Newest first, in pages, and only the caller's own in this organization.
+    const page = await data(await request(route('/notifications?limit=2')), listNotificationsResSchema)
+    expect(page.items.map(item => item.id)).toEqual([third, second])
+    expect(page.items[1]).toMatchObject({ kind: 'job.failed', errorCode: 'url_failed', title: 'A long read' })
+    expect(page.unread).toBe(3)
+    const rest = await data(
+      await request(route(`/notifications?limit=2&cursor=${encodeURIComponent(page.nextCursor ?? '')}`)),
+      listNotificationsResSchema
+    )
+    expect(rest.items.map(item => item.id)).toEqual([first])
+    expect(rest.nextCursor).toBeNull()
+    const theirs = await data(
+      await request(route('/notifications'), 'GET', undefined, member.cookie),
+      listNotificationsResSchema
+    )
+    expect(theirs.items.map(item => item.id)).toEqual([colleagues])
+
+    // No session, no membership, another organization's path: nothing is listed or changed.
+    expect((await request(route('/notifications'), 'GET', undefined, '')).status).toBe(401)
+    expect((await request(route('/notifications'), 'GET', undefined, stranger.cookie)).status).toBe(403)
+    expect((await request(route('/notifications', otherOrgId))).status).toBe(403)
+    expect((await request(route('/notifications/read'), 'POST', { ids: [first] }, stranger.cookie)).status).toBe(403)
+    expect((await request(route('/notifications/read'), 'POST', { ids: [] })).status).toBe(400)
+    expect((await request(route('/notifications/read'), 'POST', { all: true })).status).toBe(400)
+
+    // Marking someone else's notification read changes nothing, here or in another organization.
+    const untouched = await data(
+      await request(route('/notifications/read'), 'POST', { ids: [colleagues, elsewhere] }),
+      markNotificationsReadResSchema
+    )
+    expect(untouched.unread).toBe(3)
+    expect(
+      await prisma.notification.count({ where: { id: { in: [colleagues, elsewhere] }, readAt: { not: null } } })
+    ).toBe(0)
+
+    const one = await data(
+      await request(route('/notifications/read'), 'POST', { ids: [second] }),
+      markNotificationsReadResSchema
+    )
+    expect(one.unread).toBe(2)
+    const all = await data(await request(route('/notifications/read'), 'POST', {}), markNotificationsReadResSchema)
+    expect(all.unread).toBe(0)
+    const after = await data(await request(route('/notifications')), listNotificationsResSchema)
+    expect(after.items.every(item => item.readAt !== null)).toBe(true)
+    expect(
+      await prisma.notification.count({ where: { id: { in: [colleagues, elsewhere] }, readAt: { not: null } } })
+    ).toBe(0)
+
+    // A phone registers for the person signed in on it, whatever organization they look at.
+    const devices = '/api/v1/push-devices'
+    const token = `ExponentPushToken[${randomUUID()}]`
+    expect((await request(devices, 'POST', { token, platform: 'ios' }, '')).status).toBe(401)
+    for (const body of [{}, { token }, { token, platform: 'web' }, { token, platform: 'ios', userId: stranger.id }]) {
+      expect((await request(devices, 'POST', body)).status, JSON.stringify(body)).toBe(400)
+    }
+    await data(await request(devices, 'POST', { token, platform: 'ios', locale: 'zh-Hans-CN' }), pushDeviceResSchema)
+    // Sent again on every launch: still one row.
+    await data(await request(devices, 'POST', { token, platform: 'ios', locale: 'en-US' }), pushDeviceResSchema)
+    expect(await prisma.pushDevice.findMany({ where: { token } })).toEqual([
+      expect.objectContaining({ userId: owner.id, platform: 'ios', locale: 'en-US' })
+    ])
+
+    // Someone else cannot remove it; signing in on the same phone moves it to them.
+    await data(await request(devices + '/remove', 'POST', { token }, stranger.cookie), pushDeviceResSchema)
+    expect(await prisma.pushDevice.count({ where: { token, userId: owner.id } })).toBe(1)
+    await data(await request(devices, 'POST', { token, platform: 'ios' }, member.cookie), pushDeviceResSchema)
+    expect(await prisma.pushDevice.findMany({ where: { token } })).toEqual([
+      expect.objectContaining({ userId: member.id, locale: null })
+    ])
+    await data(await request(devices + '/remove', 'POST', { token }, member.cookie), pushDeviceResSchema)
+    expect(await prisma.pushDevice.count({ where: { token } })).toBe(0)
   })
 })
