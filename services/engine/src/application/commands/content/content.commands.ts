@@ -1,5 +1,5 @@
 import type { DocAssignableRole, DocWorkspaceRole, SavedViewFilter } from '@libs/asset-contract'
-import type { AssetBatchAction, AssetView } from '~/application/use-cases/content/asset.use-cases'
+import type { AssetBatchAction, AssetView, IngestImageRequest } from '~/application/use-cases/content/asset.use-cases'
 import type { ContentScope } from '~/application/use-cases/content/content-access'
 import type { DocImportInput } from '~/application/use-cases/content/doc-import.use-cases'
 import type { CollabTokenView, DocView } from '~/application/use-cases/content/doc.use-cases'
@@ -83,6 +83,14 @@ export class RetryJobCommand extends Command<JobView> {
   constructor(
     readonly scope: ContentScope,
     readonly id: string
+  ) {
+    super()
+  }
+}
+export class IngestImageCommand extends Command<{ jobId: string }> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly input: IngestImageRequest
   ) {
     super()
   }
@@ -281,6 +289,13 @@ export class RetryJobHandler implements ICommandHandler<RetryJobCommand> {
     return this.useCases.retry(command.scope, command.id)
   }
 }
+@CommandHandler(IngestImageCommand)
+export class IngestImageHandler implements ICommandHandler<IngestImageCommand> {
+  constructor(@Inject(JobUseCases) private readonly useCases: JobUseCases) {}
+  execute(command: IngestImageCommand) {
+    return this.useCases.ingestImage(command.scope, command.input)
+  }
+}
 @CommandHandler(BatchAssetsCommand)
 export class BatchAssetsHandler implements ICommandHandler<BatchAssetsCommand> {
   constructor(@Inject(AssetUseCases) private readonly useCases: AssetUseCases) {}
@@ -404,6 +419,7 @@ export const CONTENT_COMMAND_HANDLERS = [
   RestoreAssetHandler,
   PurgeAssetHandler,
   RetryJobHandler,
+  IngestImageHandler,
   BatchAssetsHandler,
   CreateSavedViewHandler,
   UpdateSavedViewHandler,

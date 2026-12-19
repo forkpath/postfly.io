@@ -90,6 +90,12 @@ export interface JobRepository {
    * forgets it has seen the job's message, and an asset the job had marked failed is processing again.
    */
   requeue(job: JobSnapshot): Promise<boolean>
+  /**
+   * Stores a new queued job with what it needs to run. The caller chose the id: `exists` when the
+   * same person already queued this very job (a repeated request), `taken` when the id belongs to
+   * anything else.
+   */
+  createQueued(job: JobSnapshot, input: Readonly<Record<string, unknown>>): Promise<'created' | 'exists' | 'taken'>
 }
 
 export interface ProjectRepository {
