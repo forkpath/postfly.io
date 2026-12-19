@@ -103,6 +103,7 @@ export class IngestImageJob implements JobHandler {
       await report(80)
 
       const owner = { organizationId: job.organizationId, userId: job.userId }
+      const filed = await this.filing(job.organizationId, input.data.projectId, input.data.tagIds)
       await this.prisma.$transaction([
         this.prisma.asset.create({
           data: {
@@ -113,10 +114,14 @@ export class IngestImageJob implements JobHandler {
             source: 'extension',
             sourceUrl: input.data.sourceUrl,
             sourceTitle: input.data.sourceTitle,
+            projectId: filed.projectId,
             status: 'processing',
             mime: file.contentType,
             sizeBytes: BigInt(file.bytes.length)
           }
+        }),
+        this.prisma.assetTag.createMany({
+          data: filed.tagIds.map(tagId => ({ assetId, tagId, ...owner }))
         }),
         this.prisma.assetVersion.create({
           data: {
@@ -134,6 +139,26 @@ export class IngestImageJob implements JobHandler {
     }
     // The same job as after an upload: dimensions, duplicate check, thumbnail, then ready.
     await this.dispatcher.followUp(job, assetId, 'media.extract-metadata')
+  }
+
+  /**
+   * The project and tags that were asked for and still exist in this organization: one deleted
+   * while the job waited is left out rather than costing the image.
+   */
+  private async filing(
+    organizationId: string,
+    projectId: string | null,
+    tagIds: readonly string[]
+  ): Promise<{ projectId: string | null; tagIds: string[] }> {
+    const [project, tags] = await Promise.all([
+      projectId
+        ? this.prisma.project.findFirst({ where: { id: projectId, organizationId }, select: { id: true } })
+        : null,
+      tagIds.length > 0
+        ? this.prisma.tag.findMany({ where: { id: { in: [...tagIds] }, organizationId }, select: { id: true } })
+        : []
+    ])
+    return { projectId: project?.id ?? null, tagIds: tags.map(tag => tag.id) }
   }
 
   private async download(address: string, referer: string | null): Promise<PublicFetchResult> {

@@ -37,7 +37,9 @@ function harness() {
       url: 'https://images.example.com/photos/Harbor%20at%20dawn.jpeg?w=1200',
       sourceUrl: 'https://example.com/gallery',
       sourceTitle: 'Gallery'
-    } as unknown
+    } as unknown,
+    projects: [] as string[],
+    tags: [] as string[]
   }
   const prisma = {
     job: {
@@ -46,6 +48,17 @@ function harness() {
     },
     asset: { create: vi.fn((args: unknown) => ({ op: 'asset.create', args })) },
     assetVersion: { create: vi.fn((args: unknown) => ({ op: 'assetVersion.create', args })) },
+    assetTag: { createMany: vi.fn((args: unknown) => ({ op: 'assetTag.createMany', args })) },
+    project: {
+      findFirst: vi.fn(async ({ where }: { where: { id: string } }) =>
+        state.projects.includes(where.id) ? { id: where.id } : null
+      )
+    },
+    tag: {
+      findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+        where.id.in.filter(id => state.tags.includes(id)).map(id => ({ id }))
+      )
+    },
     $transaction: vi.fn(async (operations: unknown[]) => operations)
   }
   const storage = { put: vi.fn(async () => undefined) }
@@ -99,6 +112,7 @@ describe('@m1.3 C-1.1 IngestImageJob', () => {
         source: 'extension',
         sourceUrl: 'https://example.com/gallery',
         sourceTitle: 'Gallery',
+        projectId: null,
         status: 'processing',
         mime: 'image/png',
         sizeBytes: BigInt(PNG.length)
@@ -219,5 +233,53 @@ describe('@m1.3 C-1.1 naming a fetched image', () => {
     expect(ids.versionId).toMatch(UUID)
     expect(ids.assetId).not.toBe(ids.versionId)
     expect(ingestedIds('00000000-0000-4000-8000-0000000000ab').assetId).not.toBe(ids.assetId)
+  })
+})
+
+describe('@m1.3 C-1.5 IngestImageJob filing', () => {
+  const PROJECT = '00000000-0000-4000-8000-0000000000a1'
+  const GONE_PROJECT = '00000000-0000-4000-8000-0000000000a2'
+  const TAG = '00000000-0000-4000-8000-0000000000b1'
+  const GONE_TAG = '00000000-0000-4000-8000-0000000000b2'
+
+  it("files the image in the chosen project and tags, looked up inside the job's organization", async () => {
+    const h = harness()
+    h.state.input = { ...(h.state.input as object), projectId: PROJECT, tagIds: [TAG] }
+    h.state.projects = [PROJECT]
+    h.state.tags = [TAG]
+    await h.handler.run(job, h.report)
+
+    expect(h.prisma.project.findFirst).toHaveBeenCalledWith({
+      where: { id: PROJECT, organizationId: ORG },
+      select: { id: true }
+    })
+    expect(h.prisma.tag.findMany).toHaveBeenCalledWith({
+      where: { id: { in: [TAG] }, organizationId: ORG },
+      select: { id: true }
+    })
+    expect(h.prisma.asset.create).toHaveBeenCalledWith({ data: expect.objectContaining({ projectId: PROJECT }) })
+    expect(h.prisma.assetTag.createMany).toHaveBeenCalledWith({
+      data: [{ assetId: ingestedIds(JOB).assetId, tagId: TAG, organizationId: ORG, userId: 'user-1' }]
+    })
+  })
+
+  it('leaves out a project or tag that was deleted while the job waited, and still saves the image', async () => {
+    const h = harness()
+    h.state.input = { ...(h.state.input as object), projectId: GONE_PROJECT, tagIds: [TAG, GONE_TAG] }
+    h.state.tags = [TAG]
+    await h.handler.run(job, h.report)
+
+    expect(h.prisma.asset.create).toHaveBeenCalledWith({ data: expect.objectContaining({ projectId: null }) })
+    expect(h.prisma.assetTag.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ tagId: TAG })]
+    })
+  })
+
+  it('files nothing for a job queued before filing was offered', async () => {
+    const h = harness()
+    await h.handler.run(job, h.report)
+    expect(h.prisma.project.findFirst).not.toHaveBeenCalled()
+    expect(h.prisma.tag.findMany).not.toHaveBeenCalled()
+    expect(h.prisma.assetTag.createMany).toHaveBeenCalledWith({ data: [] })
   })
 })
