@@ -1,13 +1,15 @@
 // @vitest-environment node
 // Node has the real Blob (jsdom's cannot be read back), and nothing here touches the DOM.
+import type { ClipRead } from '~/lib/capture/clip'
 import type { ImageRead } from '~/lib/capture/image'
 import type { CaptureQueue, PendingCapture } from '~/lib/capture/queue'
-import type { CaptureDeps, CaptureNotice, ImageClick, UploadOutcome } from '~/lib/capture/save-image'
+import type { CaptureDeps, CaptureNotice, ClipClick, ImageClick, UploadOutcome } from '~/lib/capture/save-image'
 
 import { describe, expect, it } from 'vitest'
 
 import { UploadPartError } from '@libs/api-client'
 
+import { clipFilename } from '~/lib/capture/clip'
 import { base64ToBlob, imageFilename } from '~/lib/capture/image'
 import { QUEUE_MAX_AGE_MS, QUEUE_MAX_ITEMS } from '~/lib/capture/queue'
 import { createCapture } from '~/lib/capture/save-image'
@@ -47,6 +49,7 @@ const waitingCapture = (id: string, createdAt: number): PendingCapture => ({
 
 function harness(options: {
   read?: ImageRead
+  clip?: ClipRead
   signedIn?: boolean
   outcomes?: UploadOutcome[]
   queued?: PendingCapture[]
@@ -64,6 +67,7 @@ function harness(options: {
   const queue = memoryQueue(options.queued)
   const deps: CaptureDeps = {
     readImage: async () => options.read ?? PNG,
+    readClip: async () => options.clip ?? { ok: true, html: '<html><body><p>Clipped</p></body></html>' },
     signedIn: async () => state.signedIn,
     upload: async capture => {
       state.uploads.push(capture)
@@ -264,6 +268,84 @@ describe('@m1.3 C-1.6 captures made while signed out', () => {
     const { state, capture } = harness({ queued: [waitingCapture('only', 1_800_000_000_000)] })
     await Promise.all([capture.flush(), capture.flush(), capture.flush()])
     expect(state.uploads.map(item => item.id)).toEqual(['only'])
+  })
+})
+
+const clipClick = (overrides: Partial<ClipClick> = {}): ClipClick => ({
+  tabId: 7,
+  frameId: 0,
+  mode: 'page',
+  pageUrl: 'https://blog.example.test/post',
+  pageTitle: '  A day at the beach ',
+  ...overrides
+})
+
+describe('@m1.3 C-1.3 clipping a page or a selection', () => {
+  it('uploads the snapshot as an HTML file with the page as its source', async () => {
+    const { state, queue, capture } = harness({})
+
+    await expect(capture.saveClip(clipClick())).resolves.toBe('clipped')
+
+    const [sent] = state.uploads
+    expect(sent).toMatchObject({
+      id: 'capture-1',
+      filename: 'A day at the beach.html',
+      mime: 'text/html',
+      imageUrl: null,
+      sourceUrl: 'https://blog.example.test/post',
+      sourceTitle: 'A day at the beach'
+    })
+    expect(sent?.bytes?.type).toBe('text/html')
+    await expect(sent?.bytes?.text()).resolves.toBe('<html><body><p>Clipped</p></body></html>')
+    expect(state.notices).toEqual([
+      [7, 'saving'],
+      [7, 'clipped']
+    ])
+    expect(queue.items).toEqual([])
+  })
+
+  it.each([
+    ['unreadable', 'clipUnreadable'],
+    ['tooLarge', 'clipTooLarge']
+  ] as const)('says so when the page is %s and uploads nothing', async (reason, notice) => {
+    const { state, queue, capture } = harness({ clip: { ok: false, reason } })
+    await expect(capture.saveClip(clipClick({ mode: 'selection' }))).resolves.toBe(notice)
+    expect(state.uploads).toEqual([])
+    expect(queue.items).toEqual([])
+  })
+
+  it('@m1.3 C-1.6 keeps a clip made while signed out or offline and sends it later', async () => {
+    const { state, queue, capture } = harness({ signedIn: false })
+    await expect(capture.saveClip(clipClick())).resolves.toBe('signIn')
+    expect(state.signIns).toBe(1)
+    expect(queue.items).toMatchObject([{ id: 'capture-1', mime: 'text/html' }])
+
+    state.signedIn = true
+    state.outcomes.push('unreachable')
+    await expect(capture.saveClip(clipClick({ pageTitle: 'Second' }))).resolves.toBe('retryLater')
+    expect(queue.items).toHaveLength(2)
+
+    await capture.flush()
+    expect(queue.items).toEqual([])
+    expect(state.uploads.map(sent => sent.filename)).toEqual(['Second.html', 'A day at the beach.html', 'Second.html'])
+  })
+
+  it('does not keep a clip the server refused, and leaves out a source the library could not link to', async () => {
+    const refused = harness({ outcomes: ['rejected'] })
+    await expect(refused.capture.saveClip(clipClick())).resolves.toBe('failed')
+    expect(refused.queue.items).toEqual([])
+
+    const local = harness({})
+    await local.capture.saveClip(clipClick({ pageUrl: 'file:///Users/me/page.html', pageTitle: null }))
+    expect(local.state.uploads[0]).toMatchObject({ sourceUrl: null, sourceTitle: null })
+    expect(local.state.uploads[0]?.filename).toMatch(/^clip-\d+\.html$/)
+  })
+
+  it('names the snapshot after the page', () => {
+    expect(clipFilename('  Tides: a "guide" / 2026?  ', 'https://example.test/a', 5)).toBe('Tides a guide 2026.html')
+    expect(clipFilename('', 'https://blog.example.test/a', 5)).toBe('blog.example.test.html')
+    expect(clipFilename(null, 'not a url', 5)).toBe('clip-5.html')
+    expect(clipFilename('x'.repeat(300), null, 5)).toHaveLength(125)
   })
 })
 

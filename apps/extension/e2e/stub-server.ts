@@ -247,7 +247,10 @@ const ASSET = (request: Record<string, unknown>, sizeBytes: number) => {
 
 const GALLERY_PAGE = `<!doctype html><html><head><title>${GALLERY_TITLE}</title></head><body>
 <h1>Coast</h1>
+<p id="note">The path follows the cliff for <a href="/page/gallery#map">three miles</a>.</p>
 <img id="photo" src="/img/coast.png" width="320" height="240" alt="Coast">
+<p id="aside" onclick="window.__clicked = true">Bring water.</p>
+<script>window.__pageScriptRan = true</script>
 </body></html>`
 
 /** A valid PNG of the given size (one flat colour), so the test can tell the original from a re-encode. */

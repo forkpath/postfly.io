@@ -1,16 +1,18 @@
+import type { ClipRead } from '~/lib/capture/clip'
 import type { ImageRead } from '~/lib/capture/image'
 import type { PendingCapture } from '~/lib/capture/queue'
-import type { CaptureNotice, ImageClick, UploadOutcome } from '~/lib/capture/save-image'
+import type { CaptureNotice, ClipClick, ImageClick, UploadOutcome } from '~/lib/capture/save-image'
 import type { ToastTone } from '~/lib/capture/toast'
 
 import { browser } from 'wxt/browser'
 
 import { contentRequests, uploadAsset } from '@libs/api-client'
-import { INGEST_URL_MAX_LENGTH } from '@libs/asset-contract'
+import { INGEST_URL_MAX_LENGTH, WEB_CLIP_MAX_BYTES, WEB_CLIP_META_NAME } from '@libs/asset-contract'
 import { logger } from '@libs/common'
 
 import { apiClient } from '~/lib/api'
 import { clearAuthToken, getAuthToken } from '~/lib/auth/token'
+import { readClipInPage } from '~/lib/capture/clip'
 import { MAX_IMAGE_BYTES, readImageInPage } from '~/lib/capture/image'
 import { productText } from '~/lib/capture/messages'
 import { createIndexedDbQueue } from '~/lib/capture/queue'
@@ -23,11 +25,16 @@ import { getStorage, StorageKey } from '~/lib/storage'
 import { beginSignIn } from './sign-in'
 
 const MENU_ID = 'postfly-save-image'
+const PAGE_MENU_ID = 'postfly-save-page'
+const SELECTION_MENU_ID = 'postfly-save-selection'
 
 const TONES: Readonly<Record<CaptureNotice, ToastTone>> = {
   saving: 'progress',
   saved: 'success',
   fetching: 'success',
+  clipped: 'success',
+  clipUnreadable: 'problem',
+  clipTooLarge: 'problem',
   signIn: 'progress',
   retryLater: 'progress',
   queueFull: 'problem',
@@ -61,6 +68,21 @@ async function readImage({ tabId, frameId, srcUrl }: ImageClick): Promise<ImageR
     }
   }
   return { ok: false, reason: 'unreadable' }
+}
+
+/** Snapshots the page or the selection in the frame that was clicked; the whole page is always the top frame. */
+async function readClip({ tabId, frameId, mode }: ClipClick): Promise<ClipRead> {
+  try {
+    const [injection] = await browser.scripting.executeScript({
+      target: { tabId, frameIds: [mode === 'selection' ? frameId : 0] },
+      func: readClipInPage,
+      args: [mode, WEB_CLIP_MAX_BYTES, WEB_CLIP_META_NAME]
+    })
+    return (injection?.result as ClipRead | undefined) ?? { ok: false, reason: 'unreadable' }
+  } catch (error) {
+    logger.warn('Could not read the page:', error)
+    return { ok: false, reason: 'unreadable' }
+  }
 }
 
 async function upload(capture: PendingCapture): Promise<UploadOutcome> {
@@ -120,6 +142,7 @@ async function notify(tabId: number | null, notice: CaptureNotice): Promise<void
 
 const capture = createCapture({
   readImage,
+  readClip,
   signedIn: async () => (await getAuthToken()) !== null,
   upload,
   queue: createIndexedDbQueue(),
@@ -143,6 +166,16 @@ function createMenu(): void {
         title: await productText('extension.capture.menu'),
         contexts: ['image']
       })
+      browser.contextMenus.create({
+        id: SELECTION_MENU_ID,
+        title: await productText('extension.capture.menuSelection'),
+        contexts: ['selection']
+      })
+      browser.contextMenus.create({
+        id: PAGE_MENU_ID,
+        title: await productText('extension.capture.menuPage'),
+        contexts: ['page']
+      })
     })
     .catch(error => logger.error('Could not create the context menu:', error))
 }
@@ -150,16 +183,22 @@ function createMenu(): void {
 browser.runtime.onInstalled.addListener(createMenu)
 browser.runtime.onStartup.addListener(createMenu)
 browser.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId !== MENU_ID || !info.srcUrl || tab?.id === undefined) return
-  void capture
-    .saveImage({
-      tabId: tab.id,
-      frameId: info.frameId ?? 0,
-      srcUrl: info.srcUrl,
-      pageUrl: tab.url ?? info.pageUrl ?? null,
-      pageTitle: tab.title ?? null
-    })
-    .catch(error => logger.error('Saving the image failed:', error))
+  if (tab?.id === undefined) return
+  const page = {
+    tabId: tab.id,
+    frameId: info.frameId ?? 0,
+    pageUrl: tab.url ?? info.pageUrl ?? null,
+    pageTitle: tab.title ?? null
+  }
+  if (info.menuItemId === MENU_ID && info.srcUrl) {
+    void capture
+      .saveImage({ ...page, srcUrl: info.srcUrl })
+      .catch(error => logger.error('Saving the image failed:', error))
+  } else if (info.menuItemId === PAGE_MENU_ID || info.menuItemId === SELECTION_MENU_ID) {
+    void capture
+      .saveClip({ ...page, mode: info.menuItemId === PAGE_MENU_ID ? 'page' : 'selection' })
+      .catch(error => logger.error('Saving the page failed:', error))
+  }
 })
 // Captures made while signed out go as soon as the session appears; the rest when the worker starts.
 getStorage(StorageKey.AUTH_TOKEN).watch(token => {
