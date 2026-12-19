@@ -436,7 +436,8 @@ try {
       resolve(report, 'debug'),
       resolve(root, 'apps/mobile/.maestro')
     ],
-    { timeout: 600_000 }
+    // Three flows, each with a cold start; on a slow hosted iOS simulator they took over 10 minutes together.
+    { timeout: 1_200_000 }
   )
   if (!(await readFile(resolve(report, 'junit.xml'), 'utf8')).includes('<testcase'))
     throw new Error('Maestro produced no test cases')
