@@ -142,6 +142,35 @@ describe('@m1.4 C-2.3 the upload queue after an app restart', () => {
     expect(journal.ended).toHaveBeenCalledWith(organizationId, uploadId)
   })
 
+  it('@m1.4 C-4.1 files a photo taken in the app as captured, and a chosen file as uploaded', async () => {
+    const { api, post } = server([])
+    const { scheduler } = createUploadQueueScheduler(api, organizationId, {
+      options: { transport: vi.fn(async () => 'etag'), singlePart: true }
+    })
+
+    scheduler.start([{ ...deviceFile(), source: 'capture' }])
+    await finished(scheduler)
+
+    expect(post).toHaveBeenCalledWith(
+      '/organizations/org-1/uploads',
+      expect.objectContaining({ filename: 'clip.mov', source: 'capture' }),
+      expect.anything()
+    )
+
+    const chosen = server([])
+    const second = createUploadQueueScheduler(chosen.api, organizationId, {
+      options: { transport: vi.fn(async () => 'etag'), singlePart: true }
+    })
+    second.scheduler.start([deviceFile()])
+    await finished(second.scheduler)
+
+    expect(chosen.post).toHaveBeenCalledWith(
+      '/organizations/org-1/uploads',
+      expect.objectContaining({ source: 'upload' }),
+      expect.anything()
+    )
+  })
+
   it('starts nothing from the journal once the queue has been torn down, and survives a journal that cannot be read', async () => {
     const { api, get } = server([])
     let release: (pending: PendingUpload[]) => void = () => undefined
