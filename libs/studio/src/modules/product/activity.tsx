@@ -32,13 +32,16 @@ const REASONS: ReadonlyMap<string, string> = new Map([
   ['fetch_too_large', 'fetchTooLarge'],
   ['fetch_refused', 'fetchFailed'],
   ['fetch_redirects', 'fetchFailed'],
-  ['fetch_unreachable', 'fetchFailed']
+  ['fetch_unreachable', 'fetchFailed'],
+  ['clip_too_large', 'clipTooLarge'],
+  ['clip_unreadable', 'clipUnreadable']
 ])
 
 const TYPES: Readonly<Record<Job['type'], string>> = {
   'media.extract-metadata': 'extractMetadata',
   'media.make-preview': 'makePreview',
-  'ingest.image': 'ingestImage'
+  'ingest.image': 'ingestImage',
+  'ingest.web': 'ingestWeb'
 }
 
 export function jobReasonKey(job: Pick<Job, 'error'>): string {
