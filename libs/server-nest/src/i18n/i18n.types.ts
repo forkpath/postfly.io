@@ -1735,6 +1735,7 @@ export type I18nTranslations = {
                 "extractMetadata": string;
                 "makePreview": string;
                 "ingestImage": string;
+                "ingestWeb": string;
             };
             "status": {
                 "queued": string;
@@ -1752,6 +1753,8 @@ export type I18nTranslations = {
                 "fetchTooLarge": string;
                 "fetchFailed": string;
                 "unknown": string;
+                "clipTooLarge": string;
+                "clipUnreadable": string;
             };
         };
         "home": {
@@ -2036,6 +2039,11 @@ export type I18nTranslations = {
                 "unreadable": string;
                 "tooLarge": string;
                 "failed": string;
+                "menuPage": string;
+                "menuSelection": string;
+                "clipped": string;
+                "clipUnreadable": string;
+                "clipTooLarge": string;
             };
         };
         "studio": {
