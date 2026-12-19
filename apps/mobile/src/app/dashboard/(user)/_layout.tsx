@@ -67,6 +67,8 @@ export default function UserLayout() {
         ))}
         {/* 设置从顶栏进入，不占标签位。 */}
         <Tabs.Screen name="settings" options={{ href: null, headerShown: false }} />
+        {/* 资产详情从 Library 的条目进入，留在标签页里，底部标签栏不消失。 */}
+        <Tabs.Screen name="asset/[id]" options={{ href: null, headerShown: false }} />
       </Tabs>
     </ProductProvider>
   )

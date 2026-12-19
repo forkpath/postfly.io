@@ -28,6 +28,7 @@ const pathsConfig = {
       capture: `${DASHBOARD_PREFIX}/capture`,
       radar: `${DASHBOARD_PREFIX}/radar`,
       publish: `${DASHBOARD_PREFIX}/publish`,
+      asset: (id: string) => `${DASHBOARD_PREFIX}/asset/${id}` as const,
       settings: {
         index: `${DASHBOARD_PREFIX}/settings`,
         general: {
