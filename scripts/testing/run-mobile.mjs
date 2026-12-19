@@ -416,8 +416,9 @@ try {
     device = await command('xcrun', ['simctl', 'create', avdName, tools.iosDeviceType, iosRuntime])
     deviceOwned = true
     await command('xcrun', ['simctl', 'boot', device])
-    await command('xcrun', ['simctl', 'bootstatus', device, '-b'], { timeout: 180_000 })
-    await command('xcrun', ['simctl', 'install', device, artifact])
+    await command('xcrun', ['simctl', 'bootstatus', device, '-b'], { timeout: 600_000 })
+    // A freshly booted simulator on a busy hosted runner has taken over two minutes to install the app.
+    await command('xcrun', ['simctl', 'install', device, artifact], { timeout: 600_000 })
   }
   console.log(`Mobile ${platform}: ${device} ready; running Maestro flows.`)
   await command(
