@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test'
 
 import { expect, test } from './fixtures'
-import { GALLERY_TITLE, GALLERY_URL, IMAGE_URL, MISSING_IMAGE_URL, StubServer } from './stub-server'
+import { GALLERY_TITLE, GALLERY_URL, IMAGE_URL, LOCAL_IMAGE_URL, MISSING_IMAGE_URL, StubServer } from './stub-server'
 
 const server = new StubServer()
 const TOKEN = 'extension-session-token'
@@ -146,14 +146,58 @@ test('@m1.3 C-1.1 keeps the image during an outage and saves it with the next on
   await expect.poll(() => badge(context)).toBe('')
 })
 
-test('@m1.3 C-1.1 says so when the image cannot be read, and saves nothing', async ({ context, page }) => {
+test('@m1.3 C-1.1 asks the server to download an image the page cannot read', async ({ context, page }) => {
   await signIn(context)
   await page.goto(GALLERY_URL)
 
   await chooseSaveImage(context, MISSING_IMAGE_URL)
 
+  await expect(notice(page)).toContainText('Postfly is fetching this image for you')
+  await expect(notice(page)).toHaveAttribute('data-tone', 'success')
+  expect(server.ingested).toEqual([
+    {
+      id: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/),
+      url: MISSING_IMAGE_URL,
+      sourceUrl: GALLERY_URL,
+      sourceTitle: GALLERY_TITLE
+    }
+  ])
+  const [asked] = server.seen.filter(request => request.path.endsWith('/ingest/image'))
+  expect(asked?.authorization).toBe(`Bearer ${TOKEN}`)
+  expect(server.stored).toEqual([])
+  await expect.poll(() => badge(context)).toBe('')
+})
+
+test('@m1.3 C-1.1 C-1.6 keeps a download request made while signed out and sends it once after sign-in', async ({
+  context,
+  page
+}) => {
+  await page.goto(GALLERY_URL)
+
+  await chooseSaveImage(context, MISSING_IMAGE_URL)
+
+  await expect.poll(() => badge(context)).toBe('1')
+  expect(server.ingested).toEqual([])
+
+  await signIn(context)
+
+  await expect.poll(() => server.ingested.length).toBe(1)
+  expect(server.ingested[0]).toMatchObject({ url: MISSING_IMAGE_URL, sourceUrl: GALLERY_URL })
+  await expect.poll(() => badge(context)).toBe('')
+})
+
+test('@m1.3 C-1.1 says so when the image cannot be read and is not on the web, and saves nothing', async ({
+  context,
+  page
+}) => {
+  await signIn(context)
+  await page.goto(GALLERY_URL)
+
+  await chooseSaveImage(context, LOCAL_IMAGE_URL)
+
   await expect(notice(page)).toHaveText("Postfly couldn't read this image from the page.")
   await expect(notice(page)).toHaveAttribute('data-tone', 'problem')
   expect(server.stored).toEqual([])
+  expect(server.ingested).toEqual([])
   expect(server.seen.filter(request => request.path.startsWith('/api/v1/'))).toEqual([])
 })
