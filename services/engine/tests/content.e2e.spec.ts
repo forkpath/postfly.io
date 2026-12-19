@@ -1003,7 +1003,9 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
       input: {
         url: body.url,
         sourceUrl: body.sourceUrl,
-        sourceTitle: 't'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH)
+        sourceTitle: 't'.repeat(ASSET_SOURCE_TITLE_MAX_LENGTH),
+        projectId: null,
+        tagIds: []
       }
     })
     expect(await dispatched()).toMatchObject({
@@ -1049,7 +1051,40 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
     expect((await prisma.job.findUniqueOrThrow({ where: { id: bare } })).input).toEqual({
       url: body.url,
       sourceUrl: null,
-      sourceTitle: null
+      sourceTitle: null,
+      projectId: null,
+      tagIds: []
+    })
+
+    // C-1.5: the image is filed under the project and tags chosen in the extension's popup; ones
+    // the workspace does not have (another organization's included) are refused and queue nothing.
+    const project = await data(
+      await request(route('/projects'), 'POST', { name: `Clips ${randomUUID().slice(0, 8)}` }),
+      projectSchema,
+      201
+    )
+    const tag = await data(
+      await request(route('/tags'), 'POST', { name: `web ${randomUUID().slice(0, 8)}` }),
+      tagSchema,
+      201
+    )
+    const theirProject = await prisma.project.create({
+      data: { id: randomUUID(), organizationId: otherOrgId, userId: stranger.id, name: 'Theirs' }
+    })
+    for (const filing of [{ projectId: randomUUID() }, { projectId: theirProject.id }, { tagIds: [randomUUID()] }]) {
+      const refused = randomUUID()
+      expect((await ingest({ id: refused, url: body.url, ...filing })).status, JSON.stringify(filing)).toBe(400)
+      expect(await prisma.job.count({ where: { id: refused } })).toBe(0)
+    }
+    const filed = randomUUID()
+    await data(
+      await ingest({ id: filed, url: body.url, projectId: project.id, tagIds: [tag.id, tag.id] }),
+      ingestImageResSchema,
+      202
+    )
+    expect((await prisma.job.findUniqueOrThrow({ where: { id: filed } })).input).toMatchObject({
+      projectId: project.id,
+      tagIds: [tag.id]
     })
     await channel.deleteQueue(ingestQueue)
   })

@@ -223,6 +223,8 @@ export interface IngestImageRequest {
   url: string
   sourceUrl?: string
   sourceTitle?: string
+  projectId?: string | null
+  tagIds?: string[]
   correlationId?: string
 }
 
@@ -232,7 +234,8 @@ export class JobUseCases {
     private readonly access: ContentAccess,
     private readonly events: Pick<ContentEventPublisher, 'jobQueued'>,
     private readonly now: () => Date,
-    private readonly logger: { warn(message: string): void }
+    private readonly logger: { warn(message: string): void },
+    private readonly references: Pick<AssetRepository, 'ownsReferences'>
   ) {}
 
   /**
@@ -267,6 +270,11 @@ export class JobUseCases {
    */
   async ingestImage(scope: ContentScope, input: IngestImageRequest): Promise<{ jobId: string }> {
     await this.access.authorize(scope, 'write')
+    const projectId = input.projectId ?? null
+    const tagIds = [...new Set(input.tagIds ?? [])]
+    if (!(await this.references.ownsReferences(scope.organizationId, projectId, tagIds))) {
+      throw new ContentError('invalid', 'unknown_project_or_tag')
+    }
     const job = Job.queue({
       id: input.id,
       organizationId: scope.organizationId,
@@ -278,7 +286,9 @@ export class JobUseCases {
     const outcome = await this.jobs.createQueued(job, {
       url: input.url,
       sourceUrl: input.sourceUrl ?? null,
-      sourceTitle: input.sourceTitle || null
+      sourceTitle: input.sourceTitle || null,
+      projectId,
+      tagIds
     })
     if (outcome === 'taken') throw new ContentError('conflict', 'id_in_use')
     if (outcome === 'created') {

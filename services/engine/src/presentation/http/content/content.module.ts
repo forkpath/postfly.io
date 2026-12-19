@@ -134,9 +134,13 @@ const now = () => new Date()
     },
     {
       provide: JobUseCases,
-      useFactory: (jobs: JobRepository, access: ContentAccess, events: ContentEventPublisher) =>
-        new JobUseCases(jobs, access, events, now, new Logger('Jobs')),
-      inject: [JOB_REPOSITORY, CONTENT_ACCESS, CONTENT_EVENT_PUBLISHER]
+      useFactory: (
+        jobs: JobRepository,
+        access: ContentAccess,
+        events: ContentEventPublisher,
+        assets: AssetRepository
+      ) => new JobUseCases(jobs, access, events, now, new Logger('Jobs'), assets),
+      inject: [JOB_REPOSITORY, CONTENT_ACCESS, CONTENT_EVENT_PUBLISHER, ASSET_REPOSITORY]
     },
     {
       provide: ProjectUseCases,
