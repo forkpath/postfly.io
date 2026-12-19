@@ -10,6 +10,7 @@ import { RedisModule } from '@libs/server-redis'
 
 import { DocChangedHandler } from '~/jobs/doc-changed.handler'
 import { IngestImageJob, PUBLIC_FETCH } from '~/jobs/ingest-image.job'
+import { IngestVideoJob } from '~/jobs/ingest-video.job'
 import { IngestWebJob } from '~/jobs/ingest-web.job'
 import { JobDispatcher } from '~/jobs/job-dispatch'
 import { JobEventsPublisher } from '~/jobs/job-events.publisher'
@@ -26,6 +27,7 @@ import { ObjectStorage } from '~/jobs/object-storage'
 import { fetchPublic } from '~/jobs/public-fetch'
 import { SearchIndexer } from '~/jobs/search-indexer'
 import { TrashPurger } from '~/jobs/trash-purger'
+import { fetchVideo, VIDEO_FETCH } from '~/jobs/video-fetch'
 
 import { InboxService } from './inbox.service'
 import { PlatformEventConsumer } from './platform-event.consumer'
@@ -91,6 +93,8 @@ const workerConfig = () => ({
     { provide: PUBLIC_FETCH, useValue: fetchPublic },
     IngestImageJob,
     IngestWebJob,
+    { provide: VIDEO_FETCH, useValue: fetchVideo },
+    IngestVideoJob,
     DocChangedHandler,
     JobQueueSubscriber,
     JobScheduler,

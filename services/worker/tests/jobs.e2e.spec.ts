@@ -8,6 +8,7 @@ import type { INestApplication } from '@nestjs/common'
 import type { AssetCreatedPayload, AssetType, DocChangedPayload } from '@libs/asset-contract'
 import type { EventEnvelopeV1 } from '@libs/platform-contract'
 import type { PublicFetch } from '~/jobs/ingest-image.job'
+import type { VideoFetch } from '~/jobs/video-fetch'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
@@ -49,6 +50,7 @@ import { JobScheduler } from '~/jobs/job-scheduler'
 import { fetchPublic, isPublicAddress } from '~/jobs/public-fetch'
 import { SearchIndexer } from '~/jobs/search-indexer'
 import { TrashPurger } from '~/jobs/trash-purger'
+import { VIDEO_FETCH, VideoFetchError } from '~/jobs/video-fetch'
 
 describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storage and ffprobe', () => {
   let app: INestApplication
@@ -72,6 +74,17 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
         ? { ...options, allowAddress: candidate => candidate === '127.0.0.1' || isPublicAddress(candidate) }
         : options
     )
+
+  // The download of a page's video. The sites themselves are not visited from a test: this stands
+  // where yt-dlp stands and leaves a real video file behind.
+  const videos = { requests: [] as string[], file: Buffer.alloc(0) as Buffer, refuse: false }
+  const fakeVideoFetch: VideoFetch = async (address, options) => {
+    videos.requests.push(address)
+    if (videos.refuse) throw new VideoFetchError('video_unavailable', 'Private video', false)
+    const path = join(options.directory, 'video.mp4')
+    writeFileSync(path, videos.file)
+    return { path, contentType: 'video/mp4', sizeBytes: videos.file.length, title: 'Harbor at dawn' }
+  }
 
   function fixture(name: string, args: string[]): Buffer {
     const path = join(fixtures, name)
@@ -176,6 +189,8 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PUBLIC_FETCH)
       .useValue(guardedFetch)
+      .overrideProvider(VIDEO_FETCH)
+      .useValue(fakeVideoFetch)
       .compile()
     app = moduleRef.createNestApplication({ logger: false, abortOnError: false })
     await app.listen(0, '127.0.0.1')
@@ -546,6 +561,174 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     expect(await followUps()).toHaveLength(1)
     site.reachable = false
   }, 60_000)
+
+  it("@m1.3 C-1.4 A7 A8 A10 A11 downloads a page's video only while its site is switched on, once, for its own organization", async () => {
+    videos.file = fixture('talk.mp4', [
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc=size=64x48:rate=10:duration=1',
+      '-c:v',
+      'libx264',
+      '-pix_fmt',
+      'yuv420p',
+      '-movflags',
+      '+faststart'
+    ])
+    videos.requests.length = 0
+    const page = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    const moved = 'https://www.youtube.com/clip/Ugkx-new-layout'
+    const flagKeys = ['extension.video-capture', 'extension.video-capture.youtube']
+    const switchOn = (keys: string[]) =>
+      prisma.$transaction(
+        keys.map(key =>
+          prisma.featureFlag.upsert({ where: { key }, create: { key, enabled: true }, update: { enabled: true } })
+        )
+      )
+    const queued = async (url: string, extra: Record<string, unknown> = {}) => {
+      const id = randomUUID()
+      await prisma.job.create({
+        data: {
+          id,
+          organizationId,
+          userId,
+          type: 'ingest.video',
+          status: 'queued',
+          input: {
+            url,
+            site: 'youtube',
+            sourceTitle: 'Harbor at dawn - YouTube',
+            projectId: null,
+            tagIds: [],
+            ...extra
+          }
+        }
+      })
+      return id
+    }
+    const dispatch = async (id: string, actorOrganizationId?: string) => {
+      const row = await job(id)
+      const message = jobDispatchMessage(
+        { ...row, organizationId: actorOrganizationId ?? row.organizationId },
+        'ingest.video',
+        new Date()
+      )
+      await amqp.publish(PLATFORM_EVENT_EXCHANGE, message.routingKey, message.envelope, message.options)
+    }
+    const ingestInbox = (id: string) =>
+      prisma.inboxMessage.findUnique({
+        where: { consumer_messageId: { consumer: 'worker.jobs.ingest.v1', messageId: id } }
+      })
+    await prisma.featureFlag.deleteMany({ where: { key: { startsWith: 'extension.video-capture' } } })
+    await prisma.videoSiteRule.deleteMany({})
+
+    try {
+      // A7: as shipped every switch is off. Nothing is downloaded and the job fails for good.
+      const off = await queued(page)
+      await dispatch(off)
+      await expect.poll(async () => (await job(off)).status).toBe('failed')
+      expect(await job(off)).toMatchObject({ attempts: 1, assetId: null, error: { code: 'site_not_enabled' } })
+      // The switch for all sites alone is not enough.
+      await switchOn(flagKeys.slice(0, 1))
+      const half = await queued(page)
+      await dispatch(half)
+      await expect.poll(async () => (await job(half)).status).toBe('failed')
+      expect(await job(half)).toMatchObject({ error: { code: 'site_not_enabled' } })
+      expect(videos.requests).toEqual([])
+
+      await switchOn(flagKeys)
+
+      // A10: a message from another organization does not run the job.
+      const foreign = await queued(page)
+      await dispatch(foreign, otherOrganizationId)
+      await expect.poll(async () => (await ingestInbox(foreign))?.status).toBe('processed')
+      expect(await job(foreign)).toMatchObject({ status: 'queued', attempts: 0, assetId: null })
+      expect(videos.requests).toEqual([])
+
+      // A video the site will not give: a final failure, nothing kept.
+      videos.refuse = true
+      const refused = await queued(page)
+      await dispatch(refused)
+      await expect.poll(async () => (await job(refused)).status).toBe('failed')
+      expect(await job(refused)).toMatchObject({ attempts: 1, assetId: null, error: { code: 'video_unavailable' } })
+      expect(await prisma.asset.count({ where: { id: ingestedIds(refused).assetId } })).toBe(0)
+      videos.refuse = false
+      videos.requests.length = 0
+
+      // The download: the file is stored, the asset is the member's, and the usual ingest job finishes it.
+      const tag = await prisma.tag.create({
+        data: { id: randomUUID(), organizationId, userId, name: `talks ${randomUUID()}` }
+      })
+      const theirTag = await prisma.tag.create({
+        data: { id: randomUUID(), organizationId: otherOrganizationId, userId, name: `theirs ${randomUUID()}` }
+      })
+      const wanted = await queued(page, { tagIds: [tag.id, theirTag.id] })
+      const { assetId, versionId } = ingestedIds(wanted)
+      await dispatch(wanted)
+      await expect.poll(async () => (await job(wanted)).status).toBe('succeeded')
+      expect(await job(wanted)).toMatchObject({ attempts: 1, assetId, error: null, progress: 100 })
+      expect(videos.requests).toEqual([page])
+      await expect.poll(async () => (await asset(assetId)).status, { timeout: 20_000 }).toBe('ready')
+      expect(await asset(assetId)).toMatchObject({
+        organizationId,
+        userId,
+        type: 'video',
+        title: 'Harbor at dawn',
+        source: 'extension',
+        sourceUrl: page,
+        sourceTitle: 'Harbor at dawn - YouTube',
+        mime: 'video/mp4',
+        sizeBytes: BigInt(videos.file.length),
+        width: 64,
+        height: 48
+      })
+      expect((await prisma.assetTag.findMany({ where: { assetId } })).map(row => row.tagId)).toEqual([tag.id])
+      const original = await prisma.assetVersion.findUniqueOrThrow({ where: { id: versionId } })
+      expect(original).toMatchObject({
+        assetId,
+        organizationId,
+        kind: 'original',
+        storageKey: assetStorageKey({ organizationId, assetId, versionId, filename: 'video.mp4' })
+      })
+      const stored = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: original.storageKey }))
+      expect(Buffer.from((await stored.Body?.transformToByteArray()) ?? []).equals(videos.file)).toBe(true)
+
+      // A11: the same message again is ignored, and a second run of the job downloads nothing.
+      await dispatch(wanted)
+      await expect.poll(async () => (await amqp.channel.checkQueue('jobs.ingest')).messageCount).toBe(0)
+      await prisma.$transaction([
+        prisma.job.update({ where: { id: wanted }, data: { status: 'queued', finishedAt: null } }),
+        prisma.inboxMessage.deleteMany({ where: { messageId: wanted } })
+      ])
+      await dispatch(wanted)
+      await expect.poll(async () => (await job(wanted)).attempts).toBe(2)
+      await expect.poll(async () => (await job(wanted)).status).toBe('succeeded')
+      expect(videos.requests).toEqual([page])
+      expect(await prisma.asset.count({ where: { organizationId, type: 'video', source: 'extension' } })).toBe(1)
+      expect(await prisma.job.count({ where: { assetId, type: 'media.extract-metadata' } })).toBe(1)
+
+      // A8: the site moves its videos to a new address. A stored rule follows it, with no new code.
+      const before = await queued(moved)
+      await dispatch(before)
+      await expect.poll(async () => (await job(before)).status).toBe('failed')
+      expect(await job(before)).toMatchObject({ error: { code: 'site_not_enabled' } })
+      await prisma.videoSiteRule.create({
+        data: { site: 'youtube', hosts: ['www.youtube.com'], pages: ['^/clip/[\\w-]+'], player: null }
+      })
+      const after = await queued(moved)
+      await dispatch(after)
+      await expect.poll(async () => (await job(after)).status).toBe('succeeded')
+      expect(videos.requests).toEqual([page, moved])
+      // The old address is no longer a video page by the stored rule.
+      const old = await queued(page)
+      await dispatch(old)
+      await expect.poll(async () => (await job(old)).status).toBe('failed')
+      expect(videos.requests).toEqual([page, moved])
+    } finally {
+      await prisma.featureFlag.deleteMany({ where: { key: { in: flagKeys } } })
+      await prisma.videoSiteRule.deleteMany({})
+    }
+  }, 90_000)
 
   it('@m1.3 C-1.5 M1.3-A10 files a downloaded image under the chosen project and tags of its own organization only', async () => {
     site.image = fixture('filed.png', ['-f', 'lavfi', '-i', 'testsrc=size=40x30', '-frames:v', '1'])
