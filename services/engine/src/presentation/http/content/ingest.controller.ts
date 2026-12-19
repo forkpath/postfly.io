@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { AuthenticatedSession } from './content.presenter'
-import type { IngestImageRes } from '@libs/asset-contract'
+import type { IngestImageRes, IngestVideoRes } from '@libs/asset-contract'
 import type { Request } from 'express'
 
 import { Body, Controller, HttpCode, Inject, Param, Post, Req, UseFilters } from '@nestjs/common'
@@ -8,9 +8,9 @@ import { CommandBus } from '@nestjs/cqrs'
 
 import { Session } from '@libs/auth-server/nest'
 
-import { IngestImageCommand } from '~/application/commands/content/content.commands'
+import { IngestImageCommand, IngestVideoCommand } from '~/application/commands/content/content.commands'
 
-import { IngestImageDto, OrganizationParamsDto } from './content.dto'
+import { IngestImageDto, IngestVideoDto, OrganizationParamsDto } from './content.dto'
 import { ContentFilter } from './content.filter'
 import { contentScope } from './content.presenter'
 
@@ -39,6 +39,23 @@ export class IngestController {
   ): Promise<IngestImageRes> {
     return this.commands.execute(
       new IngestImageCommand(contentScope(session, params), { ...input, correlationId: correlationIdOf(request) })
+    )
+  }
+
+  /**
+   * 202: the download of a page's video is queued. 400 `site_not_enabled` unless the page belongs
+   * to a site whose switch is on; every site starts switched off.
+   */
+  @Post('video')
+  @HttpCode(202)
+  async video(
+    @Session() session: AuthenticatedSession,
+    @Param() params: OrganizationParamsDto,
+    @Body() input: IngestVideoDto,
+    @Req() request: Request
+  ): Promise<IngestVideoRes> {
+    return this.commands.execute(
+      new IngestVideoCommand(contentScope(session, params), { ...input, correlationId: correlationIdOf(request) })
     )
   }
 }

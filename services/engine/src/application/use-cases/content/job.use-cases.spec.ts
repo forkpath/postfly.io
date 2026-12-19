@@ -1,6 +1,9 @@
+import type { VideoSiteRule } from '@libs/asset-contract'
 import type { JobView } from '~/domain/content/content.ports'
 
 import { describe, expect, it, vi } from 'vitest'
+
+import { DEFAULT_VIDEO_SITE_RULES } from '@libs/asset-contract'
 
 import { ContentError } from '~/domain/content/content.error'
 
@@ -33,7 +36,8 @@ function harness(status: JobView['status'] = 'failed') {
     } as JobView | null,
     requeued: true,
     created: 'created' as 'created' | 'exists' | 'taken',
-    ownsReferences: true
+    ownsReferences: true,
+    videoRules: [] as VideoSiteRule[]
   }
   const jobs = {
     find: vi.fn(async () => state.job),
@@ -49,8 +53,9 @@ function harness(status: JobView['status'] = 'failed') {
   const events = { assetCreated: vi.fn(async () => undefined), jobQueued: vi.fn(async () => undefined) }
   const logger = { warn: vi.fn() }
   const references = { ownsReferences: vi.fn(async () => state.ownsReferences) }
-  const useCases = new JobUseCases(jobs, access, events, () => now, logger, references)
-  return { state, jobs, access, events, logger, references, useCases }
+  const videoSites = { rules: vi.fn(async () => state.videoRules) }
+  const useCases = new JobUseCases(jobs, access, events, () => now, logger, references, videoSites)
+  return { state, jobs, access, events, logger, references, videoSites, useCases }
 }
 
 describe('@m1.1 P-7.2 retrying a job', () => {
@@ -200,5 +205,95 @@ describe('@m1.3 C-1.1 asking the server to fetch an image', () => {
     h.events.jobQueued.mockRejectedValueOnce(new Error('broker closed'))
     await expect(h.useCases.ingestImage(scope, request)).resolves.toEqual({ jobId: JOB })
     expect(h.logger.warn).toHaveBeenCalledWith(expect.stringContaining(JOB))
+  })
+})
+
+describe("@m1.3 C-1.4 asking the server to download a page's video", () => {
+  const page = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+  const video = { id: JOB, url: page, sourceTitle: 'A talk', correlationId: 'corr-1' }
+  const youtube = DEFAULT_VIDEO_SITE_RULES.filter(rule => rule.site === 'youtube')
+
+  it('@m1.3 A7 refuses every site while the switches are off, which is how the product ships', async () => {
+    const h = harness()
+    await expect(h.useCases.ingestVideo(scope, video)).rejects.toMatchObject({
+      code: 'invalid',
+      reason: 'site_not_enabled'
+    })
+    expect(h.jobs.createQueued).not.toHaveBeenCalled()
+    expect(h.events.jobQueued).not.toHaveBeenCalled()
+  })
+
+  it('queues one job for a page of a site that is switched on, and records which site it is', async () => {
+    const h = harness()
+    h.state.videoRules = youtube
+    await expect(h.useCases.ingestVideo(scope, video)).resolves.toEqual({ jobId: JOB })
+    expect(h.access.authorize).toHaveBeenCalledWith(scope, 'write')
+    expect(h.jobs.createQueued).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: JOB,
+        organizationId: 'org-1',
+        userId: 'user-2',
+        type: 'ingest.video',
+        assetId: null
+      }),
+      { url: page, site: 'youtube', sourceTitle: 'A talk', projectId: null, tagIds: [] }
+    )
+    expect(h.events.jobQueued).toHaveBeenCalledWith(
+      { userId: 'user-2', organizationId: 'org-1', correlationId: 'corr-1' },
+      { id: JOB, type: 'ingest.video' }
+    )
+  })
+
+  it('refuses a site that is off and a page of an enabled site that is not a video page', async () => {
+    const h = harness()
+    h.state.videoRules = youtube
+    for (const url of [
+      'https://www.bilibili.com/video/BV1xx411c7mD',
+      'https://www.youtube.com/feed/subscriptions',
+      'https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ'
+    ]) {
+      await expect(h.useCases.ingestVideo(scope, { ...video, url }), url).rejects.toMatchObject({
+        reason: 'site_not_enabled'
+      })
+    }
+    expect(h.jobs.createQueued).not.toHaveBeenCalled()
+  })
+
+  it('files the video in the chosen project and tags, and refuses ones the workspace does not have', async () => {
+    const PROJECT = '00000000-0000-4000-8000-0000000000a1'
+    const TAG = '00000000-0000-4000-8000-0000000000b1'
+    const h = harness()
+    h.state.videoRules = youtube
+    await h.useCases.ingestVideo(scope, { ...video, projectId: PROJECT, tagIds: [TAG, TAG] })
+    expect(h.jobs.createQueued).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ projectId: PROJECT, tagIds: [TAG] })
+    )
+
+    const foreign = harness()
+    foreign.state.videoRules = youtube
+    foreign.state.ownsReferences = false
+    await expect(foreign.useCases.ingestVideo(scope, { ...video, projectId: PROJECT })).rejects.toMatchObject({
+      reason: 'unknown_project_or_tag'
+    })
+  })
+
+  it('@m1.3 A11 answers a repeated request with the same job, and @m1.3 A10 refuses a non-member and a taken id', async () => {
+    const repeated = harness()
+    repeated.state.videoRules = youtube
+    repeated.state.created = 'exists'
+    await expect(repeated.useCases.ingestVideo(scope, video)).resolves.toEqual({ jobId: JOB })
+    expect(repeated.events.jobQueued).not.toHaveBeenCalled()
+
+    const taken = harness()
+    taken.state.videoRules = youtube
+    taken.state.created = 'taken'
+    await expect(taken.useCases.ingestVideo(scope, video)).rejects.toMatchObject({ reason: 'id_in_use' })
+
+    const stranger = harness()
+    stranger.state.videoRules = youtube
+    stranger.state.member = false
+    await expect(stranger.useCases.ingestVideo(scope, video)).rejects.toMatchObject({ code: 'forbidden' })
+    expect(stranger.videoSites.rules).not.toHaveBeenCalled()
   })
 })

@@ -1,5 +1,5 @@
 import type { ContentAccess, ContentScope } from './content-access'
-import type { Usage } from '@libs/asset-contract'
+import type { IngestVideoInput, JobType, Usage, VideoSiteRule } from '@libs/asset-contract'
 import type { AssetChanges, AssetSnapshot, AssetVersionSnapshot } from '~/domain/content/asset.entity'
 import type {
   AssetFilter,
@@ -15,7 +15,7 @@ import type {
   PageRequest
 } from '~/domain/content/content.ports'
 
-import { ASSET_BATCH_MAX, ASSET_TYPES } from '@libs/asset-contract'
+import { ASSET_BATCH_MAX, ASSET_TYPES, matchVideoSite } from '@libs/asset-contract'
 
 import { Asset } from '~/domain/content/asset.entity'
 import { ContentError } from '~/domain/content/content.error'
@@ -228,6 +228,17 @@ export interface IngestImageRequest {
   correlationId?: string
 }
 
+export interface IngestVideoRequest {
+  /** Chosen by the client, so a repeated request is recognised. */
+  id: string
+  /** The address of the video's page. */
+  url: string
+  sourceTitle?: string
+  projectId?: string | null
+  tagIds?: string[]
+  correlationId?: string
+}
+
 export class JobUseCases {
   constructor(
     private readonly jobs: JobRepository,
@@ -235,7 +246,9 @@ export class JobUseCases {
     private readonly events: Pick<ContentEventPublisher, 'jobQueued'>,
     private readonly now: () => Date,
     private readonly logger: { warn(message: string): void },
-    private readonly references: Pick<AssetRepository, 'ownsReferences'>
+    private readonly references: Pick<AssetRepository, 'ownsReferences'>,
+    /** The sites videos can be saved from right now; empty while the feature is switched off. */
+    private readonly videoSites: { rules(): Promise<readonly VideoSiteRule[]> }
   ) {}
 
   /**
@@ -270,31 +283,66 @@ export class JobUseCases {
    */
   async ingestImage(scope: ContentScope, input: IngestImageRequest): Promise<{ jobId: string }> {
     await this.access.authorize(scope, 'write')
+    const filing = await this.filing(scope, input)
+    return this.queue(scope, input, 'ingest.image', {
+      url: input.url,
+      sourceUrl: input.sourceUrl ?? null,
+      sourceTitle: input.sourceTitle || null,
+      ...filing
+    })
+  }
+
+  /**
+   * Queues the download of the video on a page of one of the supported sites. Refused unless that
+   * site is switched on (all of them start off), so a client cannot ask for more than the banner
+   * offers. The worker checks the switch again when it runs the job.
+   */
+  async ingestVideo(scope: ContentScope, input: IngestVideoRequest): Promise<{ jobId: string }> {
+    await this.access.authorize(scope, 'write')
+    const rule = matchVideoSite(await this.videoSites.rules(), input.url)
+    if (!rule) throw new ContentError('invalid', 'site_not_enabled')
+    const filing = await this.filing(scope, input)
+    const jobInput: IngestVideoInput = {
+      url: input.url,
+      site: rule.site,
+      sourceTitle: input.sourceTitle || null,
+      ...filing
+    }
+    return this.queue(scope, input, 'ingest.video', jobInput)
+  }
+
+  private async filing(
+    scope: ContentScope,
+    input: { projectId?: string | null; tagIds?: string[] }
+  ): Promise<{ projectId: string | null; tagIds: string[] }> {
     const projectId = input.projectId ?? null
     const tagIds = [...new Set(input.tagIds ?? [])]
     if (!(await this.references.ownsReferences(scope.organizationId, projectId, tagIds))) {
       throw new ContentError('invalid', 'unknown_project_or_tag')
     }
+    return { projectId, tagIds }
+  }
+
+  private async queue(
+    scope: ContentScope,
+    request: { id: string; correlationId?: string },
+    type: JobType,
+    input: Record<string, unknown>
+  ): Promise<{ jobId: string }> {
     const job = Job.queue({
-      id: input.id,
+      id: request.id,
       organizationId: scope.organizationId,
       userId: scope.userId,
-      type: 'ingest.image',
+      type,
       assetId: null,
       now: this.now()
     }).snapshot()
-    const outcome = await this.jobs.createQueued(job, {
-      url: input.url,
-      sourceUrl: input.sourceUrl ?? null,
-      sourceTitle: input.sourceTitle || null,
-      projectId,
-      tagIds
-    })
+    const outcome = await this.jobs.createQueued(job, input)
     if (outcome === 'taken') throw new ContentError('conflict', 'id_in_use')
     if (outcome === 'created') {
       try {
         await this.events.jobQueued(
-          { userId: scope.userId, organizationId: scope.organizationId, correlationId: input.correlationId ?? '' },
+          { userId: scope.userId, organizationId: scope.organizationId, correlationId: request.correlationId ?? '' },
           { id: job.id, type: job.type }
         )
       } catch (error) {

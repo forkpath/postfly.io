@@ -26,6 +26,7 @@ import { assetSearchIndexFromEnvironment } from '@libs/server-elasticsearch'
 import { CONTENT_COMMAND_HANDLERS } from '~/application/commands/content/content.commands'
 import { DOC_COMMENT_HANDLERS } from '~/application/commands/content/doc-comment.cqrs'
 import { CONTENT_QUERY_HANDLERS } from '~/application/queries/content/content.queries'
+import { EnabledVideoSites } from '~/application/queries/platform/get-video-sites.query'
 import { AssetUseCases, JobUseCases } from '~/application/use-cases/content/asset.use-cases'
 import { CONTENT_ACCESS } from '~/application/use-cases/content/content-access'
 import { DocCommentUseCases } from '~/application/use-cases/content/doc-comment.use-cases'
@@ -64,6 +65,7 @@ import { PrismaSavedViewRepository } from '~/infrastructure/content/prisma-saved
 import { RabbitmqContentEventPublisher } from '~/infrastructure/content/rabbitmq-content-event.publisher'
 import { RedisUploadSessionStore } from '~/infrastructure/content/redis-upload-session.store'
 import { S3MultipartStorage } from '~/infrastructure/content/s3-multipart.storage'
+import { PlatformModule } from '~/presentation/http/platform/platform.module'
 
 import { AssetController, JobController, UsageController } from './asset.controller'
 import { DocCommentController } from './doc-comment.controller'
@@ -76,7 +78,7 @@ import { UploadController } from './upload.controller'
 const now = () => new Date()
 
 @Module({
-  imports: [CqrsModule, MongoDaoModule.forFeature()],
+  imports: [CqrsModule, MongoDaoModule.forFeature(), PlatformModule],
   controllers: [
     UploadController,
     AssetController,
@@ -138,9 +140,10 @@ const now = () => new Date()
         jobs: JobRepository,
         access: ContentAccess,
         events: ContentEventPublisher,
-        assets: AssetRepository
-      ) => new JobUseCases(jobs, access, events, now, new Logger('Jobs'), assets),
-      inject: [JOB_REPOSITORY, CONTENT_ACCESS, CONTENT_EVENT_PUBLISHER, ASSET_REPOSITORY]
+        assets: AssetRepository,
+        videoSites: EnabledVideoSites
+      ) => new JobUseCases(jobs, access, events, now, new Logger('Jobs'), assets, videoSites),
+      inject: [JOB_REPOSITORY, CONTENT_ACCESS, CONTENT_EVENT_PUBLISHER, ASSET_REPOSITORY, EnabledVideoSites]
     },
     {
       provide: ProjectUseCases,

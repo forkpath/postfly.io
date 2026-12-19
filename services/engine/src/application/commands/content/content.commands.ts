@@ -1,5 +1,10 @@
 import type { DocAssignableRole, DocWorkspaceRole, SavedViewFilter } from '@libs/asset-contract'
-import type { AssetBatchAction, AssetView, IngestImageRequest } from '~/application/use-cases/content/asset.use-cases'
+import type {
+  AssetBatchAction,
+  AssetView,
+  IngestImageRequest,
+  IngestVideoRequest
+} from '~/application/use-cases/content/asset.use-cases'
 import type { ContentScope } from '~/application/use-cases/content/content-access'
 import type { DocImportInput } from '~/application/use-cases/content/doc-import.use-cases'
 import type { CollabTokenView, DocView } from '~/application/use-cases/content/doc.use-cases'
@@ -91,6 +96,14 @@ export class IngestImageCommand extends Command<{ jobId: string }> {
   constructor(
     readonly scope: ContentScope,
     readonly input: IngestImageRequest
+  ) {
+    super()
+  }
+}
+export class IngestVideoCommand extends Command<{ jobId: string }> {
+  constructor(
+    readonly scope: ContentScope,
+    readonly input: IngestVideoRequest
   ) {
     super()
   }
@@ -296,6 +309,13 @@ export class IngestImageHandler implements ICommandHandler<IngestImageCommand> {
     return this.useCases.ingestImage(command.scope, command.input)
   }
 }
+@CommandHandler(IngestVideoCommand)
+export class IngestVideoHandler implements ICommandHandler<IngestVideoCommand> {
+  constructor(@Inject(JobUseCases) private readonly useCases: JobUseCases) {}
+  execute(command: IngestVideoCommand) {
+    return this.useCases.ingestVideo(command.scope, command.input)
+  }
+}
 @CommandHandler(BatchAssetsCommand)
 export class BatchAssetsHandler implements ICommandHandler<BatchAssetsCommand> {
   constructor(@Inject(AssetUseCases) private readonly useCases: AssetUseCases) {}
@@ -420,6 +440,7 @@ export const CONTENT_COMMAND_HANDLERS = [
   PurgeAssetHandler,
   RetryJobHandler,
   IngestImageHandler,
+  IngestVideoHandler,
   BatchAssetsHandler,
   CreateSavedViewHandler,
   UpdateSavedViewHandler,

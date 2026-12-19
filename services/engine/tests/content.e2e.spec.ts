@@ -19,13 +19,16 @@ import {
   assetDetailSchema,
   assetSchema,
   completeUploadResSchema,
+  DEFAULT_VIDEO_SITE_RULES,
   ingestImageResSchema,
+  ingestVideoResSchema,
   jobSchema,
   listAssetsResSchema,
   listJobsResSchema,
   listProjectsResSchema,
   listSavedViewsResSchema,
   listTagsResSchema,
+  listVideoSitesResSchema,
   projectSchema,
   savedViewSchema,
   signUploadPartsResSchema,
@@ -41,6 +44,7 @@ import { assetSearchIndexFromEnvironment } from '@libs/server-elasticsearch'
 import { createIdentity, createOrganization, responseCookie } from '@libs/testing-server'
 
 import { createEngineApplication } from '~/application'
+import { VIDEO_SITE_CACHE_MS } from '~/application/queries/platform/get-video-sites.query'
 
 describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, RabbitMQ and S3-compatible storage', () => {
   let app: NestExpressApplication
@@ -1088,6 +1092,128 @@ describe('Content upload pipeline over production HTTP, PostgreSQL, Redis, Rabbi
     })
     await channel.deleteQueue(ingestQueue)
   })
+
+  it('@m1.3 C-1.4 A7 A8 A10 A11 offers and queues video downloads only for sites that are switched on', async () => {
+    const channel = app.get(AmqpConnection).channel
+    const ingestQueue = `test.jobs-ingest.${randomUUID()}`
+    await channel.assertQueue(ingestQueue, { exclusive: true, autoDelete: true })
+    await channel.bindQueue(ingestQueue, PLATFORM_EVENT_EXCHANGE, 'jobs.ingest')
+    const dispatched = async () => {
+      for (let attempt = 0; attempt < 50; attempt += 1) {
+        const message = await channel.get(ingestQueue, { noAck: true })
+        if (message) return JSON.parse(message.content.toString())
+        await new Promise(resolve => setTimeout(resolve, 100))
+      }
+      return null
+    }
+    const page = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    const moved = 'https://www.youtube.com/clip/Ugkx-new-layout'
+    const ingest = (payload: unknown, session?: string, organizationId = orgId) =>
+      request(route('/ingest/video', organizationId), 'POST', payload, session)
+    // Signed out on purpose: the extension asks before anyone has signed in.
+    const sites = async () =>
+      (await data(await request('/api/v1/video-sites', 'GET', undefined, ''), listVideoSitesResSchema)).sites
+    const refusal = async (response: Response) => {
+      expect(response.status).toBe(400)
+      return JSON.stringify(await response.json())
+    }
+    const flags = ['extension.video-capture', 'extension.video-capture.youtube']
+    const switchOn = (keys: string[]) =>
+      prisma.featureFlag.createMany({ data: keys.map(key => ({ key, enabled: true, updatedAt: new Date() })) })
+    await prisma.featureFlag.deleteMany({ where: { key: { startsWith: 'extension.video-capture' } } })
+    await prisma.videoSiteRule.deleteMany({})
+
+    try {
+      // A7: as shipped no site is offered and no download is accepted, whoever asks.
+      expect(await sites()).toEqual([])
+      const id = randomUUID()
+      const body = { id, url: page, sourceTitle: 'Harbor at dawn - YouTube' }
+      expect((await ingest(body, '')).status).toBe(401)
+      for (const session of [stranger.cookie, admin.cookie]) {
+        expect((await ingest(body, session)).status).toBe(403)
+      }
+      expect(await refusal(await ingest(body, member.cookie))).toContain('site_not_enabled')
+      expect(await prisma.job.count({ where: { id } })).toBe(0)
+
+      // Still nothing with only the switch for all sites: each site has its own.
+      await switchOn(flags.slice(0, 1))
+      await new Promise(resolve => setTimeout(resolve, VIDEO_SITE_CACHE_MS + 500))
+      expect(await sites()).toEqual([])
+      expect(await refusal(await ingest(body, member.cookie))).toContain('site_not_enabled')
+
+      // One site on: its rule is handed out, and only its video pages are accepted.
+      await switchOn(flags.slice(1))
+      await expect
+        .poll(sites, { timeout: VIDEO_SITE_CACHE_MS + 5_000, interval: 1_000 })
+        .toEqual(DEFAULT_VIDEO_SITE_RULES.filter(rule => rule.site === 'youtube'))
+      for (const bad of [
+        {},
+        { ...body, id: 'not-a-uuid' },
+        { ...body, url: 'file:///etc/passwd' },
+        { ...body, url: `https://www.youtube.com/watch?v=${'a'.repeat(2100)}` },
+        { ...body, site: 'youtube' },
+        { ...body, organizationId: otherOrgId },
+        { ...body, userId: stranger.id }
+      ]) {
+        expect((await ingest(bad)).status, JSON.stringify(bad).slice(0, 120)).toBe(400)
+      }
+      for (const url of [
+        'https://www.bilibili.com/video/BV1xx411c7mD',
+        'https://www.youtube.com/feed/subscriptions',
+        'https://www.youtube.com.evil.example/watch?v=dQw4w9WgXcQ',
+        moved
+      ]) {
+        expect(await refusal(await ingest({ ...body, url }, member.cookie)), url).toContain('site_not_enabled')
+      }
+      expect(await prisma.job.count({ where: { organizationId: orgId, type: 'ingest.video' } })).toBe(0)
+      expect(await channel.get(ingestQueue, { noAck: true })).toBe(false)
+
+      expect(await data(await ingest(body, member.cookie), ingestVideoResSchema, 202)).toEqual({ jobId: id })
+      const row = await prisma.job.findUniqueOrThrow({ where: { id } })
+      expect(row).toMatchObject({
+        organizationId: orgId,
+        userId: member.id,
+        type: 'ingest.video',
+        status: 'queued',
+        assetId: null,
+        input: { url: page, site: 'youtube', sourceTitle: 'Harbor at dawn - YouTube', projectId: null, tagIds: [] }
+      })
+      expect(await dispatched()).toMatchObject({
+        id,
+        type: 'job.dispatch',
+        actor: { userId: member.id, organizationId: orgId },
+        payload: { jobId: id }
+      })
+
+      // A11: the same request again answers the same job and queues nothing more.
+      expect(await data(await ingest(body, member.cookie), ingestVideoResSchema, 202)).toEqual({ jobId: id })
+      expect(await prisma.job.count({ where: { organizationId: orgId, type: 'ingest.video' } })).toBe(1)
+      expect(await channel.get(ingestQueue, { noAck: true })).toBe(false)
+      // A10: the id is not usable from another organization, and a project of theirs cannot be filed under.
+      expect((await ingest(body, stranger.cookie, otherOrgId)).status).toBe(409)
+      const theirProject = await prisma.project.create({
+        data: { id: randomUUID(), organizationId: otherOrgId, userId: stranger.id, name: `Theirs ${randomUUID()}` }
+      })
+      const refused = randomUUID()
+      expect(await refusal(await ingest({ id: refused, url: page, projectId: theirProject.id }))).toContain(
+        'unknown_project_or_tag'
+      )
+      expect(await prisma.job.count({ where: { id: refused } })).toBe(0)
+
+      // A8: the site moves its videos. A stored rule is handed out in place of the built-in one,
+      // and the new address is accepted with no change to the server's or the extension's code.
+      const rule = { site: 'youtube' as const, hosts: ['www.youtube.com'], pages: ['^/clip/[\\w-]+'], player: null }
+      await prisma.videoSiteRule.create({ data: rule })
+      await expect.poll(sites, { timeout: VIDEO_SITE_CACHE_MS + 5_000, interval: 1_000 }).toEqual([rule])
+      const next = randomUUID()
+      expect(await data(await ingest({ id: next, url: moved }), ingestVideoResSchema, 202)).toEqual({ jobId: next })
+      expect(await refusal(await ingest({ id: randomUUID(), url: page }))).toContain('site_not_enabled')
+    } finally {
+      await prisma.featureFlag.deleteMany({ where: { key: { in: flags } } })
+      await prisma.videoSiteRule.deleteMany({})
+      await channel.deleteQueue(ingestQueue)
+    }
+  }, 120_000)
 
   it('@m1.1 P-7.1 reports what an organization keeps: assets per type, and stored bytes with versions and trash', async () => {
     // A workspace of its own, so earlier tests do not move the numbers.
