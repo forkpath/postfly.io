@@ -33,6 +33,9 @@ export const test = base.extend<ExtensionFixtures>({
         await context.route('**/api/auth/**', route =>
           route.fulfill({ status: 200, contentType: 'application/json', body: 'null' })
         )
+        // The background worker starts a moment after the browser. Tests reach it through
+        // `context.serviceWorkers()[0]`, so it has to be there before the first line of a test.
+        if (context.serviceWorkers().length === 0) await context.waitForEvent('serviceworker', { timeout: 30_000 })
         await use(context)
       } finally {
         try {
