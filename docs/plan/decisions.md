@@ -538,3 +538,26 @@
   - 插件能访问 API 所在的站点本身，所以每打开一个那里的页面会多一次取规则的匿名请求（5 分钟内只有一次）。
   - 真实站点上的横幅位置与播放器选择器只能在走查时确认（A7）；自动化测试用本机的替身站点。
 - **如果要改**：域名在 `apps/extension/wxt.config.ts` 的 `VIDEO_SITE_ORIGINS`；规则缓存与时限在 `apps/extension/src/lib/capture/video-sites.ts`；何时显示在 `video-watch.ts`；横幅本身在 `video-banner.ts`；后台接线在 `src/app/background/video.ts`；弹窗一栏在 `src/modules/capture/popup-video-sites.tsx`；文案在 `product.extension.video.*`。
+
+## D-040 三个浏览器的包：都用 Manifest V3，只含弹窗和后台脚本；Firefox 包声明数据类型、不带统计与错误上报
+
+- **背景**：M1.3-D6 要求 Chrome、Edge、Firefox 三个包。动手时发现三件事：没有 Edge 的打包；Firefox 默认按 Manifest V2 打包，V2 里没有可选站点权限，视频转储的逐站授权（D-039）用不了；包里还带着脚手架留下的五个占位页面（新标签页、设置页、侧边栏、自定义标签页、开发者工具面板），内容只是一行文件名，其中新标签页会**接管用户浏览器的新标签页**。
+- **选择**：
+  - **占位页面全部删除**，同时去掉 `sidePanel` 权限。包里只有弹窗和后台脚本。
+  - **三个包都用 Manifest V3**。新增 Edge 的打包（`extension:build-edge`），`extension:build` 一次出三个包。
+  - **Firefox**：固定的插件 id `extension@postfly.io`；最低版本 Firefox 140；按 Firefox 商店对新插件的要求，在清单里声明安装时要用户同意的数据类型：登录凭据、用户保存的网页内容、被保存页面的地址和标题。
+  - **Firefox 包不带用量统计（PostHog）和错误上报（Sentry）**。Chrome 和 Edge 的包不变。
+  - **核对**：新增 `extension:check-packages`，用示例地址构建三个包并逐项核对清单（权限、不经询问就能访问的站点、可选站点、包含的页面、Firefox 专有设置），清单里多出任何一项就失败；Chrome 和 Edge 的包再加载进 Chromium 运行。CI 的 extension 任务里每次都跑；发布流程对真正的发布包再核对一次。
+  - 弹窗里申请站点权限改成直接在点击里发起（Firefox 对此要求严格）。
+- **理由**：
+  - 接管新标签页的占位页面一旦发布，对用户是明显的打扰，也过不了商店「单一用途」的审核；设置页等以后真有内容时再加。
+  - Firefox 的 V3 支持这里用到的全部能力，三个包用同一套代码和同一份清单逻辑，差异只有后台脚本的形式和 Firefox 的专有设置。
+  - Firefox 规定统计与错误这一类数据只能声明为「用户可以关闭」。插件现在没有这个设置，先不发送比做一个半成品的开关稳妥。
+  - 最低版本定在 140：从这个版本起安装时才会显示数据说明，这样每个 Firefox 用户都看得到；140 也是长期支持版。
+- **代价与风险**：
+  - Firefox 上的问题不会自动上报，只能靠用户反馈；以后做了「用户可关闭」的设置再打开。
+  - 低于 140 的 Firefox 装不了。
+  - Firefox 的插件 id 发布后不能改。
+  - **没有在真正的 Edge 和 Firefox 里自动运行**：Edge 的包只在 Chromium 里跑过；Firefox 的包只做了构建、清单核对，并在本机用 Mozilla 的 `web-ext lint` 检查过一次（0 个错误；警告是依赖库里的 `Function` 构造和 React 的 `innerHTML`，不影响提交）。`web-ext` 没有加进仓库依赖。两个浏览器里的真实操作在 M1 结束时走查（A9）。
+  - 三个商店的开发者账号、商店页面素材和首次提交需要你来做，步骤见 `apps/extension/GUIDE.md`。
+- **如果要改**：清单在 `apps/extension/wxt.config.ts`（`FIREFOX_ADDON_ID`、`FIREFOX_DATA_COLLECTION`、最低版本）；统计与错误上报的开关在 `apps/extension/src/lib/telemetry.ts`；允许出现在清单里的内容在 `apps/extension/scripts/check-packages.mjs`。
