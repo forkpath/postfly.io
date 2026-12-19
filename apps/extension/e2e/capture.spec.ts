@@ -207,7 +207,9 @@ test('@m1.3 C-1.1 says so when the image cannot be read and is not on the web, a
   await expect(notice(page)).toHaveAttribute('data-tone', 'problem')
   expect(server.stored).toEqual([])
   expect(server.ingested).toEqual([])
-  expect(server.seen.filter(request => request.path.startsWith('/api/v1/'))).toEqual([])
+  // The list of video sites is asked for on any page the extension can see; nothing else is sent.
+  const sent = server.seen.filter(request => request.path.startsWith('/api/v1/'))
+  expect(sent.filter(request => request.path !== '/api/v1/video-sites')).toEqual([])
 })
 
 /** Chooses "Save page to Postfly" or "Save selection to Postfly", the same way as `chooseSaveImage`. */

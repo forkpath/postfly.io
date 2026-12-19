@@ -55,6 +55,10 @@ export class StubServer {
   readonly tags: Array<{ id: string; name: string }> = []
   /** The library, newest first: what the web Home would show. */
   readonly assets: Array<Record<string, unknown>> = []
+  /** The sites the server says videos can be saved from, with their rules. Empty, as the product ships. */
+  readonly videoSites: Array<Record<string, unknown>> = []
+  /** Video downloads the extension asked the server to make, as sent. */
+  readonly videos: Array<Record<string, unknown>> = []
   /** The image on the gallery page, as served. */
   readonly image = png(64, 48)
   private readonly uploads = new Map<string, { request: Record<string, unknown>; bytes: Buffer | null }>()
@@ -83,6 +87,8 @@ export class StubServer {
     this.seen.length = 0
     this.stored.length = 0
     this.ingested.length = 0
+    this.videoSites.length = 0
+    this.videos.length = 0
     this.projects.length = 0
     this.tags.length = 0
     this.assets.length = 0
@@ -156,6 +162,27 @@ export class StubServer {
       return void response.end(this.image)
     }
     if (path.startsWith('/img/')) return json(404, null)
+    // Pages of a pretend video site: /watch/<n> and /clip/<n> have a player, the others do not.
+    if (/^\/(watch|clip|feed)(\/|$)/.test(path)) {
+      response.writeHead(200, { 'content-type': 'text/html' })
+      return void response.end(VIDEO_PAGE(path, /^\/(watch|clip)\/\d+$/.test(path)))
+    }
+    if (path === '/api/v1/video-sites') return json(200, { sites: this.videoSites })
+    if (path === `/api/v1/organizations/${ORGANIZATION_ID}/ingest/video` && method === 'POST') {
+      if (!signedIn) return json(401, null)
+      const asked = JSON.parse(body) as Record<string, unknown>
+      if (!this.knows(asked)) return json(400, UNKNOWN_FILING)
+      // Like the API: only a video page of a site that is switched on is accepted.
+      const address = new URL(String(asked['url']))
+      const offered = this.videoSites.some(
+        rule =>
+          (rule['hosts'] as string[]).includes(address.hostname) &&
+          (rule['pages'] as string[]).some(source => new RegExp(source).test(address.pathname + address.search))
+      )
+      if (!offered) return json(400, { code: 400, msg: 'site_not_enabled', data: null })
+      if (!this.videos.some(earlier => earlier['id'] === asked['id'])) this.videos.push(asked)
+      return json(202, { jobId: asked['id'] })
+    }
 
     const storage = /^\/stub\/storage\/([^/]+)\/1$/.exec(path)
     if (storage && method === 'PUT') {
@@ -238,6 +265,15 @@ export class StubServer {
     return json(200, null)
   }
 }
+
+const VIDEO_PAGE = (path: string, player: boolean) => `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Harbor at dawn ${path}</title></head>
+  <body>
+    <h1>Harbor at dawn</h1>
+    ${player ? '<video class="player" width="320" height="180"></video>' : '<p>No player on this page.</p>'}
+  </body>
+</html>`
 
 const SESSION = () => {
   const now = new Date().toISOString()

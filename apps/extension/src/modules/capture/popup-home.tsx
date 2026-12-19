@@ -15,6 +15,7 @@ import { Message, sendMessage } from '~/lib/messaging'
 import { StorageKey, useStorage } from '~/lib/storage'
 
 import { PopupLibrary } from './popup-library'
+import { PopupVideoSites } from './popup-video-sites'
 
 export type PopupStatus = 'loading' | 'signedOut' | 'approving' | 'signedIn'
 
@@ -182,7 +183,12 @@ export const PopupHome = () => {
       starting={start.isPending}
       onSignIn={() => start.mutate()}
       onCancel={() => cancel.mutate()}
-      library={<PopupLibrary webUrl={appConfig.url} />}
+      library={
+        <>
+          <PopupLibrary webUrl={appConfig.url} />
+          <PopupVideoSites />
+        </>
+      }
     />
   )
 }

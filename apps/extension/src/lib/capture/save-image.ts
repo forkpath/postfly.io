@@ -19,6 +19,10 @@ export type CaptureNotice =
   | 'clipped'
   | 'clipUnreadable'
   | 'clipTooLarge'
+  /** The server was asked to download the page's video; it appears in the library when that is done. */
+  | 'videoQueued'
+  /** The server refused: the site was switched off since the banner was shown, or the page is not a video page. */
+  | 'videoFailed'
   /** Kept on this browser; it is saved once the person has signed in. */
   | 'signIn'
   /** Kept on this browser; it is saved when the server can be reached again. */
@@ -52,6 +56,13 @@ export interface ClipClick {
   readonly pageTitle: string | null
 }
 
+/** A choice of "Save" on the banner of a video page. */
+export interface VideoClick {
+  readonly tabId: number
+  readonly pageUrl: string | null
+  readonly pageTitle: string | null
+}
+
 export interface CaptureDeps {
   readonly readImage: (click: ImageClick) => Promise<ImageRead>
   readonly readClip: (click: ClipClick) => Promise<ClipRead>
@@ -74,6 +85,8 @@ export interface Capture {
   saveImage(click: ImageClick): Promise<CaptureNotice>
   /** Saves the page, or what is selected in it, to become a document. Resolves with what they were told. */
   saveClip(click: ClipClick): Promise<CaptureNotice>
+  /** Asks the server to download the video of the page the banner was on. Resolves with what they were told. */
+  saveVideo(click: VideoClick): Promise<CaptureNotice>
   /** Uploads waiting captures, oldest first. Safe to call at any time; runs one at a time. */
   flush(): Promise<void>
 }
@@ -182,6 +195,31 @@ export function createCapture(deps: CaptureDeps): Capture {
     )
   }
 
+  async function saveVideo(click: VideoClick): Promise<CaptureNotice> {
+    const tell = async (notice: CaptureNotice) => {
+      await deps.notify(click.tabId, notice)
+      return notice
+    }
+    // Nothing is read from the page: the server downloads the video from the page's address.
+    const videoUrl = click.pageUrl ? fetchableAddress(click.pageUrl) : null
+    if (!videoUrl) return tell('videoFailed')
+    const notice = await submit(
+      {
+        id: deps.newId(),
+        filename: '',
+        mime: '',
+        bytes: null,
+        imageUrl: null,
+        videoUrl,
+        sourceUrl: videoUrl,
+        sourceTitle: click.pageTitle?.trim() || null,
+        createdAt: deps.now()
+      },
+      'videoQueued'
+    )
+    return tell(notice === 'failed' ? 'videoFailed' : notice)
+  }
+
   /** Sends a capture now, or keeps it for later when the person is signed out or the server is away. */
   async function submit(capture: PendingCapture, done: CaptureNotice): Promise<CaptureNotice> {
     const outcome = (await deps.signedIn()) ? await deps.upload(capture) : 'signedOut'
@@ -198,5 +236,5 @@ export function createCapture(deps: CaptureDeps): Capture {
     return outcome === 'signedOut' ? 'signIn' : 'retryLater'
   }
 
-  return { saveImage, saveClip, flush }
+  return { saveImage, saveClip, saveVideo, flush }
 }

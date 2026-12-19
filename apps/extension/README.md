@@ -2,7 +2,9 @@
 
 ## 用途
 
-WXT 浏览器扩展，包含 popup（登录、选择归档的项目与标签、最近收集）与 background（登录、右键存图、网页剪藏），使用自己的会话、API 和监控。
+WXT 浏览器扩展，包含 popup（登录、选择归档的项目与标签、最近收集、视频站点授权）与 background（登录、右键存图、网页剪藏、视频页横幅），使用自己的会话、API 和监控。
+
+视频转储默认关闭：站点由服务端的开关和规则决定（`GET /api/v1/video-sites`），四个站点的域名只是 `optional_host_permissions`，服务端打开某个站点后用户在弹窗里逐站允许，视频页上才有「保存视频」横幅（决策 D-038、D-039）。
 
 ## Tags、使用者与场景
 
@@ -61,6 +63,6 @@ pnpm exec playwright install chromium
 pnpm nx run extension:e2e
 ```
 
-自动构建独立测试产物并加载到真实 Chromium，验证五个页面、background messaging、storage、重载、插件登录、右键存图、网页剪藏和弹窗（归档选择、最近收集）。新用例放在 `e2e/`，复用 `fixtures.ts` 的独立 profile 与失败诊断。后台脚本发出的请求 Playwright 拦不到，需要接口的用例用 `e2e/stub-server.ts`（监听测试构建写死的 `127.0.0.1:4178`，同时充当接口、对象存储、登录确认页和一个带图片的网页；项目、标签和资产列表由用例写进 `server.projects`、`server.tags`、`server.assets`）；这个端口只有一个，所以用例文件串行执行。浏览器自带的右键菜单无法自动点击，用例把点击事件直接交给真实的后台脚本。
+自动构建独立测试产物并加载到真实 Chromium，验证五个页面、background messaging、storage、重载、插件登录、右键存图、网页剪藏、弹窗（归档选择、最近收集）和视频横幅（站点规则由用例写进 `server.videoSites`）。新用例放在 `e2e/`，复用 `fixtures.ts` 的独立 profile 与失败诊断。后台脚本发出的请求 Playwright 拦不到，需要接口的用例用 `e2e/stub-server.ts`（监听测试构建写死的 `127.0.0.1:4178`，同时充当接口、对象存储、登录确认页和一个带图片的网页；项目、标签和资产列表由用例写进 `server.projects`、`server.tags`、`server.assets`）；这个端口只有一个，所以用例文件串行执行。浏览器自带的右键菜单无法自动点击，用例把点击事件直接交给真实的后台脚本。
 
 `extension:smoke` 保留生产配置构建验证；`extension:e2e-artifact` 验证已解压的发布 ZIP；两者只跑不依赖接口地址的 `e2e/framework.spec.ts`（登录与存图用例需要按测试地址编译的产物），详见 [测试指南](../../docs/development/testing.md#extension-真实浏览器测试)。Firefox 当前只有构建验证，未计作真实扩展运行通过。

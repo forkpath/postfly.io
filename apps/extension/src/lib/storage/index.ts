@@ -1,6 +1,7 @@
 import type { ThemeConfig } from '@libs/ui-core'
 import type { PendingSignIn, SignInProblem } from '~/lib/auth/device-sign-in'
 import type { CaptureTarget } from '~/lib/capture/target'
+import type { VideoSitesCache } from '~/lib/capture/video-sites'
 import type { WxtStorageItem } from 'wxt/utils/storage'
 
 import { useEffect, useState } from 'react'
@@ -20,7 +21,9 @@ export const StorageKey = {
   /** Why the last sign-in ended without a session. */
   SIGN_IN_PROBLEM: 'local:signInProblem',
   /** The project and tags new captures are filed under, as chosen in the popup. */
-  CAPTURE_TARGET: 'local:captureTarget'
+  CAPTURE_TARGET: 'local:captureTarget',
+  /** The sites the server last said videos can be saved from. */
+  VIDEO_SITES: 'local:videoSites'
 } as const
 
 export type StorageKey = (typeof StorageKey)[keyof typeof StorageKey]
@@ -35,6 +38,9 @@ const storage = {
     fallback: null
   }),
   [StorageKey.CAPTURE_TARGET]: browserStorage.defineItem<CaptureTarget | null>(StorageKey.CAPTURE_TARGET, {
+    fallback: null
+  }),
+  [StorageKey.VIDEO_SITES]: browserStorage.defineItem<VideoSitesCache | null>(StorageKey.VIDEO_SITES, {
     fallback: null
   })
 } as const

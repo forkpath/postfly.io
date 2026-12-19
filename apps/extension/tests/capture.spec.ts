@@ -388,3 +388,53 @@ describe('reading a failed upload', () => {
     expect(uploadOutcomeOf(error)).toBe(expected)
   })
 })
+
+describe('@m1.3 C-1.4 saving the video of a page from the banner', () => {
+  const video = { tabId: 7, pageUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', pageTitle: '  A talk - YouTube ' }
+
+  it("asks the server to download it from the page's address, reading nothing from the page", async () => {
+    const { state, queue, capture } = harness({})
+    await expect(capture.saveVideo(video)).resolves.toBe('videoQueued')
+    expect(state.uploads).toEqual([
+      {
+        id: 'capture-1',
+        filename: '',
+        mime: '',
+        bytes: null,
+        imageUrl: null,
+        videoUrl: video.pageUrl,
+        sourceUrl: video.pageUrl,
+        sourceTitle: 'A talk - YouTube',
+        createdAt: state.clock
+      }
+    ])
+    expect(state.notices).toEqual([[7, 'videoQueued']])
+    expect(queue.items).toEqual([])
+  })
+
+  it('keeps it for after the sign-in when signed out, and sends it then', async () => {
+    const { state, queue, capture } = harness({ signedIn: false })
+    await expect(capture.saveVideo(video)).resolves.toBe('signIn')
+    expect(state.signIns).toBe(1)
+    expect(queue.items).toHaveLength(1)
+    state.signedIn = true
+    await capture.flush()
+    expect(state.uploads.map(sent => sent.videoUrl)).toEqual([video.pageUrl])
+    expect(queue.items).toEqual([])
+  })
+
+  it('says the video cannot be saved when the server refuses, such as a site switched off meanwhile', async () => {
+    const { state, queue, capture } = harness({ outcomes: ['rejected'] })
+    await expect(capture.saveVideo(video)).resolves.toBe('videoFailed')
+    expect(state.notices).toEqual([[7, 'videoFailed']])
+    expect(queue.items).toEqual([])
+  })
+
+  it('sends nothing for a page without a web address', async () => {
+    for (const pageUrl of [null, 'chrome://extensions', `https://www.youtube.com/watch?v=${'a'.repeat(2100)}`]) {
+      const { state, capture } = harness({})
+      await expect(capture.saveVideo({ ...video, pageUrl })).resolves.toBe('videoFailed')
+      expect(state.uploads).toEqual([])
+    }
+  })
+})
