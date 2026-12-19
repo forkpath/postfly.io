@@ -79,6 +79,8 @@ export type {
   UploadSchedulerOptions,
   UploadItem,
   UploadQueue,
+  PendingUpload,
+  UploadJournal,
   UploadQueueOptions,
   UploadRejection,
   UploadState,

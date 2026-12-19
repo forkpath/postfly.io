@@ -62,9 +62,23 @@ export interface UploadNetwork {
   subscribe(listener: () => void): () => void
 }
 
+/** 一次已经在服务端开了头、还没结束的上传。记下来就能在应用重启后接着传。 */
+export interface PendingUpload {
+  uploadId: string
+  candidate: UploadCandidate
+  destination: UploadDestination
+}
+
 export interface UploadSchedulerOptions {
   /** 传一个文件直到入库；抛错表示这一次没传完。 */
   upload(job: UploadJob): Promise<unknown>
+  /** 一个文件在服务端开始了一次上传（拿到了 uploadId）。接着传同一次上传时不会再调用。 */
+  onSessionStart?(upload: PendingUpload): void
+  /**
+   * 这次上传不会再被接着传了：已入库、被用户移除、被服务端拒绝，或会话失效后改为从头重传。
+   * 自动重试用完而停在 failed 的不算，它还能手动重试。调度器被销毁（退出、切换工作区）时也不调用。
+   */
+  onSessionEnd?(uploadId: string): void
   /** 每传完一个文件调用一次。 */
   onDone?(): void
   /** 同时上传的文件数。 */
@@ -168,6 +182,21 @@ export class UploadScheduler {
     return rejected
   }
 
+  /** 接着传上次没传完的文件（应用重启后）。只补对象存储里缺的分片；都传完了就直接入库。 */
+  resume(uploads: Iterable<PendingUpload>): void {
+    for (const { uploadId, candidate, destination } of uploads) {
+      const key = `upload-${++this.sequence}`
+      this.entries.set(key, {
+        item: { key, name: candidate.name, state: 'queued', percent: 0, resumeUploadId: uploadId },
+        candidate,
+        destination,
+        attempts: 0
+      })
+    }
+    this.publish()
+    this.pump()
+  }
+
   /** 手动重试一个失败的文件；自动重试的次数重新计。 */
   retry(key: string): void {
     const entry = this.entries.get(key)
@@ -184,6 +213,7 @@ export class UploadScheduler {
     entry.cancelTimer?.()
     entry.controller?.abort()
     this.entries.delete(key)
+    if (entry.item.state !== 'done') this.endSession(entry.item.resumeUploadId)
     this.publish()
   }
 
@@ -192,6 +222,7 @@ export class UploadScheduler {
     for (const [key, entry] of this.entries) {
       if (entry.item.state === 'done' || entry.item.state === 'failed' || entry.item.state === 'rejected') {
         this.entries.delete(key)
+        if (entry.item.state === 'failed') this.endSession(entry.item.resumeUploadId)
       }
     }
     this.publish()
@@ -206,6 +237,10 @@ export class UploadScheduler {
     }
     this.entries.clear()
     this.listeners.clear()
+  }
+
+  private endSession(uploadId: string | undefined): void {
+    if (uploadId !== undefined) this.options.onSessionEnd?.(uploadId)
   }
 
   private publish(): void {
@@ -250,12 +285,21 @@ export class UploadScheduler {
         destination: entry.destination,
         resumeUploadId: entry.item.resumeUploadId,
         signal: controller.signal,
-        onProgress: progress =>
+        onProgress: progress => {
+          if (progress.uploadId !== entry.item.resumeUploadId && this.entries.has(entry.item.key)) {
+            this.options.onSessionStart?.({
+              uploadId: progress.uploadId,
+              candidate: entry.candidate,
+              destination: entry.destination
+            })
+          }
           this.patch(entry, {
             resumeUploadId: progress.uploadId,
             percent: progress.totalBytes > 0 ? Math.floor((progress.uploadedBytes / progress.totalBytes) * 100) : 0
           })
+        }
       })
+      this.endSession(entry.item.resumeUploadId)
       this.patch(entry, { state: 'done', percent: 100 })
       this.options.onDone?.()
     } catch (error) {
@@ -270,6 +314,8 @@ export class UploadScheduler {
   private failed(entry: Entry, error: unknown): void {
     const resumeUploadId = error instanceof UploadPartError ? error.uploadId : entry.item.resumeUploadId
     const outcome = classifyUploadFailure(error, resumeUploadId !== undefined)
+    // 被拒绝、或会话已失效要从头传：这一次上传到此为止。
+    if (outcome !== 'retry') this.endSession(resumeUploadId)
     const next: Partial<UploadItem> =
       outcome === 'restart' ? { resumeUploadId: undefined, percent: 0 } : { resumeUploadId }
     // 断网导致的失败不消耗重试次数：等网络恢复再传。

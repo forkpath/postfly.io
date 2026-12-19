@@ -1,4 +1,4 @@
-import type { UploadCandidate, UploadPartTransport, UploadQueueOptions } from '@libs/api-client'
+import type { UploadCandidate, UploadPartTransport } from '@libs/api-client'
 
 import { File, UploadType } from 'expo-file-system'
 
@@ -30,9 +30,6 @@ export const fileUploadTransport: UploadPartTransport<unknown> = async ({ url, b
   return etag
 }
 
-/** 传给上传队列的固定设置；必须是同一个对象，队列才不会在每次渲染时重建。 */
-export const MOBILE_UPLOAD_OPTIONS: UploadQueueOptions = { transport: fileUploadTransport, singlePart: true }
-
 export interface LocalFile {
   uri: string
   name: string
@@ -41,11 +38,17 @@ export interface LocalFile {
   size?: number | null
 }
 
+/** 上传队列里的一项本机文件；`local` 留着，应用重启后凭它接着传。 */
+export interface FileCandidate extends UploadCandidate {
+  local: LocalFile
+}
+
 /** 把本机文件变成上传队列的一项。 */
-export function fileCandidate(local: LocalFile): UploadCandidate {
+export function fileCandidate(local: LocalFile): FileCandidate {
   const file = new File(local.uri)
   const size = local.size ?? file.size
   return {
+    local,
     name: local.name,
     mime: local.mime,
     size,

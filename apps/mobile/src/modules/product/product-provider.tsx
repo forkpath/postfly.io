@@ -14,7 +14,7 @@ import { api } from '~/lib/api'
 import { authClient } from '~/lib/auth'
 import { Spinner } from '~/modules/common/spinner'
 
-import { MOBILE_UPLOAD_OPTIONS } from './file-upload'
+import { MOBILE_UPLOAD_OPTIONS } from './upload-options'
 
 interface ProductValue {
   organizationId: string
