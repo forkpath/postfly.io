@@ -99,7 +99,12 @@
     "rejected_other": "{{count}} files can't be added: unsupported type or too large.",
     "cancel": "Cancel",
     "confirm_one": "Upload {{count}} file",
-    "confirm_other": "Upload {{count}} files"
+    "confirm_other": "Upload {{count}} files",
+    "keepAlive": {
+      "channel": "Uploads",
+      "title_one": "Uploading {{count}} file",
+      "title_other": "Uploading {{count}} files"
+    }
   },
   "workspace": {
     "defaultName": "{{name}}'s workspace",

@@ -14,6 +14,7 @@ import { api } from '~/lib/api'
 import { authClient } from '~/lib/auth'
 import { Spinner } from '~/modules/common/spinner'
 
+import { useUploadKeepAlive } from './upload-keep-alive'
 import { MOBILE_UPLOAD_OPTIONS } from './upload-options'
 
 interface ProductValue {
@@ -42,6 +43,7 @@ const workspaceClient = {
 
 function Ready({ organizationId, children }: { organizationId: string; children: ReactNode }) {
   const uploads = useUploadQueue(api, organizationId, MOBILE_UPLOAD_OPTIONS)
+  useUploadKeepAlive(uploads.items)
   const value = useMemo(() => ({ organizationId, uploads }), [organizationId, uploads])
   return <ProductContext.Provider value={value}>{children}</ProductContext.Provider>
 }
