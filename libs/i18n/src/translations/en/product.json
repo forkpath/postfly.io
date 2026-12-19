@@ -33,7 +33,8 @@
     "type": {
       "extractMetadata": "Reading file details",
       "makePreview": "Making preview",
-      "ingestImage": "Fetching image"
+      "ingestImage": "Fetching image",
+      "ingestWeb": "Making a document from the page"
     },
     "status": {
       "queued": "Waiting",
@@ -50,7 +51,9 @@
       "fetchNotImage": "The address didn't serve an image.",
       "fetchTooLarge": "The image is larger than 20 MB.",
       "fetchFailed": "The image couldn't be downloaded from the site.",
-      "unknown": "Something went wrong while processing."
+      "unknown": "Something went wrong while processing.",
+      "clipTooLarge": "The page is too large to turn into a document. It was kept as an HTML file.",
+      "clipUnreadable": "The page couldn't be turned into a document. It was kept as an HTML file."
     }
   },
   "home": {
@@ -329,12 +332,17 @@
       "saving": "Saving to Postfly…",
       "saved": "Saved to Postfly",
       "fetching": "Postfly is fetching this image for you. It will show up in your library in a moment.",
-      "signIn": "Sign in to Postfly to finish saving. The image is kept here and goes to your library once you're signed in.",
-      "retryLater": "Postfly can't be reached right now. The image is kept here and will be saved when the connection is back.",
-      "queueFull": "Too many images are waiting to be saved. Sign in to Postfly, then save this one again.",
+      "signIn": "Sign in to Postfly to finish saving. What you saved is kept here and goes to your library once you're signed in.",
+      "retryLater": "Postfly can't be reached right now. What you saved is kept here and will be sent when the connection is back.",
+      "queueFull": "Too many items are waiting to be saved. Sign in to Postfly, then save this one again.",
       "unreadable": "Postfly couldn't read this image from the page.",
       "tooLarge": "This image is larger than 20 MB, so it can't be saved from the page.",
-      "failed": "Postfly couldn't save this image."
+      "failed": "Postfly couldn't save this.",
+      "menuPage": "Save page to Postfly",
+      "menuSelection": "Save selection to Postfly",
+      "clipped": "Saved to Postfly. It will show up as a document in a moment.",
+      "clipUnreadable": "Postfly couldn't read this page.",
+      "clipTooLarge": "This page is too large to save."
     }
   },
   "studio": {

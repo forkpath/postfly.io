@@ -42,3 +42,11 @@ export const ingestImageInputSchema = z.object({
   sourceTitle: z.string().nullable()
 })
 export type IngestImageInput = z.infer<typeof ingestImageInputSchema>
+
+/** What the browser extension uploads when a page or a selection is clipped: a snapshot of its HTML. */
+export const WEB_CLIP_MIME = 'text/html'
+/** The largest snapshot that is turned into a document. */
+export const WEB_CLIP_MAX_BYTES = 5 * 1024 * 1024
+/** How a snapshot says what it holds: `<meta name="postfly-clip" content="page|selection">`. */
+export const WEB_CLIP_META_NAME = 'postfly-clip'
+export type WebClipMode = 'page' | 'selection'
