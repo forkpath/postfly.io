@@ -1,8 +1,12 @@
 import { defaultFeatureFlags, isFeatureFlagKey, parseFeatureFlags, resolveFeatureFlags } from './feature-flags'
 
 describe('feature flags', () => {
-  it('ships video capture in the extension switched off', () => {
-    expect(defaultFeatureFlags()['extension.video-capture']).toBe(false)
+  it('ships video capture in the extension switched off, for all sites and for each one', () => {
+    const flags = defaultFeatureFlags()
+    expect(flags['extension.video-capture']).toBe(false)
+    for (const site of ['youtube', 'bilibili', 'xiaohongshu', 'x'] as const) {
+      expect(flags[`extension.video-capture.${site}`], site).toBe(false)
+    }
   })
 
   it('applies stored overrides and ignores flags that are not registered', () => {
