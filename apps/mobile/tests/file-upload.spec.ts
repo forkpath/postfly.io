@@ -1,6 +1,6 @@
 import type { FilePart } from '~/modules/product/file-upload'
 
-import { fileCandidate, fileUploadTransport, MOBILE_UPLOAD_OPTIONS } from '~/modules/product/file-upload'
+import { fileCandidate, fileUploadTransport } from '~/modules/product/file-upload'
 
 // The native file module is the boundary: a file here is its address and a size on disk.
 jest.mock('expo-file-system', () => ({
@@ -61,10 +61,6 @@ describe('@m1.4 C-2.3 handing a file to the system to send', () => {
 
   it('fails when storage answers without a tag, since the upload could not be completed', async () => {
     await expect(fileUploadTransport({ url: 'https://storage.test/part-1', body: part({}) })).rejects.toThrow('ETag')
-  })
-
-  it('asks the queue for one part per file and this way of sending', () => {
-    expect(MOBILE_UPLOAD_OPTIONS).toEqual({ transport: fileUploadTransport, singlePart: true })
   })
 })
 

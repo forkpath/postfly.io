@@ -22,10 +22,14 @@ function harness(options: { concurrency?: number; retryDelaysMs?: number[] } = {
   let online = true
   const onlineListeners = new Set<() => void>()
   const onDone = vi.fn()
+  const onSessionStart = vi.fn()
+  const onSessionEnd = vi.fn()
   const scheduler = new UploadScheduler({
     concurrency: options.concurrency ?? 2,
     retryDelaysMs: options.retryDelaysMs ?? [1000, 5000],
     onDone,
+    onSessionStart,
+    onSessionEnd,
     upload: job =>
       new Promise<void>((resolve, reject) => {
         jobs.push({ ...job, resolve, reject })
@@ -50,6 +54,8 @@ function harness(options: { concurrency?: number; retryDelaysMs?: number[] } = {
     scheduler,
     jobs,
     onDone,
+    onSessionStart,
+    onSessionEnd,
     onlineListeners,
     settle,
     states: () => Object.fromEntries(scheduler.getSnapshot().map(item => [item.name, item.state])),
@@ -277,5 +283,95 @@ describe('@m1.1 C-1.1 UploadScheduler', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('@m1.4 C-2.3 uploads that outlive the app', () => {
+  const progress = (uploadId: string, uploadedBytes = 0) => ({ uploadId, uploadedBytes, totalBytes: 100 })
+
+  it('reports an upload once the server has opened it, and again when it is in the library', async () => {
+    const { scheduler, job, settle, onSessionStart, onSessionEnd } = harness()
+    const candidate = file('a.png')
+    scheduler.start([candidate], { projectId: 'p-1' })
+
+    expect(onSessionStart).not.toHaveBeenCalled()
+    job('a.png').onProgress(progress('up-1'))
+    job('a.png').onProgress(progress('up-1', 50))
+    expect(onSessionStart).toHaveBeenCalledTimes(1)
+    expect(onSessionStart).toHaveBeenCalledWith({ uploadId: 'up-1', candidate, destination: { projectId: 'p-1' } })
+    expect(onSessionEnd).not.toHaveBeenCalled()
+
+    job('a.png').resolve()
+    await settle()
+    expect(onSessionEnd.mock.calls).toEqual([['up-1']])
+  })
+
+  it('continues an upload from before the restart under its id, without reporting it as new', async () => {
+    const { scheduler, job, item, settle, onSessionStart, onSessionEnd, onDone } = harness()
+    scheduler.resume([
+      { uploadId: 'up-9', candidate: file('clip.mov', 'video/quicktime'), destination: { tagIds: ['t'] } }
+    ])
+
+    expect(item('clip.mov')).toMatchObject({ state: 'uploading', resumeUploadId: 'up-9' })
+    expect(job('clip.mov')).toMatchObject({ resumeUploadId: 'up-9', destination: { tagIds: ['t'] } })
+    job('clip.mov').onProgress(progress('up-9', 100))
+    job('clip.mov').resolve()
+    await settle()
+
+    expect(onSessionStart).not.toHaveBeenCalled()
+    expect(onSessionEnd.mock.calls).toEqual([['up-9']])
+    expect(onDone).toHaveBeenCalledTimes(1)
+    expect(item('clip.mov')?.state).toBe('done')
+  })
+
+  it('keeps an upload that failed for now, and lets go of it when the user removes it', async () => {
+    const { scheduler, job, item, settle, onSessionEnd } = harness({ retryDelaysMs: [] })
+    scheduler.start([file('a.png')])
+    job('a.png').onProgress(progress('up-1'))
+    job('a.png').reject(new UploadPartError(1, null, 'up-1'))
+    await settle()
+
+    expect(item('a.png')?.state).toBe('failed')
+    expect(onSessionEnd).not.toHaveBeenCalled()
+
+    scheduler.dismiss(item('a.png')?.key ?? '')
+    expect(onSessionEnd.mock.calls).toEqual([['up-1']])
+  })
+
+  it('lets go of an upload the server refuses, and of a lost session before starting over', async () => {
+    const { scheduler, job, settle, onSessionStart, onSessionEnd } = harness()
+    scheduler.resume([
+      { uploadId: 'up-refused', candidate: file('a.png'), destination: {} },
+      { uploadId: 'up-gone', candidate: file('b.png'), destination: {} }
+    ])
+    job('a.png').reject(new ApiError('forbidden', { status: 403 }))
+    job('b.png').reject(new ApiError('gone', { status: 404 }))
+    await settle()
+
+    expect(onSessionEnd.mock.calls).toEqual([['up-refused'], ['up-gone']])
+    expect(onSessionStart).not.toHaveBeenCalled()
+  })
+
+  it('does not let go of uploads when it is torn down, so the next start can continue them', async () => {
+    const { scheduler, job, onSessionEnd } = harness()
+    scheduler.start([file('a.png')])
+    job('a.png').onProgress(progress('up-1'))
+
+    scheduler.dispose()
+
+    expect(job('a.png').signal.aborted).toBe(true)
+    expect(onSessionEnd).not.toHaveBeenCalled()
+  })
+
+  it('lets go of failed uploads when finished entries are cleared', async () => {
+    const { scheduler, job, settle, onSessionEnd } = harness({ retryDelaysMs: [] })
+    scheduler.start([file('a.png')])
+    job('a.png').onProgress(progress('up-1'))
+    job('a.png').reject(new UploadPartError(1, null, 'up-1'))
+    await settle()
+
+    scheduler.clearFinished()
+
+    expect(onSessionEnd.mock.calls).toEqual([['up-1']])
   })
 })

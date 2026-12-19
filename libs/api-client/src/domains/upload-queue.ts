@@ -1,6 +1,6 @@
 import type { ApiClient } from '../lib/client'
 import type { UploadPartTransport } from './content'
-import type { UploadCandidate, UploadDestination, UploadItem, UploadNetwork } from './upload-scheduler'
+import type { PendingUpload, UploadCandidate, UploadDestination, UploadItem, UploadNetwork } from './upload-scheduler'
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -37,6 +37,17 @@ const NO_ITEMS: UploadItem[] = []
 const noItems = () => NO_ITEMS
 const subscribeToNothing = () => () => undefined
 
+/**
+ * 把还没传完的上传记在应用重启后还在的地方（移动端：本机存储）。
+ * 应用被系统结束后再打开，队列从这里取回它们接着传。
+ */
+export interface UploadJournal {
+  /** 这个工作区上次没传完的上传。 */
+  load(organizationId: string): Promise<PendingUpload[]>
+  started(organizationId: string, upload: PendingUpload): void
+  ended(organizationId: string, uploadId: string): void
+}
+
 export interface UploadQueueOptions {
   /**
    * 怎样把一个分片送到对象存储。默认用 fetch 发 Blob；移动端换成「把文件交给系统发送」，
@@ -45,6 +56,57 @@ export interface UploadQueueOptions {
   transport?: UploadPartTransport<unknown>
   /** 整个文件作为一个分片上传（移动端后台上传用）。默认按 8 MiB 分片。 */
   singlePart?: boolean
+  /** 记下没传完的上传，下次打开接着传。不给就不记（Web、桌面：页面关了文件句柄也没了）。 */
+  journal?: UploadJournal
+}
+
+/**
+ * 建一个接好接口、传输方式和续传记录的调度器。返回的 `dispose` 取消还在进行的上传；
+ * 续传记录留着，下一个调度器（下次打开应用）接着传。
+ */
+export function createUploadQueueScheduler(
+  api: ApiClient,
+  organizationId: string,
+  { options, onDone }: { options?: UploadQueueOptions; onDone?: () => void } = {}
+): { scheduler: UploadScheduler; dispose(): void } {
+  const journal = options?.journal
+  let disposed = false
+  const scheduler = new UploadScheduler({
+    network: browserNetwork(),
+    onDone,
+    onSessionStart: upload => journal?.started(organizationId, upload),
+    onSessionEnd: uploadId => journal?.ended(organizationId, uploadId),
+    upload: async ({ candidate, destination, resumeUploadId, signal, onProgress }) =>
+      uploadAsset<unknown>(api, {
+        organizationId,
+        source: await candidate.open(),
+        resumeUploadId,
+        signal,
+        transport: options?.transport,
+        request: {
+          filename: candidate.name,
+          mime: candidate.mime,
+          ...(options?.singlePart ? { singlePart: true } : {}),
+          ...(destination.projectId ? { projectId: destination.projectId } : {}),
+          ...(destination.tagIds?.length ? { tagIds: destination.tagIds } : {})
+        },
+        onProgress
+      })
+  })
+  // 取不回来（存储读失败）就当没有：不影响新的上传。
+  void journal?.load(organizationId).then(
+    pending => {
+      if (!disposed) scheduler.resume(pending)
+    },
+    () => undefined
+  )
+  return {
+    scheduler,
+    dispose: () => {
+      disposed = true
+      scheduler.dispose()
+    }
+  }
 }
 
 /**
@@ -59,33 +121,17 @@ export function useUploadQueue(api: ApiClient, organizationId: string, options?:
   // 那样留下的是一个已经销毁、永远不会开始上传的调度器。
   const [scheduler, setScheduler] = useState<UploadScheduler | null>(null)
   useEffect(() => {
-    const created = new UploadScheduler({
-      network: browserNetwork(),
+    const { scheduler: created, dispose } = createUploadQueueScheduler(api, organizationId, {
+      options,
       // 多了一个资产，占用的空间也变了。
       onDone: () => {
         void queryClient.invalidateQueries({ queryKey: contentKeys.assets(organizationId) })
         void queryClient.invalidateQueries({ queryKey: contentKeys.usage(organizationId) })
-      },
-      upload: async ({ candidate, destination, resumeUploadId, signal, onProgress }) =>
-        uploadAsset<unknown>(api, {
-          organizationId,
-          source: await candidate.open(),
-          resumeUploadId,
-          signal,
-          transport: options?.transport,
-          request: {
-            filename: candidate.name,
-            mime: candidate.mime,
-            ...(options?.singlePart ? { singlePart: true } : {}),
-            ...(destination.projectId ? { projectId: destination.projectId } : {}),
-            ...(destination.tagIds?.length ? { tagIds: destination.tagIds } : {})
-          },
-          onProgress
-        })
+      }
     })
     setScheduler(created)
     return () => {
-      created.dispose()
+      dispose()
       setScheduler(current => (current === created ? null : current))
     }
   }, [api, organizationId, options, queryClient])
