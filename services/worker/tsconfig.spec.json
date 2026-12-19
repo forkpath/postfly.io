@@ -17,6 +17,7 @@
       "@libs/server-elasticsearch": ["libs/server-elasticsearch/src/index.ts"],
       "@libs/server-collab": ["libs/server-collab/src/index.ts"],
       "@libs/doc-schema": ["libs/doc-schema/src/index.ts"],
+      "@libs/doc-schema/server": ["libs/doc-schema/src/server.ts"],
       "@libs/server-redis": ["libs/server-redis/src/index.ts"],
       "@libs/analytics": ["libs/analytics/src/index.ts"],
       "@libs/analytics/desktop": ["libs/analytics-web/src/desktop.tsx"],

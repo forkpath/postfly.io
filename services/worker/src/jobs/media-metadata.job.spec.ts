@@ -33,6 +33,7 @@ function harness(type: 'image' | 'video' | 'audio' | 'doc' = 'image', mime = `${
       id: ASSET,
       type,
       mime,
+      source: 'upload',
       userId: 'user-1',
       createdAt: new Date('2026-12-17T00:00:00.000Z'),
       versions: [{ storageKey: `org/${ORG}/asset/${ASSET}/v1/file` }]
@@ -73,6 +74,23 @@ function harness(type: 'image' | 'video' | 'audio' | 'doc' = 'image', mime = `${
 }
 
 describe('@m1.1 MediaMetadataJob', () => {
+  it('@m1.3 C-1.3 hands a page clipped by the extension to the job that makes it a document', async () => {
+    const clip = harness('doc', 'text/html')
+    Object.assign(clip.state.asset ?? {}, { source: 'extension' })
+    await clip.handler.run(job, clip.report)
+    expect(clip.dispatcher.followUp).toHaveBeenCalledWith(job, ASSET, 'ingest.web')
+
+    // An HTML file uploaded by hand, and other text, stay files.
+    const uploaded = harness('doc', 'text/html')
+    Object.assign(uploaded.state.asset ?? {}, { source: 'upload' })
+    await uploaded.handler.run(job, uploaded.report)
+    const note = harness('doc', 'text/markdown')
+    Object.assign(note.state.asset ?? {}, { source: 'extension' })
+    await note.handler.run(job, note.report)
+    expect(uploaded.dispatcher.followUp).not.toHaveBeenCalled()
+    expect(note.dispatcher.followUp).not.toHaveBeenCalled()
+  })
+
   it('probes, fingerprints, draws a thumbnail and marks the asset ready, reporting progress on the way', async () => {
     const h = harness('video')
     await h.handler.run(job, h.report)

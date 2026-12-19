@@ -7,6 +7,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common'
 
 import { PrismaService } from '@libs/pg-dao'
 
+import { isWebClip } from './ingest-web.job'
 import { JobDispatcher } from './job-dispatch'
 import { PermanentJobError } from './job.error'
 import { needsPreview } from './media-preview'
@@ -40,6 +41,7 @@ export class MediaMetadataJob implements JobHandler {
         id: true,
         type: true,
         mime: true,
+        source: true,
         userId: true,
         createdAt: true,
         versions: { where: { kind: 'original' }, take: 1, select: { storageKey: true } }
@@ -80,6 +82,8 @@ export class MediaMetadataJob implements JobHandler {
 
     // The asset is usable now; a playable preview is made by a job of its own so it holds nothing up.
     if (needsPreview(asset.type, asset.mime)) await this.dispatcher.followUp(job, asset.id, 'media.make-preview')
+    // A page clipped by the extension arrives as an HTML file; a job of its own makes it a document.
+    if (isWebClip(asset)) await this.dispatcher.followUp(job, asset.id, 'ingest.web')
   }
 
   /**

@@ -31,9 +31,10 @@ import {
   JOB_QUEUES,
   JOB_UPDATED_EVENT,
   jobQueueName,
-  jobUpdatedPayloadSchema
+  jobUpdatedPayloadSchema,
+  WEB_CLIP_META_NAME
 } from '@libs/asset-contract'
-import { docJsonToState } from '@libs/doc-schema'
+import { docJsonToState, docStateToJson } from '@libs/doc-schema'
 import { DocContentDao } from '@libs/mongo-dao'
 import { Prisma, prisma } from '@libs/pg-dao'
 import { isEventEnvelopeV1, PLATFORM_EVENT_EXCHANGE, PULSE_ORGANIZATION_EVENTS_CHANNEL } from '@libs/platform-contract'
@@ -161,7 +162,7 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
 
     website = createServer((request, response) => {
       site.requests.push(`${request.url} referer=${request.headers.referer ?? ''}`)
-      if (request.url === '/photos/harbor.png') {
+      if (request.url === '/photos/harbor.png' || /^\/clip\/[1-5]\.png$/.test(request.url ?? '')) {
         response.writeHead(200, { 'content-type': 'image/png' }).end(site.image)
       } else if (request.url === '/page.html') {
         response.writeHead(200, { 'content-type': 'text/html' }).end('<html></html>')
@@ -545,6 +546,121 @@ describe('Worker job queues with real RabbitMQ, PostgreSQL, Redis, object storag
     expect(await followUps()).toHaveLength(1)
     site.reachable = false
   }, 60_000)
+
+  it('@m1.3 C-1.3 M1.3-A4 M1.3-A5 M1.3-A11 turns a clipped page into a document with its images embedded, once', async () => {
+    site.image = fixture('clip.png', ['-f', 'lavfi', '-i', 'testsrc=size=48x36', '-frames:v', '1'])
+    site.reachable = true
+    site.requests.length = 0
+    const filler = 'The harbor wakes before the town does, and the boats leave one by one. '.repeat(10)
+    const images = [1, 2, 3, 4, 5].map(n => `<p><img src="${websiteOrigin}/clip/${n}.png" alt="Photo ${n}"></p>`)
+    const snapshot =
+      `<!doctype html><html><head><meta charset="utf-8"><meta name="${WEB_CLIP_META_NAME}" content="page">` +
+      `<title>Harbor at dawn</title></head><body><nav><a href="/">Site menu</a></nav><article><h1>Harbor at dawn</h1>` +
+      `<p>${filler}</p><h2>Morning</h2><ul><li>nets</li><li>crates</li></ul><blockquote><p>Red sky at morning</p></blockquote>` +
+      `<pre><code>tide --high</code></pre><table><tr><th>Boat</th></tr><tr><td>Ada</td></tr></table>` +
+      `<p>See <a href="https://example.com/tides">the tide table</a>.</p>${images.join('')}` +
+      `<p><img src="${websiteOrigin}/clip/missing.png"></p><script>steal()</script><p onclick="steal()">${filler}</p>` +
+      `</article></body></html>`
+    const bytes = Buffer.from(snapshot)
+    const clip = await uploaded({ type: 'doc', mime: 'text/html', filename: 'Harbor at dawn.html', bytes })
+    // What the extension's upload carries: where the page was and what it was called.
+    await prisma.asset.update({
+      where: { id: clip.assetId },
+      data: { source: 'extension', sourceUrl: 'https://example.com/harbor', sourceTitle: 'Harbor at dawn | Example' }
+    })
+    await publish(created(clip))
+
+    const doc = () => prisma.doc.findUnique({ where: { assetId: clip.assetId }, include: { members: true } })
+    await expect.poll(async () => (await doc())?.assetId, { timeout: 20_000 }).toBe(clip.assetId)
+    const clipJob = await prisma.job.findFirstOrThrow({ where: { assetId: clip.assetId, type: 'ingest.web' } })
+    await expect.poll(async () => (await job(clipJob.id)).status).toBe('succeeded')
+
+    // The asset is a document now, named after the page, owned by the person who clipped it.
+    expect(await asset(clip.assetId)).toMatchObject({
+      organizationId,
+      type: 'doc',
+      mime: DOC_MIME,
+      title: 'Harbor at dawn | Example',
+      status: 'ready',
+      source: 'extension',
+      sourceUrl: 'https://example.com/harbor'
+    })
+    expect(await doc()).toMatchObject({
+      organizationId,
+      workspaceRole: 'editor',
+      members: [expect.objectContaining({ userId, role: 'owner', organizationId })]
+    })
+
+    // A4: structure kept, the five images that could be had are embedded in order, the missing one left out.
+    const stored = await app.get(DocContentDao).load(clip.assetId)
+    expect(stored?.organizationId).toBe(organizationId)
+    const json = docStateToJson(stored?.state ?? new Uint8Array())
+    const kinds = (json.content ?? []).map(node => node.type)
+    for (const kind of ['heading', 'bulletList', 'blockquote', 'codeBlock', 'table'])
+      expect(kinds, kind).toContain(kind)
+    const embedded = (json.content ?? []).filter(node => node.type === 'assetEmbed').map(node => node.attrs)
+    expect(embedded).toEqual(
+      [0, 1, 2, 3, 4].map(index => ({
+        assetId: ingestedIds(`${clipJob.id}:image:${index}`).assetId,
+        title: `Photo ${index + 1}`
+      }))
+    )
+    const serialized = JSON.stringify(json)
+    expect(serialized).toContain('"href":"https://example.com/tides"')
+    // A5: nothing executable, and the site's menu is not part of the article.
+    for (const forbidden of ['steal', 'onclick', '<script', 'Site menu']) expect(serialized).not.toContain(forbidden)
+
+    // The images are assets of the same organization and person, and go through the usual ingest.
+    const imageIds = embedded.map(attrs => String(attrs?.['assetId']))
+    await expect
+      .poll(async () => prisma.asset.count({ where: { id: { in: imageIds }, status: 'ready' } }), { timeout: 20_000 })
+      .toBe(5)
+    for (const [index, id] of imageIds.entries()) {
+      expect(await asset(id)).toMatchObject({
+        organizationId,
+        userId,
+        type: 'image',
+        title: `Photo ${index + 1}`,
+        source: 'extension',
+        sourceUrl: 'https://example.com/harbor',
+        mime: 'image/png',
+        width: 48,
+        height: 36
+      })
+    }
+    expect(site.requests.filter(request => request.startsWith('/clip/'))).toHaveLength(6)
+    expect(site.requests.every(request => request.endsWith('referer=https://example.com/harbor'))).toBe(true)
+
+    // The snapshot is still the asset's original: the source can be downloaded as it was clipped.
+    const original = await prisma.assetVersion.findUniqueOrThrow({ where: { id: clip.versionId } })
+    expect(original).toMatchObject({ assetId: clip.assetId, kind: 'original', mime: 'text/html' })
+    const kept = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: original.storageKey }))
+    expect(Buffer.from((await kept.Body?.transformToByteArray()) ?? []).equals(bytes)).toBe(true)
+
+    // The indexer followed: the document has a word count, without anyone opening it.
+    await expect.poll(async () => (await doc())?.wordCount ?? 0).toBeGreaterThan(100)
+
+    // A11: the job run again (a repeated or late message) downloads nothing and creates nothing.
+    await prisma.$transaction([
+      prisma.job.update({ where: { id: clipJob.id }, data: { status: 'queued', finishedAt: null } }),
+      prisma.inboxMessage.deleteMany({ where: { messageId: clipJob.id } })
+    ])
+    const again = jobDispatchMessage(await job(clipJob.id), 'ingest.web', new Date())
+    await amqp.publish(PLATFORM_EVENT_EXCHANGE, again.routingKey, again.envelope, again.options)
+    await expect.poll(async () => (await job(clipJob.id)).attempts).toBe(2)
+    await expect.poll(async () => (await job(clipJob.id)).status).toBe('succeeded')
+    expect(site.requests.filter(request => request.startsWith('/clip/'))).toHaveLength(6)
+    expect(await prisma.asset.count({ where: { organizationId, sourceUrl: 'https://example.com/harbor' } })).toBe(6)
+    expect(await prisma.job.count({ where: { assetId: clip.assetId, type: 'ingest.web' } })).toBe(1)
+
+    // An HTML file uploaded by hand is left a file.
+    const plain = await uploaded({ type: 'doc', mime: 'text/html', filename: 'notes.html', bytes })
+    await publish(created(plain))
+    await expect.poll(async () => (await job(plain.jobId)).status).toBe('succeeded')
+    expect(await prisma.job.count({ where: { assetId: plain.assetId, type: 'ingest.web' } })).toBe(0)
+    expect(await prisma.doc.count({ where: { assetId: plain.assetId } })).toBe(0)
+    site.reachable = false
+  }, 90_000)
 
   it('@m1.1 P-4.5 purges assets trashed more than 30 days ago, rows and stored files, and nothing else', async () => {
     const day = 24 * 60 * 60 * 1000

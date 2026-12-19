@@ -14,6 +14,7 @@ Nest 后台 RabbitMQ 消费应用，提供版本化 handler registry、PG Inbox 
 - scheduler 每 30 秒扫描停在 queued 超过 60 秒的任务并重新投递（engine 先写任务行再发消息，两步之间崩溃会留下没人处理的任务）。重投消息的 id 仍是任务 id，原消息如果其实已处理，Inbox 会忽略这条。
 - `media.extract-metadata` 用 ffprobe 读取尺寸和时长。ffprobe 只允许打开白名单内的容器格式，播放列表类格式（HLS、DASH、concat）被排除，避免用户上传的文件让它去访问别的地址。
 - `ingest.image` 替人把网页上的一张图片下载进资产库（浏览器插件在页面里读不到的图片）。下载只经过 `public-fetch.ts`：只连公网地址（建立连接时检查，跳转逐次检查），30 秒、20 MB、只收图片，不带任何凭据；规则没有环境变量可以放宽。成功后建资产并排 `media.extract-metadata`。worker 所在的机器需要能访问外网。决策见 `docs/plan/decisions.md` D-035。
+- `ingest.web` 把插件剪藏的网页变成文档。插件把页面快照当作普通 HTML 文件上传（来源 `extension`）；入库任务完成后为这类资产排 `ingest.web`：用 Readability 取正文（选中内容原样保留），页面里的图片经 `public-fetch.ts` 下载成资产并嵌入，文本写入 Mongo，资产变成文档，再发 `doc.changed` 让索引任务算字数。页面里的东西不执行、不加载。失败时资产保持为上传的 HTML 文件。决策见 `docs/plan/decisions.md` D-036。
 - `media.make-preview` 在入库任务成功后由 worker 自己排队（每个资产只排一次）：视频转成不超过 720p 的 H.264 MP4，浏览器播不了的音频转成 AAC，存为资产的 `preview` 版本。转码写到临时目录再上传，结束后删除；时限为片长的 4 倍，最少 10 分钟、最多 3 小时。失败不影响资产本身。决策见 `docs/plan/decisions.md` D-016。
 
 ## Tags、使用者与场景

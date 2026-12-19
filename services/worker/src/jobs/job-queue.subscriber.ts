@@ -19,6 +19,7 @@ import { jobRoute, PlatformEventConsumer } from '~/app/platform-event.consumer'
 import { PlatformHandlerRegistry } from '~/app/platform-handler.registry'
 
 import { IngestImageJob } from './ingest-image.job'
+import { IngestWebJob } from './ingest-web.job'
 import { enabledJobQueues } from './job-queues'
 import { JobRunner } from './job-runner'
 import { PermanentJobError } from './job.error'
@@ -40,11 +41,13 @@ export class JobQueueSubscriber implements OnApplicationBootstrap {
     runner: JobRunner,
     mediaMetadata: MediaMetadataJob,
     mediaPreview: MediaPreviewJob,
-    ingestImage: IngestImageJob
+    ingestImage: IngestImageJob,
+    ingestWeb: IngestWebJob
   ) {
     runner.register('media.extract-metadata', mediaMetadata)
     runner.register('media.make-preview', mediaPreview)
     runner.register('ingest.image', ingestImage)
+    runner.register('ingest.web', ingestWeb)
 
     registry.register<unknown>(ASSET_CREATED_EVENT, 1, (envelope, context) => {
       const payload = assetCreatedPayloadSchema.safeParse(envelope.payload)
