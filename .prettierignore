@@ -3,6 +3,7 @@
 **/coverage
 **/build
 **/build-e2e
+**/build-check
 **/out-tsc
 **/.output
 **/.nitro

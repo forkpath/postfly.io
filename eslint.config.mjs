@@ -162,6 +162,7 @@ export default [
     ignores: [
       '**/build',
       '**/build-e2e',
+      '**/build-check',
       '**/dist',
       '**/out-tsc',
       '**/.output',

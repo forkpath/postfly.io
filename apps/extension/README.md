@@ -10,7 +10,7 @@ WXT 浏览器扩展，包含 popup（登录、选择归档的项目与标签、�
 
 `type:app` · `runtime:web` · `domain:composition`。
 
-Chrome/Firefox 用户；通过浏览器加载扩展产物，不能由其他库导入此 app。
+Chrome、Edge、Firefox 用户；通过浏览器加载扩展产物，不能由其他库导入此 app。
 
 依赖同时受 type/runtime/domain 限制，详见[根目录规则](../../docs/architecture/postfly-framework-nx-guide.md#公共入口与运行时)。仅通过已声明 public API 使用，不跨项目相对路径导入源码。
 
@@ -45,7 +45,7 @@ pnpm nx run extension:lint
 pnpm nx run extension:typecheck
 ```
 
-`pnpm nx run extension:dev-firefox` 开发 Firefox；`pnpm nx run extension:build` 聚合 Chrome/Firefox 打包，产物目录 build/.output；不要将生成 ZIP 当作商店已发布。
+`pnpm nx run extension:dev-firefox` 开发 Firefox；`pnpm nx run extension:build` 聚合 Chrome、Edge、Firefox 三个包（都是 Manifest V3，只含弹窗和后台脚本），产物目录 build/.output；`pnpm nx run extension:check-packages` 核对三个包的清单（见 GUIDE.md「检查三个包」）；不要将生成 ZIP 当作商店已发布。
 
 ## 单元测试：运行与编写
 
@@ -63,6 +63,6 @@ pnpm exec playwright install chromium
 pnpm nx run extension:e2e
 ```
 
-自动构建独立测试产物并加载到真实 Chromium，验证五个页面、background messaging、storage、重载、插件登录、右键存图、网页剪藏、弹窗（归档选择、最近收集）和视频横幅（站点规则由用例写进 `server.videoSites`）。新用例放在 `e2e/`，复用 `fixtures.ts` 的独立 profile 与失败诊断。后台脚本发出的请求 Playwright 拦不到，需要接口的用例用 `e2e/stub-server.ts`（监听测试构建写死的 `127.0.0.1:4178`，同时充当接口、对象存储、登录确认页和一个带图片的网页；项目、标签和资产列表由用例写进 `server.projects`、`server.tags`、`server.assets`）；这个端口只有一个，所以用例文件串行执行。浏览器自带的右键菜单无法自动点击，用例把点击事件直接交给真实的后台脚本。
+自动构建独立测试产物并加载到真实 Chromium，验证包里只有弹窗和后台脚本、storage、重载、插件登录、右键存图、网页剪藏、弹窗（归档选择、最近收集）和视频横幅（站点规则由用例写进 `server.videoSites`）。新用例放在 `e2e/`，复用 `fixtures.ts` 的独立 profile 与失败诊断。后台脚本发出的请求 Playwright 拦不到，需要接口的用例用 `e2e/stub-server.ts`（监听测试构建写死的 `127.0.0.1:4178`，同时充当接口、对象存储、登录确认页和一个带图片的网页；项目、标签和资产列表由用例写进 `server.projects`、`server.tags`、`server.assets`）；这个端口只有一个，所以用例文件串行执行。浏览器自带的右键菜单无法自动点击，用例把点击事件直接交给真实的后台脚本。
 
-`extension:smoke` 保留生产配置构建验证；`extension:e2e-artifact` 验证已解压的发布 ZIP；两者只跑不依赖接口地址的 `e2e/framework.spec.ts`（登录与存图用例需要按测试地址编译的产物），详见 [测试指南](../../docs/development/testing.md#extension-真实浏览器测试)。Firefox 当前只有构建验证，未计作真实扩展运行通过。
+`extension:smoke` 保留生产配置构建验证；`extension:e2e-artifact` 验证已解压的发布 ZIP；两者只跑不依赖接口地址的 `e2e/framework.spec.ts`（登录与存图用例需要按测试地址编译的产物），详见 [测试指南](../../docs/development/testing.md#extension-真实浏览器测试)。Edge 的包在 `extension:check-packages` 里加载进 Chromium 运行（Edge 用同一个内核，但不是真正的 Edge）。Firefox 只有构建与清单核对，没有自动化的真实运行；Edge 和 Firefox 的真实运行在走查里做（M1.3-A9）。

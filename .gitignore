@@ -21,6 +21,7 @@ expo-env.d.ts
 # wxt
 .wxt
 build-e2e/
+build-check/
 web-ext.config.ts
 
 # dependencies

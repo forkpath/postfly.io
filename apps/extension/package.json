@@ -7,6 +7,7 @@
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
     "build:chrome": "wxt zip",
+    "build:edge": "wxt zip -b edge",
     "build:firefox": "wxt zip -b firefox",
     "postinstall": "wxt prepare",
     "typecheck": "tsc --noEmit"

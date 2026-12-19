@@ -2,6 +2,8 @@ import type { MonitoringExtensionAdapter } from '@libs/monitoring'
 
 import { PostHog } from 'posthog-js/dist/module.no-external'
 
+import { TELEMETRY_ENABLED } from '~/lib/telemetry'
+
 const posthog = new PostHog()
 
 async function getSharedDistinctId() {
@@ -18,7 +20,7 @@ async function getSharedDistinctId() {
 const init = async () => {
   if (posthog.__loaded) return
 
-  const key = import.meta.env.VITE_POSTHOG_KEY as string | undefined
+  const key = TELEMETRY_ENABLED ? (import.meta.env.VITE_POSTHOG_KEY as string | undefined) : undefined
   if (!key) return
 
   const distinctID = await getSharedDistinctId()

@@ -25,9 +25,21 @@ const VIDEO_SITE_ORIGINS = [
   '*://*.twitter.com/*'
 ]
 
+/** Firefox 商店里的插件 id。发布后不能改：改了就是另一个插件，用户的登录和待发送内容都会丢。 */
+const FIREFOX_ADDON_ID = 'extension@postfly.io'
+/**
+ * Firefox 安装时向用户说明、用户同意后才安装的数据类型：登录凭据（插件自己的会话）、
+ * 用户保存的网页内容（图片、文章），以及被保存页面的地址和标题。
+ * Firefox 包不带用量统计和错误上报（见 src/lib/telemetry.ts），所以这里没有那一类。
+ */
+const FIREFOX_DATA_COLLECTION = ['authenticationInfo', 'websiteContent', 'browsingActivity'] as const
+
 const workspaceRoot = fileURLToPath(new URL('../../', import.meta.url))
 const srcRoot = fileURLToPath(new URL('./src', import.meta.url))
 const isE2E = process.env.POSTFLY_EXTENSION_E2E === '1'
+// The three store packages built against example addresses, to check what each one asks for
+// (scripts/check-packages.mjs). Never published.
+const isPackageCheck = process.env.POSTFLY_EXTENSION_PACKAGE_CHECK === '1'
 // WXT calls prepare a build internally, but generating types needs no endpoints.
 const isPrepare = process.argv.slice(2).includes('prepare')
 
@@ -58,7 +70,17 @@ const loadRootEnv = (mode: string) =>
           VITE_MONITORING_PROVIDER: 'sentry',
           VITE_THEME_MODE: 'system'
         }
-      : loadEnv(mode, workspaceRoot, '')
+      : isPackageCheck
+        ? {
+            VITE_URL: 'https://app.example.test',
+            VITE_API_BASE_URL: 'https://api.example.test',
+            VITE_STORAGE_URL: 'https://storage.example.test',
+            VITE_DEFAULT_LOCALE: 'en',
+            VITE_ANALYTICS_PROVIDER: 'posthog',
+            VITE_MONITORING_PROVIDER: 'sentry',
+            VITE_THEME_MODE: 'system'
+          }
+        : loadEnv(mode, workspaceRoot, '')
 
 Object.assign(process.env, loadRootEnv(getWxtMode()))
 
@@ -66,7 +88,7 @@ Object.assign(process.env, loadRootEnv(getWxtMode()))
 // Vite 8. Keep the incompatibility at the config boundary until WXT updates
 // its peer range; the returned object remains validated by WXT at runtime.
 export default defineConfig({
-  manifest: async () => {
+  manifest: async ({ browser }) => {
     const mode = getWxtMode()
     const env = loadRootEnv(mode)
     const isDev = mode === 'development'
@@ -102,16 +124,27 @@ export default defineConfig({
 
     return {
       name: appConfig.name,
-      permissions: ['storage', 'cookies', 'sidePanel', 'contextMenus', 'scripting', 'activeTab'],
+      permissions: ['storage', 'cookies', 'contextMenus', 'scripting', 'activeTab'],
       host_permissions: hostPermissions,
       // 视频转储的四个站点：安装时不申请，用户在弹窗里逐站允许后才能看到这些站点的页面地址并显示横幅。
       // 站点开关默认全关（服务端下发），没有站点打开时弹窗里不出现这一项。
-      optional_host_permissions: VIDEO_SITE_ORIGINS
+      optional_host_permissions: VIDEO_SITE_ORIGINS,
+      // Firefox 需要固定的插件 id（存储和商店更新靠它）、最低版本，以及向用户说明会发送哪些数据。
+      // 140（ESR）是第一个在安装时显示数据说明的版本；optional_host_permissions 需要 128 以上。
+      ...(browser === 'firefox' && {
+        browser_specific_settings: {
+          gecko: {
+            id: FIREFOX_ADDON_ID,
+            strict_min_version: '140.0',
+            data_collection_permissions: { required: [...FIREFOX_DATA_COLLECTION] }
+          }
+        }
+      })
     }
   },
   dev: {
     server: {
-      // WXT 开发服务器端口，供 popup/options 等页面做 HMR
+      // WXT 开发服务器端口，供 popup 页面做 HMR
       port: 1234
     }
   },
@@ -125,13 +158,15 @@ export default defineConfig({
   // WXT 入口点目录，包含 background/popup/content 等
   entrypointsDir: 'app',
   // 扩展构建输出目录
-  outDir: isE2E ? 'build-e2e' : 'build',
+  outDir: isE2E ? 'build-e2e' : isPackageCheck ? 'build-check' : 'build',
+  // 三个浏览器都用 Manifest V3（WXT 对 Firefox 默认是 V2）。
+  manifestVersion: 3,
   // 启用 React 支持和自动图标生成
   modules: ['@wxt-dev/module-react', '@wxt-dev/auto-icons'],
   // 关闭 WXT 自动导入，避免和 monorepo 里的显式导入习惯冲突
   imports: false,
   vite: () => ({
-    envDir: isE2E ? false : undefined,
+    envDir: isE2E || isPackageCheck ? false : undefined,
     // Chromium rejects raw Unicode noncharacters (e.g. transliteration's
     // U+10FFFF sentinel) in content scripts. Vite 8's pinned Oxc emits it raw;
     // esbuild's ASCII output preserves the value as an accepted JS escape.
