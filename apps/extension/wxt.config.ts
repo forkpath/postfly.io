@@ -11,6 +11,20 @@ import { defineConfig } from 'wxt'
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import { APP_NAME } from '../../libs/common/src/constants/brand'
 
+/**
+ * 视频转储可申请的站点范围。识别规则由服务端下发、可随时修改，但能申请的域名范围写在清单里，
+ * 新增域名需要发版；这里按站点的主域名放宽到子域名，规则在主域名内换子域名不用发版。
+ */
+const VIDEO_SITE_ORIGINS = [
+  '*://*.youtube.com/*',
+  '*://*.bilibili.com/*',
+  '*://*.xiaohongshu.com/*',
+  '*://x.com/*',
+  '*://*.x.com/*',
+  '*://twitter.com/*',
+  '*://*.twitter.com/*'
+]
+
 const workspaceRoot = fileURLToPath(new URL('../../', import.meta.url))
 const srcRoot = fileURLToPath(new URL('./src', import.meta.url))
 const isE2E = process.env.POSTFLY_EXTENSION_E2E === '1'
@@ -89,7 +103,10 @@ export default defineConfig({
     return {
       name: appConfig.name,
       permissions: ['storage', 'cookies', 'sidePanel', 'contextMenus', 'scripting', 'activeTab'],
-      host_permissions: hostPermissions
+      host_permissions: hostPermissions,
+      // 视频转储的四个站点：安装时不申请，用户在弹窗里逐站允许后才能看到这些站点的页面地址并显示横幅。
+      // 站点开关默认全关（服务端下发），没有站点打开时弹窗里不出现这一项。
+      optional_host_permissions: VIDEO_SITE_ORIGINS
     }
   },
   dev: {

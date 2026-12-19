@@ -7,6 +7,8 @@ export interface PendingCapture {
   readonly bytes: Blob | null
   /** Where the server can download the image instead, for a capture without `bytes`. */
   readonly imageUrl: string | null
+  /** The page whose video the server is asked to download; absent on everything but a video capture. */
+  readonly videoUrl?: string | null
   /** The page the image was on. */
   readonly sourceUrl: string | null
   readonly sourceTitle: string | null

@@ -37,6 +37,8 @@ const TONES: Readonly<Record<CaptureNotice, ToastTone>> = {
   clipped: 'success',
   clipUnreadable: 'problem',
   clipTooLarge: 'problem',
+  videoQueued: 'success',
+  videoFailed: 'problem',
   signIn: 'progress',
   retryLater: 'progress',
   queueFull: 'problem',
@@ -102,6 +104,17 @@ async function send(capture: PendingCapture, organizationId: string, filing: Fil
     })
     return true
   }
+  if (capture.videoUrl) {
+    // As with an image the server fetches: the capture's id names the download.
+    await contentRequests.ingestVideo(apiClient, {
+      organizationId,
+      id: capture.id,
+      url: capture.videoUrl,
+      ...(capture.sourceTitle ? { sourceTitle: capture.sourceTitle } : {}),
+      ...filingRequest(filing)
+    })
+    return true
+  }
   if (capture.imageUrl) {
     // The capture's id names the download, so sending a waiting capture again starts nothing new.
     await contentRequests.ingestImage(apiClient, {
@@ -162,7 +175,7 @@ async function notify(tabId: number | null, notice: CaptureNotice): Promise<void
   }
 }
 
-const capture = createCapture({
+export const capture = createCapture({
   readImage,
   readClip,
   signedIn: async () => (await getAuthToken()) !== null,
