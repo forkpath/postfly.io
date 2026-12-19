@@ -6,7 +6,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
-import { FlatList, Pressable, RefreshControl, View } from 'react-native'
+import { Alert, FlatList, Pressable, RefreshControl, View } from 'react-native'
 
 import { contentKeys, contentQueries, contentRequests } from '@libs/api-client'
 import { assetMeta } from '@libs/asset-contract'
@@ -23,7 +23,7 @@ import { EMPTY_LIBRARY_FILTER, isFiltered, sheetFilterCount, toAssetFilter } fro
 import { LibraryFilterSheet } from './library-filter-sheet'
 import { useProduct } from './product-provider'
 import { UploadList } from './upload-list'
-import { usePhotoUpload } from './use-photo-upload'
+import { useDeviceUpload } from './use-device-upload'
 
 const FILTERS = ['all', 'video', 'image', 'audio', 'doc'] as const
 /** 停止输入这么久之后才搜索，免得每敲一个字发一次请求。 */
@@ -85,7 +85,7 @@ function AssetRow({ asset }: { asset: Asset }) {
 export function LibraryScreen() {
   const { t } = useTranslation('product')
   const { organizationId } = useProduct()
-  const { pick, picking } = usePhotoUpload()
+  const { pick, picking } = useDeviceUpload()
   const [filter, setFilter] = useState(EMPTY_LIBRARY_FILTER)
   // The box shows every keystroke; the list follows once typing pauses.
   const [typed, setTyped] = useState('')
@@ -143,7 +143,18 @@ export function LibraryScreen() {
           <View className="gap-4 px-6 pt-2 pb-2">
             <View className="flex-row items-center justify-between">
               <Text className="font-sans-medium text-2xl">{t('library.title')}</Text>
-              <Button testID="library-upload" size="sm" disabled={picking} onPress={() => void pick()}>
+              <Button
+                testID="library-upload"
+                size="sm"
+                disabled={picking !== null}
+                onPress={() =>
+                  Alert.alert(t('library.upload'), undefined, [
+                    { text: t('capture.pick'), onPress: () => void pick('photos') },
+                    { text: t('capture.pickFiles'), onPress: () => void pick('files') },
+                    { text: t('capture.cancel'), style: 'cancel' }
+                  ])
+                }
+              >
                 <Icons.Upload size={16} className="text-primary-foreground" />
                 <Text>{t('library.upload')}</Text>
               </Button>

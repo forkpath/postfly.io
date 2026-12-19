@@ -309,11 +309,14 @@
   },
   "capture": {
     "title": "采集",
-    "description": "把手机里的照片和视频添加到资产库。",
+    "description": "把手机里的照片、视频、音频和文档添加到资产库。离开应用后上传会继续。",
     "pick": "从相册选择",
     "picking": "正在打开相册…",
+    "pickFiles": "从文件选择",
+    "pickingFiles": "正在打开文件…",
     "permissionDenied": "Postfly 需要访问相册才能上传。你可以在系统设置中允许。",
     "openSettings": "打开设置",
+    "cancel": "取消",
     "pickFailed": "无法读取这个项目，请重新选择。",
     "uploaded": "已添加到资产库",
     "later": "在这里拍照和录制将在后续版本开放。"

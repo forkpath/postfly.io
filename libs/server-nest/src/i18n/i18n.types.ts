@@ -2013,8 +2013,11 @@ export type I18nTranslations = {
             "description": string;
             "pick": string;
             "picking": string;
+            "pickFiles": string;
+            "pickingFiles": string;
             "permissionDenied": string;
             "openSettings": string;
+            "cancel": string;
             "pickFailed": string;
             "uploaded": string;
             "later": string;
