@@ -153,7 +153,11 @@ try {
     const xcode = await command('xcodebuild', ['-version'])
     if (!xcode.startsWith(`Xcode ${tools.xcodeVersion}\n`))
       throw new Error(`Expected Xcode ${tools.xcodeVersion} (Expo 58 requires 26.4 or newer): ${xcode}`)
-    const runtimes = JSON.parse(await command('xcrun', ['simctl', 'list', 'runtimes', '-j'], { captureAll: true }))
+    // The first simctl call starts the simulator service; on a hosted runner that alone has taken
+    // longer than the default two minutes.
+    const runtimes = JSON.parse(
+      await command('xcrun', ['simctl', 'list', 'runtimes', '-j'], { captureAll: true, timeout: 600_000 })
+    )
     if (!runtimes.runtimes.some(runtime => runtime.identifier === iosRuntime && runtime.isAvailable))
       throw new Error(`Missing simulator runtime: ${iosRuntime}`)
   } else {
