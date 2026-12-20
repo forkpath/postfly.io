@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { contentKeys, contentMutations, contentQueries, useApiClient } from '@libs/api-client'
+import { JOB_TYPE_NAMES, jobReasonName, jobTitleName } from '@libs/asset-contract'
 import { useTranslation } from '@libs/i18n'
 import { cn } from '@libs/ui-core'
 import { Button, Icons, Popover, PopoverContent, PopoverTrigger, Progress } from '@libs/ui-web'
@@ -20,51 +21,9 @@ export const ACTIVITY_LIMIT = 20
 
 const IN_PROGRESS: ReadonlyArray<Job['status']> = ['queued', 'running']
 
-/** 有专门文案的失败原因；其余的一律显示「处理失败」，不把内部报错直接给用户看。 */
-const REASONS: ReadonlyMap<string, string> = new Map([
-  ['unreadable_media', 'unreadableMedia'],
-  ['ffprobe_failed', 'unreadableMedia'],
-  ['ffprobe_output_invalid', 'unreadableMedia'],
-  ['ffmpeg_failed', 'conversionFailed'],
-  ['asset_missing', 'assetMissing'],
-  ['fetch_blocked', 'fetchBlocked'],
-  ['fetch_not_image', 'fetchNotImage'],
-  ['fetch_too_large', 'fetchTooLarge'],
-  ['fetch_refused', 'fetchFailed'],
-  ['fetch_redirects', 'fetchFailed'],
-  ['fetch_unreachable', 'fetchFailed'],
-  ['clip_too_large', 'clipTooLarge'],
-  ['clip_unreadable', 'clipUnreadable'],
-  ['site_not_enabled', 'videoSiteOff'],
-  ['video_unavailable', 'videoUnavailable'],
-  ['no_video', 'videoTooLarge'],
-  ['too_large', 'videoTooLarge'],
-  ['download_failed', 'videoFailed'],
-  ['timeout', 'videoFailed'],
-  ['yt_dlp_unavailable', 'videoFailed'],
-  ['url_unsupported', 'linkUnsupported'],
-  ['url_too_large', 'linkTooLarge'],
-  ['url_failed', 'linkFailed']
-])
-
-const TYPES: Readonly<Record<Job['type'], string>> = {
-  'media.extract-metadata': 'extractMetadata',
-  'media.make-preview': 'makePreview',
-  'ingest.image': 'ingestImage',
-  'ingest.web': 'ingestWeb',
-  'ingest.video': 'ingestVideo',
-  'ingest.url': 'ingestUrl'
-}
-
-/** What a job is called before it has made its asset. */
-const PENDING_TITLES: Readonly<Partial<Record<Job['type'], string>>> = {
-  'ingest.image': 'product:activity.webImage',
-  'ingest.video': 'product:activity.webVideo',
-  'ingest.url': 'product:activity.sharedLink'
-}
-
+/** 失败原因的文案：只有专门写过文案的原因才显示，其余一律「处理失败」，不把内部报错直接给用户看。 */
 export function jobReasonKey(job: Pick<Job, 'error'>): string {
-  return `product:activity.reason.${REASONS.get(job.error?.code ?? '') ?? 'unknown'}`
+  return `product:activity.reason.${jobReasonName(job.error?.code)}`
 }
 
 /** 顶栏的 Activity：正在进行的个数，点开是最近的处理任务，失败的可以看到原因并重试。 */
@@ -159,7 +118,7 @@ export function ActivityButton() {
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {job.assetTitle ??
                       // A download has no asset until it succeeds; without this it would read "Deleted asset".
-                      t(PENDING_TITLES[job.type] ?? 'product:activity.deletedAsset')}
+                      t(`product:activity.${jobTitleName(job.type)}`)}
                   </span>
                   {job.status === 'running' && (
                     <span className="text-muted-foreground tabular-nums">
@@ -179,7 +138,7 @@ export function ActivityButton() {
                   )}
                 </div>
                 <p className="text-muted-foreground truncate pl-6 text-xs">
-                  {t(`product:activity.type.${TYPES[job.type]}`)}
+                  {t(`product:activity.type.${JOB_TYPE_NAMES[job.type]}`)}
                   {' · '}
                   {t(`product:activity.status.${job.status}`)}
                   {job.finishedAt ? ` · ${time.format(new Date(job.finishedAt))}` : ''}

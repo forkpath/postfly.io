@@ -1,23 +1,17 @@
-import type { Asset, AssetType } from '@libs/asset-contract'
-import type { Icon } from '@libs/ui-native'
-
 import { useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
-import { Image } from 'expo-image'
-import { router } from 'expo-router'
 import { Alert, FlatList, Pressable, RefreshControl, View } from 'react-native'
 
 import { contentKeys, contentQueries, contentRequests } from '@libs/api-client'
-import { assetMeta } from '@libs/asset-contract'
 import { useDebounceCallback } from '@libs/common'
 import { useTranslation } from '@libs/i18n'
 import { cn } from '@libs/ui-core'
 import { Button, Icons, Input, Skeleton, Text } from '@libs/ui-native'
 
-import { pathsConfig } from '~/config/paths'
 import { api } from '~/lib/api'
 
+import { AssetRow } from './asset-row'
 import { ProductEmpty } from './empty'
 import { EMPTY_LIBRARY_FILTER, isFiltered, sheetFilterCount, toAssetFilter } from './library-filter'
 import { LibraryFilterSheet } from './library-filter-sheet'
@@ -32,55 +26,6 @@ const SEARCH_DEBOUNCE_MS = 300
 const PAGE_SIZE = 40
 /** 实时推送接入之前，列表里有处理中的资产时每 2 秒刷新一次。 */
 const PROCESSING_REFETCH_MS = 2000
-
-const TYPE_ICON: Record<AssetType, Icon> = {
-  image: Icons.Image,
-  video: Icons.Video,
-  audio: Icons.Music,
-  doc: Icons.FileText
-}
-
-function AssetRow({ asset }: { asset: Asset }) {
-  const { t } = useTranslation('product')
-  const TypeIcon = TYPE_ICON[asset.type]
-  const status =
-    asset.status === 'processing'
-      ? t('library.status.processing')
-      : asset.status === 'failed'
-        ? t('library.status.failed')
-        : null
-
-  return (
-    <Pressable
-      testID={`asset-${asset.status}`}
-      accessibilityRole="button"
-      accessibilityLabel={t('library.open', { title: asset.title })}
-      onPress={() => router.navigate(pathsConfig.dashboard.user.asset(asset.id))}
-      className="flex-row items-center gap-3 px-6 py-3 active:opacity-70"
-    >
-      <View className="bg-muted size-12 items-center justify-center overflow-hidden rounded-2xl">
-        {asset.thumbnailUrl ? (
-          <Image
-            source={{ uri: asset.thumbnailUrl }}
-            style={{ width: 48, height: 48 }}
-            contentFit="cover"
-            accessibilityIgnoresInvertColors
-          />
-        ) : (
-          <TypeIcon size={20} className="text-muted-foreground" />
-        )}
-      </View>
-      <View className="flex-1 gap-0.5">
-        <Text className="font-sans-medium text-sm" numberOfLines={1}>
-          {asset.title}
-        </Text>
-        <Text className={cn('text-muted-foreground text-xs', asset.status === 'failed' && 'text-destructive')}>
-          {[t(`library.type.${asset.type}`), status ?? assetMeta(asset)].join(' · ')}
-        </Text>
-      </View>
-    </Pressable>
-  )
-}
 
 export function LibraryScreen() {
   const { t } = useTranslation('product')

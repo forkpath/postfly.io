@@ -18,12 +18,16 @@ import { enablePush, pushStatus, pushTarget, showPushesWhileOpen } from './push'
 let lastOpened: string | null = null
 
 /**
- * 点开推送后去的页面：任务成功且资产就在当前工作区时打开这个资产，其余情况（失败、别的工作区、
- * 资产不明）回到资产库。
+ * 点开推送后去的页面：任务成功且资产就在当前工作区时打开这个资产，任务失败时打开 Activity，
+ * 其余情况（别的工作区、资产不明）回到资产库。
  */
 export function pushDestination(target: PushTarget, organizationId: string): string {
   if (target.kind === 'job.succeeded' && target.assetId && target.organizationId === organizationId) {
     return pathsConfig.dashboard.user.asset(target.assetId)
+  }
+  // 失败的任务去 Activity：那里有原因，可以重试。
+  if (target.kind === 'job.failed' && target.organizationId === organizationId) {
+    return pathsConfig.dashboard.user.activity
   }
   return pathsConfig.dashboard.user.library
 }

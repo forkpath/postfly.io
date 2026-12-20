@@ -241,6 +241,8 @@ export async function startMobileStubApi(port = 0) {
         return ok(response, { items: filterAssets(assets, url.searchParams).slice(0, limit), nextCursor: null })
       }
       if (rest === '/projects') return ok(response, { items: PROJECTS })
+      // Home 和 Activity 会问处理任务；种子数据里没有正在处理的任务。
+      if (rest === '/jobs') return ok(response, { items: [], nextCursor: null })
       if (rest === '/tags') return ok(response, { items: TAGS })
       const detail = /^\/assets\/([^/]+)$/.exec(rest)
       const found = detail ? assets.find(asset => asset.id === detail[1]) : undefined

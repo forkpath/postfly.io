@@ -24,6 +24,7 @@ const pathsConfig = {
       publish: `${DASHBOARD_PREFIX}/publish`,
       asset: (id: string) => `${DASHBOARD_PREFIX}/asset/${id}` as const,
       share: `${DASHBOARD_PREFIX}/share`,
+      activity: `${DASHBOARD_PREFIX}/activity`,
       settings: {
         index: `${DASHBOARD_PREFIX}/settings`,
         general: {

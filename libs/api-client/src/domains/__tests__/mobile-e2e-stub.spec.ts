@@ -77,6 +77,16 @@ describe('mobile e2e stand-in server, asked through the content requests', () =>
     expect(await titles({ ...scope, projectId: podcast, createdFrom: last30Days })).toEqual(['Episode 12 raw'])
   })
 
+  it('answers Home and Activity: the latest assets, and no jobs running', async () => {
+    const api = client(cookie)
+
+    const recent = await contentRequests.listAssets(api, { ...scope, limit: 6 })
+    const jobs = await contentRequests.listJobs(api, { ...scope, limit: 30 })
+
+    expect(recent.items.map(asset => asset.title)).toContain('Harbor at dawn')
+    expect(jobs.items).toEqual([])
+  })
+
   it('returns an asset with its original version', async () => {
     const api = client(cookie)
     const [first] = (await contentRequests.listAssets(api, scope)).items

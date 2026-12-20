@@ -1,6 +1,10 @@
 import type { Invitation } from '@libs/auth-contract'
 
 import dayjs from 'dayjs'
+
+// Types for `fromNow`; the plugin itself is registered once in the app providers.
+import 'dayjs/plugin/relativeTime'
+
 import { View } from 'react-native'
 
 import { useTranslation } from '@libs/i18n'

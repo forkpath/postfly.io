@@ -187,7 +187,8 @@ describe('@m1.4 C-3.3 opening a push', () => {
     const done = { kind: 'job.succeeded', assetId: ASSET, organizationId: 'org-1' }
     expect(pushDestination(done, 'org-1')).toBe(`/dashboard/asset/${ASSET}`)
     expect(pushDestination(done, 'org-2')).toBe('/dashboard/library')
-    expect(pushDestination({ ...done, kind: 'job.failed' }, 'org-1')).toBe('/dashboard/library')
+    expect(pushDestination({ ...done, kind: 'job.failed' }, 'org-1')).toBe('/dashboard/activity')
+    expect(pushDestination({ ...done, kind: 'job.failed' }, 'org-2')).toBe('/dashboard/library')
     expect(pushDestination({ kind: 'job.succeeded', organizationId: 'org-1' }, 'org-1')).toBe('/dashboard/library')
     expect(pushDestination({}, 'org-1')).toBe('/dashboard/library')
   })
@@ -224,14 +225,14 @@ describe('@m1.4 C-3.3 opening a push', () => {
     expect(mockMarkRead).not.toHaveBeenCalled()
   })
 
-  it('opens the Library for a failed job, and still navigates when marking read fails', async () => {
+  it('opens Activity for a failed job, and still navigates when marking read fails', async () => {
     mockResponse = tapped('push-c', { notificationId: 'n-3', organizationId: 'org-1', kind: 'job.failed' })
     mockMarkRead.mockRejectedValueOnce(new Error('offline'))
     const open = jest.fn()
 
     await renderHook(() => usePush(open))
 
-    await waitFor(() => expect(open).toHaveBeenCalledWith('/dashboard/library'))
+    await waitFor(() => expect(open).toHaveBeenCalledWith('/dashboard/activity'))
   })
 })
 
