@@ -15,8 +15,25 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
 - tapOn:
     id: login-email
 - inputText: mobile@example.test
+# The simulator's keyboard driver has dropped characters while typing (the field read
+# "mile@example.test" and sign-in was rightly refused), so read each field back and type it again
+# when it does not hold what was sent.
+- runFlow:
+    when:
+      notVisible: 'mobile@example.test'
+    commands:
+      - eraseText: 40
+      - inputText: mobile@example.test
 - pressKey: Enter
 - inputText: correct-horse-battery
+# The password is shown as one dot per character on iOS; Android does not expose it at all.
+- runFlow:
+    when:
+      platform: iOS
+      notVisible: '•{21}'
+    commands:
+      - eraseText: 40
+      - inputText: correct-horse-battery
 - pressKey: Enter
 # iOS offers to save the password shortly after sign-in. While its sheet is up, the screen behind
 # it cannot be read, so dismiss it first: it has appeared both before and after Home was drawn.
