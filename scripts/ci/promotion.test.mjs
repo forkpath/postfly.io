@@ -164,6 +164,18 @@ test('development, Testcontainers and deployment use the same immutable infrastr
   }
 })
 
+test('the gateway follows app containers to their new addresses after a deployment', () => {
+  // Docker answers container names with a 600 s TTL. Recreated app containers can swap addresses,
+  // and a gateway that kept the old answer sent /api to another service (HTTP 502 on staging).
+  const kong = parse(readFileSync('docker/docker-compose.infra.yml', 'utf8')).services.kong.environment
+  const ttl = Number(kong.KONG_DNS_VALID_TTL)
+  assert.ok(Number.isInteger(ttl) && ttl > 0 && ttl <= 10, 'Kong must re-resolve upstream names within seconds')
+  assert.match(
+    readFileSync('scripts/testing/backend-containers.mjs', 'utf8'),
+    /KONG_DNS_VALID_TTL: infrastructure\.services\.kong\.environment\.KONG_DNS_VALID_TTL/
+  )
+})
+
 test('CI deploys staging after dev push checks and production after main push checks', () => {
   const ci = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
   const deploy = parse(readFileSync('.github/workflows/deploy.yml', 'utf8'))
