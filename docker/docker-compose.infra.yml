@@ -103,6 +103,9 @@ services:
       KONG_DATABASE: 'off'
       # Compose names have A records; SRV lookups can fall through to public DNS.
       KONG_DNS_ORDER: LAST,A,CNAME
+      # Docker answers container names with a 600 s TTL. A deploy recreates the app containers and
+      # can hand one service's address to another, so Kong must not keep an answer that long.
+      KONG_DNS_VALID_TTL: '5'
       KONG_NGINX_WORKER_PROCESSES: ${KONG_WORKERS:-2}
       KONG_DECLARATIVE_CONFIG: /etc/kong/kong.yml
       KONG_ADMIN_LISTEN: 'off'

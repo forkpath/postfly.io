@@ -237,6 +237,7 @@ export class BackendContainers {
         .withEnvironment({
           KONG_DATABASE: 'off',
           KONG_DNS_ORDER: infrastructure.services.kong.environment.KONG_DNS_ORDER,
+          KONG_DNS_VALID_TTL: infrastructure.services.kong.environment.KONG_DNS_VALID_TTL,
           KONG_NGINX_WORKER_PROCESSES: '1',
           KONG_DECLARATIVE_CONFIG: '/etc/kong/kong.yml',
           KONG_ADMIN_LISTEN: 'off',
