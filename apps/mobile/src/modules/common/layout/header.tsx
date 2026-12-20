@@ -25,20 +25,19 @@ export const BaseHeader = ({ onBack, title }: BaseHeaderProps) => {
         })
       }}
     >
-      <View className="h-12 w-full flex-row items-center justify-center gap-3 pb-1">
-        {onBack && (
-          <Button
-            testID="navigation-back"
-            size="icon"
-            variant="outline"
-            onPress={() => onBack()}
-            className="absolute bottom-2 left-6"
-          >
-            <Icons.ChevronLeft width={22} height={22} className="text-muted-foreground" />
-          </Button>
-        )}
-
-        {title && <Text className="font-sans-medium mt-0.5 leading-none">{title}</Text>}
+      {/* 返回键、标题、等宽的占位排成一行：标题始终居中，也不会盖在返回键上。 */}
+      <View className="h-12 w-full flex-row items-center gap-3 px-6 pb-1">
+        <View className="size-10">
+          {onBack && (
+            <Button testID="navigation-back" size="icon" variant="outline" onPress={() => onBack()}>
+              <Icons.ChevronLeft width={22} height={22} className="text-muted-foreground" />
+            </Button>
+          )}
+        </View>
+        <Text className="font-sans-medium mt-0.5 flex-1 text-center leading-none" numberOfLines={1}>
+          {title ?? ''}
+        </Text>
+        <View className="size-10" />
       </View>
     </View>
   )
