@@ -51,6 +51,10 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
     visible:
       id: activity-empty
     timeout: 30000
+# The page is readable while it is still fading in, and a tap during the transition is dropped
+# (Android run: the back tap landed 0.1 s after the page appeared and nothing happened).
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: navigation-back
 - extendedWaitUntil:
