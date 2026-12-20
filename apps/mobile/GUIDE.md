@@ -26,8 +26,9 @@
 - [6. 构建](#6-构建)
   - [6.1 开发构建（Development Build）](#61-开发构建development-build)
   - [6.2 预览构建（Preview Build）](#62-预览构建preview-build)
-  - [6.3 生产构建（Production Build）](#63-生产构建production-build)
-  - [6.4 本地构建](#64-本地构建)
+  - [6.3 走查用的测试包（TestFlight 与 Google Play 内部测试）](#63-走查用的测试包testflight-与-google-play-内部测试)
+  - [6.4 生产构建（Production Build）](#64-生产构建production-build)
+  - [6.5 本地构建](#65-本地构建)
 - [7. 发布](#7-发布)
   - [7.1 OTA 热更新](#71-ota-热更新)
   - [7.2 提交到应用商店](#72-提交到应用商店)
@@ -403,13 +404,14 @@ pnpm verify:mobile       # = nx run mobile:typecheck && nx run mobile:export
 `pnpm verify:mobile` 和 `pnpm nx run mobile:build` 验证的是类型/JS 导出链路，不生成 APK、AAB 或 iOS 原生应用。
 原生构建需执行下方本地或 EAS 构建命令；E2E 则另行编译测试 Release 应用并在设备上执行 Maestro。
 
-项目通过 `eas.json` 定义了三个构建配置：
+项目通过 `eas.json` 定义了四个构建配置：
 
-| Profile       | 用途                    | 分发方式                |
-| ------------- | ----------------------- | ----------------------- |
-| `development` | 开发调试（含 DevTools） | 内部（Ad Hoc / APK）    |
-| `preview`     | 内测 / QA 测试          | 内部（Ad Hoc / APK）    |
-| `production`  | 正式发布                | App Store / Google Play |
+| Profile       | 用途                       | 分发方式                                       |
+| ------------- | -------------------------- | ---------------------------------------------- |
+| `development` | 开发调试（含 DevTools）    | 内部（Ad Hoc / APK）                           |
+| `preview`     | 内测 / QA 测试             | 内部（Ad Hoc / APK）                           |
+| `staging`     | 走查用的测试包，连测试环境 | TestFlight 内部测试 / Google Play 内部测试轨道 |
+| `production`  | 正式发布                   | App Store / Google Play                        |
 
 ### 6.1 开发构建（Development Build）
 
@@ -438,7 +440,31 @@ eas build --profile preview --platform ios
 eas build --profile preview --platform android
 ```
 
-### 6.3 生产构建（Production Build）
+### 6.3 走查用的测试包（TestFlight 与 Google Play 内部测试）
+
+`staging` 配置打出的包连的是测试环境（`https://yambalucy.com`），通过商店的内部测试渠道安装到真机，不需要逐台登记设备。
+
+第一次需要准备（都在你自己的账号里完成，密码和验证码不要交给别人）：
+
+- **Apple**：在 App Store Connect 里新建 App，Bundle ID 选 `io.postfly.mobile`；第一次构建时 EAS 会要求登录 Apple 账号来生成证书和描述文件（含分享扩展和 App Group）。
+- **Google**：Google Play 开发者账号；在 Play Console 里新建应用，包名 `io.postfly.mobile`。Google 要求每个应用的第一个包在 Play Console 里手动上传，之后才能用命令提交。之后的提交需要一个服务账号密钥，按 `eas submit` 的提示上传到 EAS，不要放进仓库。
+- **推送**：要在测试包里收到推送，还需要 D-050 列出的推送凭据。
+
+```bash
+cd apps/mobile
+
+# iOS：构建后提交到 TestFlight，在 App Store Connect 的 TestFlight 里把自己加为内部测试员
+eas build --profile staging --platform ios
+eas submit --profile staging --platform ios --latest
+
+# Android：构建 .aab；第一个包在 Play Console 的「内部测试」里手动上传，之后用下面的命令
+eas build --profile staging --platform android
+eas submit --profile staging --platform android --latest
+```
+
+`eas submit` 提交到 Google Play 时是草稿状态的内部测试版本，需要在 Play Console 里点发布，测试员才收得到。构建号由 EAS 自动递增。
+
+### 6.4 生产构建（Production Build）
 
 用于提交到应用商店的最终构建。
 
@@ -452,7 +478,7 @@ eas build --profile production --platform ios
 eas build --profile production --platform android
 ```
 
-### 6.4 本地构建
+### 6.5 本地构建
 
 不依赖 EAS 云端，在本机执行构建（需要完整的原生开发环境）：
 

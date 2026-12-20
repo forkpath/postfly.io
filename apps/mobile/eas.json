@@ -40,6 +40,14 @@
         "buildType": "apk"
       }
     },
+    "staging": {
+      "extends": "preview",
+      "distribution": "store",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      }
+    },
     "production": {
       "extends": "base",
       "environment": "production",
@@ -72,5 +80,14 @@
         "simulator": true
       }
     }
+  },
+  "submit": {
+    "staging": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    },
+    "production": {}
   }
 }
