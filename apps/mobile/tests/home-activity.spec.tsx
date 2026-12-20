@@ -44,7 +44,6 @@ jest.mock('@libs/api-client', () => ({
     }
   }
 }))
-jest.mock('@libs/common', () => ({ logger: { info: jest.fn(), error: jest.fn() } }))
 jest.mock('expo-router', () => ({
   router: {
     navigate: (path: string) => mockNavigate(path),
