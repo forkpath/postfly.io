@@ -32,6 +32,7 @@ import { CommandPalette } from './command/command-palette'
 import { useFeatureFlags } from './flags'
 import { LibraryIntentProvider } from './library/library-intent'
 import { activeProductSection, PRODUCT_NAV } from './nav'
+import { NotificationsButton } from './notifications'
 import { DropZone, UploadDialog, UploadMenu, UploadTray } from './upload-ui'
 import { UploadsProvider } from './uploads'
 
@@ -313,7 +314,6 @@ export interface ProductPageProps {
 
 /** 页面骨架：玻璃顶栏（标题 + Activity、通知、New）和可滚动的内容区。 */
 export function ProductPage({ title, heading, subtitle, actions, children }: ProductPageProps) {
-  const { t } = useTranslation(['product'])
   return (
     <>
       <header className="glass flex h-15 shrink-0 items-center gap-3 rounded-[20px] px-5 max-md:px-4">
@@ -323,15 +323,7 @@ export function ProductPage({ title, heading, subtitle, actions, children }: Pro
         {heading ? null : <div className="flex-1" />}
         {actions}
         <ActivityButton />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="rounded-full"
-          disabled
-          aria-label={t('product:topbar.notifications')}
-        >
-          <Icons.Bell className="size-4.5" />
-        </Button>
+        <NotificationsButton />
         <UploadMenu />
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto rounded-[20px]">{children}</main>

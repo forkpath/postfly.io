@@ -59,6 +59,7 @@
 | D-048 | 2026-12-20 | M1.4 | 分享入口：用 Expo 官方的分享接收，分享后打开 Postfly 的保存页                    | 待复盘 |
 | D-049 | 2026-12-20 | M1.4 | 通知与推送：只通知「发起后离开」的任务，经 Expo 推送服务发送，默认关闭           | 待复盘 |
 | D-050 | 2026-12-20 | M1.4 | 手机端推送：第一次分享链接后才询问通知权限，点开推送直达资产                     | 待复盘 |
+| D-051 | 2026-12-20 | M1.4 | Web 端站内通知：顶栏铃铛，打开即全部已读，定时刷新                               | 待复盘 |
 
 ## D-001 决策记录放在仓库
 
@@ -793,3 +794,20 @@
   3. 同一个 Firebase 项目的服务账号密钥（FCM V1）：上传到 EAS（`eas credentials`，选 Android → Google Service Account）。
   4. 以上配好后，在两台服务器的 `.env` 里加 `PUSH_PROVIDER=expo`（由我来加也可以，生产环境需要你先同意）。
 - **如果要改**：询问时机在 `apps/mobile/src/modules/product/share-screen.tsx` 的 `confirm`；登记与注销在 `apps/mobile/src/modules/product/push.ts`；点开后的去向在 `apps/mobile/src/modules/product/use-push.ts` 的 `pushDestination`；设置页在 `apps/mobile/src/app/dashboard/(user)/settings/general/notifications.tsx`。
+
+## D-051 Web 端站内通知：顶栏铃铛，打开即全部已读，定时刷新
+
+- **背景**：交付物 M1.4-D5 的最后一部分。通知记录和接口在 D-049 已经做好，手机推送在 D-050；Web 和桌面端顶栏的铃铛此前是一个不能点的占位按钮。
+- **选择**：
+  - 铃铛上显示未读条数（超过 9 显示「9+」）；点开是最近 20 条通知，成功的可以点「打开」直接到资产库里的这个资产，失败的显示人能看懂的原因（与 Activity 用同一套文案）。
+  - **打开面板就把全部未读标为已读**，包括面板里没列出的更早的通知；这一次打开期间，刚才未读的几条仍带「新」的标记。
+  - **每 30 秒取一次**。通知对应的任务是在手机或插件上发起的，Web 端只能定时去问。
+  - Web 和桌面端共用同一个组件。
+- **理由**：
+  - 通知数量少（只通知「发起后离开」的任务），逐条标已读是多余的操作。
+  - 定时取数不需要新的服务端通道；30 秒的延迟对「处理完了」这类消息足够，实时通道等 M2 的协作功能需要时再一起考虑。
+- **代价与风险**：
+  - 最多晚 30 秒看到新通知；每个打开的页面每 30 秒多一个请求。
+  - 只能看到最近 20 条，没有「全部通知」页面。
+  - 失败的通知不能从这里重试，要去 Activity。
+- **如果要改**：`libs/studio/src/modules/product/notifications.tsx`（刷新间隔 `NOTIFICATIONS_POLL_MS`、条数 `NOTIFICATIONS_LIMIT`）。

@@ -1768,6 +1768,25 @@ export type I18nTranslations = {
                 "linkFailed": string;
             };
         };
+        "notifications": {
+            "title": string;
+            "empty": string;
+            "loading": string;
+            "loadFailed": string;
+            "unread_one": string;
+            "unread_other": string;
+            "new": string;
+            "untitled": string;
+            "open": string;
+            "succeeded": {
+                "link": string;
+                "video": string;
+            };
+            "failed": {
+                "link": string;
+                "video": string;
+            };
+        };
         "home": {
             "recent": string;
             "viewAll": string;
