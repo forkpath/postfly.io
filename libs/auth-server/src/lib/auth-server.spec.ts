@@ -1,6 +1,6 @@
-import { EXTENSION_CLIENT_ID, isExtensionSession } from '@libs/auth-contract'
+import { DESKTOP_CLIENT_ID, EXTENSION_CLIENT_ID, isExtensionSession } from '@libs/auth-contract'
 
-import { auth, DEVICE_CLIENT_IDS, deviceSessionUserAgent } from './auth-server'
+import { auth, DESKTOP_CODE_TTL_SECONDS, DEVICE_CLIENT_IDS, deviceSessionUserAgent } from './auth-server'
 
 const requiredPluginIds = [
   'magic-link',
@@ -13,7 +13,8 @@ const requiredPluginIds = [
   'last-login-method',
   'expo',
   'bearer',
-  'device-authorization'
+  'device-authorization',
+  'electron'
 ] as const
 
 const requiredApiMethods = [
@@ -95,6 +96,18 @@ describe('auth server', () => {
     expect(validateClient('someone-else')).toBe(false)
     expect(options).toMatchObject({ expiresIn: '10m', interval: '2s' })
     expect(auth.api).toHaveProperty('deviceApprove')
+  })
+
+  it('hands the desktop app short-lived codes under its own client id and the app cookie prefix', () => {
+    expect(DESKTOP_CODE_TTL_SECONDS).toBe(300)
+    expect(pluginOptions('electron')).toMatchObject({
+      clientID: DESKTOP_CLIENT_ID,
+      cookiePrefix: 'postfly',
+      codeExpiresIn: 300
+    })
+    expect(DESKTOP_CLIENT_ID).not.toBe(EXTENSION_CLIENT_ID)
+    expect(auth.api).toHaveProperty('electronToken')
+    expect(auth.api).toHaveProperty('electronTransferUser')
   })
 
   it('names a session made by device code as the extension, and leaves other sessions alone', async () => {

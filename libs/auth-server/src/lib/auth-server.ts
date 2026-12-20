@@ -1,5 +1,6 @@
 import type { BetterAuthPlugin } from 'better-auth'
 
+import { electron } from '@better-auth/electron'
 import { expo } from '@better-auth/expo'
 import { passkey } from '@better-auth/passkey'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
@@ -19,6 +20,7 @@ import {
 import {
   ac,
   AuthProvider,
+  DESKTOP_CLIENT_ID,
   EXTENSION_CLIENT_ID,
   EXTENSION_SESSION_LABEL,
   getUrl,
@@ -53,6 +55,19 @@ const deviceSignIn: BetterAuthPlugin = deviceAuthorization({
   expiresIn: DEVICE_CODE_TTL,
   interval: DEVICE_POLL_INTERVAL,
   validateClient: clientId => DEVICE_CLIENT_IDS.includes(clientId)
+})
+
+/** How long the browser's one-time code for the desktop app stays usable, in seconds. */
+export const DESKTOP_CODE_TTL_SECONDS = 300
+
+// The desktop app signs in with Google or GitHub through the system browser: the web page asks for
+// a one-time code for the signed-in person, bound to a challenge only that desktop app can answer,
+// and the app exchanges it for a session of its own (`/electron/transfer-user`, `/electron/token`).
+// Typed as a plain plugin for the same reason as the device plugin above.
+const desktopSignIn: BetterAuthPlugin = electron({
+  clientID: DESKTOP_CLIENT_ID,
+  cookiePrefix: APP_SLUG,
+  codeExpiresIn: DESKTOP_CODE_TTL_SECONDS
 })
 
 export const auth = betterAuth({
@@ -224,7 +239,8 @@ export const auth = betterAuth({
     // it on the web, and the extension then sends that session's token with each request. The
     // session is listed and revoked like any other, without signing the person out of the web.
     bearer(),
-    deviceSignIn
+    deviceSignIn,
+    desktopSignIn
   ],
   socialProviders: {
     [SocialProvider.GOOGLE]: {

@@ -68,6 +68,8 @@ function createConfig(env = process.env, platform = process.platform, arch = env
         : {}),
       ...(profile === 'test' && env.DESKTOP_TEST_CACHE ? { name: env.DESKTOP_TEST_CACHE } : {})
     },
+    // 浏览器里完成的登录经这个链接交回应用（见 src/main/browser-sign-in.ts）。
+    protocols: [{ name: 'Postfly', schemes: ['postfly'] }],
     files: ['.vite/main/**', '.vite/renderer/**', 'package.json', '!**/*.map'],
     asar: true,
     // builder omits app-update.yml for --dir; keep runnable directory packages self-contained.

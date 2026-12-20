@@ -74,7 +74,9 @@ const Login = memo<LoginProps>(
 
         {hasQuickSignIn && (
           <div className="flex flex-col gap-2">
-            {oAuthProviders.length > 0 && <SocialProviders providers={oAuthProviders} redirectTo={redirectTo} />}
+            {oAuthProviders.length > 0 && (
+              <SocialProviders providers={oAuthProviders} redirectTo={redirectTo} browser={methods.browser} />
+            )}
             {methods.passkey && <PasskeyLogin redirectTo={redirectTo} />}
           </div>
         )}

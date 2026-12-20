@@ -32,6 +32,7 @@
       "@libs/api-client": ["libs/api-client/src/index.ts"],
       "@libs/studio": ["libs/studio/src/index.ts"],
       "@libs/auth-contract": ["libs/auth-contract/src/index.ts"],
+      "@libs/auth-contract/desktop": ["libs/auth-contract/src/desktop.ts"],
       "@libs/billing-contract": ["libs/billing-contract/src/index.ts"],
       "@libs/platform-contract": ["libs/platform-contract/src/index.ts"],
       "@libs/asset-contract": ["libs/asset-contract/src/index.ts"],

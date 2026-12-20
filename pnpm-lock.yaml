@@ -416,6 +416,9 @@ importers:
       '@better-auth/core':
         specifier: 1.7.12
         version: 1.7.12(@better-auth/utils@0.5.0)(@better-fetch/fetch@1.3.2)(@opentelemetry/api@1.9.1)(better-call@1.4.4(zod@4.6.7))(jose@6.2.13)(kysely@0.28.17)(nanostores@1.3.0)
+      '@better-auth/electron':
+        specifier: 1.7.12
+        version: 1.7.12(3718121698229806f7d5654319f0972d)
       '@better-auth/expo':
         specifier: 1.7.12
         version: 1.7.12(1508e2e095769dc9d46e6b3c2e80c0ae)
@@ -1297,10 +1300,10 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@wxt-dev/auto-icons':
         specifier: 1.1.2
-        version: 1.1.2(@types/node@24.12.2)(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))))
+        version: 1.1.2(@types/node@24.12.2)(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)))
       '@wxt-dev/module-react':
         specifier: ^1.2.2
-        version: 1.2.2(babel-plugin-react-compiler@1.0.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))))
+        version: 1.2.2(babel-plugin-react-compiler@1.0.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)))
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
@@ -1318,7 +1321,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@26.1.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))
       wxt:
         specifier: ^0.21.4
-        version: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1)))
+        version: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0))
 
   apps/mobile:
     dependencies:
@@ -2743,6 +2746,23 @@ packages:
       drizzle-orm: ^0.45.2 || >=1.0.0-rc.1 <2.0.0
     peerDependenciesMeta:
       drizzle-orm:
+        optional: true
+
+  '@better-auth/electron@1.7.12':
+    resolution: {integrity: sha512-qB+/ZZ9BNswOuODDDWzJ6Ah6cFH30wyFj6SJi87bUBlh+xJz2OcrN2lYRbgHdgVIRpluTiJR8NScsysO7pQ0iw==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      '@better-auth/core': ^1.7.12
+      '@better-auth/utils': ^0.4.2 || ^0.5.0
+      '@better-fetch/fetch': 1.3.2
+      better-auth: ^1.7.12
+      better-call: 1.4.4
+      conf: ^15.0.2
+      electron: '>=36.0.0'
+    peerDependenciesMeta:
+      conf:
+        optional: true
+      electron:
         optional: true
 
   '@better-auth/expo@1.7.12':
@@ -21146,6 +21166,17 @@ snapshots:
       '@better-auth/core': 1.7.12(@better-auth/utils@0.5.0)(@better-fetch/fetch@1.3.2)(@opentelemetry/api@1.9.1)(better-call@1.4.4(zod@4.6.7))(jose@6.2.13)(kysely@0.28.17)(nanostores@1.3.0)
       '@better-auth/utils': 0.5.0
 
+  '@better-auth/electron@1.7.12(3718121698229806f7d5654319f0972d)':
+    dependencies:
+      '@better-auth/core': 1.7.12(@better-auth/utils@0.5.0)(@better-fetch/fetch@1.3.2)(@opentelemetry/api@1.9.1)(better-call@1.4.4(zod@4.6.7))(jose@6.2.13)(kysely@0.28.17)(nanostores@1.3.0)
+      '@better-auth/utils': 0.5.0
+      '@better-fetch/fetch': 1.3.2
+      better-auth: 1.7.12(@opentelemetry/api@1.9.1)(@prisma/client@7.8.0(prisma@7.10.1(@types/node@24.12.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(better-sqlite3@12.11.1)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(typescript@6.0.3))(@tanstack/react-start@1.168.61(crossws@0.4.4(srvx@0.11.13))(esbuild@0.27.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1))(mongodb@7.9.1(socks@2.8.7))(mysql2@3.22.0(@types/node@24.12.2))(pg@8.16.3)(prisma@7.10.1(@types/node@24.12.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(better-sqlite3@12.11.1)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@1.9.17)(vitest@5.1.2)
+      better-call: 1.4.4(zod@4.6.7)
+      zod: 4.6.7
+    optionalDependencies:
+      electron: 42.11.18
+
   '@better-auth/expo@1.7.12(1508e2e095769dc9d46e6b3c2e80c0ae)':
     dependencies:
       '@better-auth/core': 1.7.12(@better-auth/utils@0.5.0)(@better-fetch/fetch@1.3.2)(@opentelemetry/api@1.9.1)(better-call@1.4.4(zod@4.6.7))(jose@6.2.13)(kysely@0.28.17)(nanostores@1.3.0)
@@ -29707,11 +29738,11 @@ snapshots:
       expect: 30.5.2
     optional: true
 
-  '@wxt-dev/auto-icons@1.1.2(@types/node@24.12.2)(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))))':
+  '@wxt-dev/auto-icons@1.1.2(@types/node@24.12.2)(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)))':
     dependencies:
       defu: 6.1.5
       sharp: 0.35.5(@types/node@24.12.2)
-      wxt: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1)))
+      wxt: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0))
     transitivePeerDependencies:
       - '@types/node'
 
@@ -29720,11 +29751,11 @@ snapshots:
       '@types/filesystem': 0.0.36
       '@types/har-format': 1.2.16
 
-  '@wxt-dev/module-react@1.2.2(babel-plugin-react-compiler@1.0.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))))':
+  '@wxt-dev/module-react@1.2.2(babel-plugin-react-compiler@1.0.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)))':
     dependencies:
       '@vitejs/plugin-react': 6.1.1(babel-plugin-react-compiler@1.0.0)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))
       vite: 8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1)
-      wxt: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1)))
+      wxt: 0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0))
     transitivePeerDependencies:
       - '@rolldown/plugin-babel'
       - babel-plugin-react-compiler
@@ -39783,7 +39814,7 @@ snapshots:
 
   unicorn-magic@0.3.0: {}
 
-  unimport@6.5.0(esbuild@0.27.2)(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))):
+  unimport@6.5.0(esbuild@0.27.2)(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)):
     dependencies:
       acorn: 8.19.0
       escape-string-regexp: 5.0.0
@@ -39797,7 +39828,7 @@ snapshots:
       scule: 1.3.0
       strip-literal: 4.0.0
       tinyglobby: 0.2.17
-      unplugin: 3.4.0(esbuild@0.27.2)(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1)))
+      unplugin: 3.4.0(esbuild@0.27.2)(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0))
       unplugin-utils: 0.3.2
     optionalDependencies:
       oxc-parser: 0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
@@ -39840,7 +39871,7 @@ snapshots:
       pathe: 2.0.3
       picomatch: 4.0.7
 
-  unplugin@3.4.0(esbuild@0.27.2)(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))):
+  unplugin@3.4.0(esbuild@0.27.2)(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       picomatch: 4.0.7
@@ -39849,7 +39880,7 @@ snapshots:
       esbuild: 0.27.2
       rolldown: 1.2.19
       vite: 8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1)
-      webpack: 5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))
+      webpack: 5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)
 
   unplugin@3.4.0(esbuild@0.27.2)(rolldown@1.2.19)(vite@8.3.7(@types/node@26.6.5)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.0))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))):
     dependencies:
@@ -40653,7 +40684,7 @@ snapshots:
       is-wsl: 3.1.1
       powershell-utils: 0.2.1
 
-  wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1))):
+  wxt@0.21.4(esbuild@0.27.2)(eslint@10.9.1(jiti@2.7.0))(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(typescript@6.0.3)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0)):
     dependencies:
       '@1natsu/wait-element': 4.2.0
       '@aklinker1/rollup-plugin-visualizer': 5.12.0
@@ -40683,7 +40714,7 @@ snapshots:
       tiny-open: 1.3.0
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
-      unimport: 6.5.0(esbuild@0.27.2)(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0(js-yaml@4.3.2)(json5@2.2.3)(webpack-dev-server@5.2.6)(webpack@5.108.1)))
+      unimport: 6.5.0(esbuild@0.27.2)(oxc-parser@0.120.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(rolldown@1.2.19)(vite@8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1))(webpack@5.108.1(@swc/core@1.15.8(@swc/helpers@0.5.21))(esbuild@0.27.2)(postcss@8.5.18)(webpack-cli@7.1.0))
       vite: 8.3.7(@types/node@24.12.2)(esbuild@0.27.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.100.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1)
     optionalDependencies:
       eslint: 10.9.1(jiti@2.7.0)

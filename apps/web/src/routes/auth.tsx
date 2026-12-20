@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
-import { DEVICE_APPROVAL_PREFIX } from '@libs/auth-contract'
+import { DESKTOP_SIGN_IN_PATH, DEVICE_APPROVAL_PREFIX } from '@libs/auth-contract'
 import { useTranslation } from '@libs/i18n'
 import { authClient, GoLink, pathsConfig } from '@libs/studio'
 import { Icons } from '@libs/ui-web'
@@ -22,6 +22,9 @@ export const Route = createFileRoute('/auth')({
         search: { redirectTo: location.pathname, invitationId: undefined, email: undefined }
       })
     }
+
+    // 桌面端经浏览器登录的页面：已登录时确认账号，未登录时由页面自己带去登录。
+    if (location.pathname === DESKTOP_SIGN_IN_PATH) return
 
     if (session?.user) {
       // 已登录用户直接进入产品首页

@@ -16,6 +16,7 @@
       "@libs/payload": ["libs/payload/src/index.ts"],
       "@libs/auth-client-web": ["libs/auth-client-web/src/index.ts"],
       "@libs/auth-contract": ["libs/auth-contract/src/index.ts"],
+      "@libs/auth-contract/desktop": ["libs/auth-contract/src/desktop.ts"],
       "@libs/billing-contract": ["libs/billing-contract/src/index.ts"],
       "@libs/asset-contract": ["libs/asset-contract/src/index.ts"],
       "@libs/doc-schema": ["libs/doc-schema/src/index.ts"],

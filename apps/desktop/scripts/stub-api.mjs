@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 
 import { Hocuspocus } from '@hocuspocus/server'
@@ -78,6 +78,8 @@ export async function startStubApi(port = 0) {
     assets: [],
     uploads: new Map(),
     docs: new Map(),
+    /** 网页为桌面端登录发出的一次性代码：代码 -> 那次登录的 state 与 challenge。 */
+    desktopCodes: new Map(),
     /** 为 true 时协作服务连不上，其他接口照常。 */
     collabDown: false,
     /** 每个请求一条："METHOD path"。 */
@@ -173,6 +175,30 @@ export async function startStubApi(port = 0) {
         response,
         200,
         { redirect: Boolean(body.callbackURL), url: body.callbackURL, token: 'stub-session', user: USER },
+        { 'Set-Cookie': `${SESSION_COOKIE}=stub-session; Path=/; HttpOnly; SameSite=Lax` }
+      )
+    }
+    // 浏览器登录的最后一步：应用用一次性代码换会话。和真实服务端一样，代码只能用一次，
+    // 并且要带上发起登录的那个应用才有的密钥（PKCE）。
+    if (route === 'POST /api/auth/electron/token') {
+      const body = JSON.parse((await readBody(request)).toString() || '{}')
+      if (request.headers.origin !== base) {
+        state.violations.push(`desktop code exchange from origin ${request.headers.origin}`)
+        return json(response, 403, { message: 'Invalid origin', code: 'INVALID_ORIGIN' })
+      }
+      const issued = state.desktopCodes.get(body.token)
+      state.desktopCodes.delete(body.token)
+      if (!issued) return json(response, 404, { message: 'Invalid or expired token.', code: 'INVALID_TOKEN' })
+      const challenge = createHash('sha256')
+        .update(String(body.code_verifier ?? ''))
+        .digest('base64url')
+      if (issued.state !== body.state || issued.codeChallenge !== challenge)
+        return json(response, 400, { message: 'Invalid code verifier', code: 'INVALID_CODE_VERIFIER' })
+      state.signedIn = true
+      return json(
+        response,
+        200,
+        { token: 'stub-session', user: USER },
         { 'Set-Cookie': `${SESSION_COOKIE}=stub-session; Path=/; HttpOnly; SameSite=Lax` }
       )
     }
@@ -350,6 +376,14 @@ export async function startStubApi(port = 0) {
     base,
     state,
     credentials: { email: USER.email, password: 'correct-horse-battery' },
+    desktop: {
+      /** 扮演网页：人在浏览器里登录并确认后，服务端为这次登录发出一次性代码。 */
+      approve({ state: attempt, codeChallenge }) {
+        const code = randomBytes(24).toString('hex').slice(0, 32)
+        state.desktopCodes.set(code, { state: attempt, codeChallenge })
+        return code
+      }
+    },
     collab: {
       url: `ws://127.0.0.1:${server.address().port}/collab`,
       token: COLLAB_TOKEN,

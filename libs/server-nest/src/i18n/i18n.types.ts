@@ -567,6 +567,32 @@ export type I18nTranslations = {
             };
             "failed": string;
         };
+        "desktop": {
+            "title": string;
+            "description": string;
+            "account": string;
+            "warning": string;
+            "continue": string;
+            "checking": string;
+            "redirecting": string;
+            "signInFirst": string;
+            "signIn": string;
+            "handed": {
+                "title": string;
+                "description": string;
+                "retry": string;
+            };
+            "invalid": {
+                "title": string;
+                "description": string;
+            };
+            "failed": string;
+            "app": {
+                "waiting": string;
+                "failed": string;
+                "unavailable": string;
+            };
+        };
     };
     "billing": {
         "currency": string;

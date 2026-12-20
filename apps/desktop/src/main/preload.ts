@@ -1,8 +1,10 @@
 import type { ElectronWindowAPI } from './ipc-api'
+import type { BrowserSignInOutcome } from '~/shared/browser-sign-in'
 import type { UpdateState } from '~/shared/updates'
 
 import { contextBridge, ipcRenderer } from 'electron'
 
+import { browserSignInChannels } from '~/shared/browser-sign-in'
 import { updateChannels } from '~/shared/updates'
 
 contextBridge.exposeInMainWorld('electronAPI', {
@@ -16,6 +18,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
       ipcRenderer.on(updateChannels.changed, listener)
       return () => {
         ipcRenderer.removeListener(updateChannels.changed, listener)
+      }
+    }
+  },
+  browserSignIn: {
+    start: (provider: string) => ipcRenderer.invoke(browserSignInChannels.start, provider),
+    onFinished: (callback: (outcome: BrowserSignInOutcome) => void) => {
+      const listener = (_: Electron.IpcRendererEvent, outcome: BrowserSignInOutcome) => callback(outcome)
+      ipcRenderer.on(browserSignInChannels.finished, listener)
+      return () => {
+        ipcRenderer.removeListener(browserSignInChannels.finished, listener)
       }
     }
   },
