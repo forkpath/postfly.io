@@ -186,6 +186,15 @@ export function AssetDetailScreen({ id }: { id: string }) {
           </Button>
         )}
 
+        {detail.type === 'doc' && detail.status === 'ready' && (
+          <Button
+            testID="asset-detail-open-doc"
+            onPress={() => router.navigate(pathsConfig.dashboard.user.doc(detail.id))}
+          >
+            <Icons.FileText size={16} className="text-primary-foreground" />
+            <Text>{t('library.detail.openDoc')}</Text>
+          </Button>
+        )}
         {detail.versions.length > 0 && (
           <Button testID="asset-detail-open" disabled={opening} onPress={() => void open(detail)}>
             <Icons.Download size={16} className="text-primary-foreground" />

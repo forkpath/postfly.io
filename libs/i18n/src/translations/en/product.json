@@ -299,7 +299,8 @@
       "sourcePage": "Saved from",
       "size": "Size",
       "open": "Open original",
-      "openFailed": "Couldn't open the file. Try again."
+      "openFailed": "Couldn't open the file. Try again.",
+      "openDoc": "Open document"
     },
     "source": {
       "upload": "Upload",
@@ -552,7 +553,8 @@
       "code": "Code",
       "link": "Link",
       "linkPrompt": "Link address",
-      "comment": "Comment"
+      "comment": "Comment",
+      "undo": "Undo"
     },
     "share": {
       "button": "Share",
@@ -637,6 +639,8 @@
       },
       "failed": "That didn't go through. Try again.",
       "loadFailed": "Couldn't load the comments."
-    }
+    },
+    "fallbackTitle": "Document",
+    "rejectedOnPhone": "The connection was refused. Go back and open the document again."
   }
 }

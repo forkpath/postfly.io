@@ -36,6 +36,7 @@
       "@libs/platform-contract": ["libs/platform-contract/src/index.ts"],
       "@libs/asset-contract": ["libs/asset-contract/src/index.ts"],
       "@libs/doc-schema": ["libs/doc-schema/src/index.ts"],
+      "@libs/doc-schema/collab": ["libs/doc-schema/src/collab.ts"],
       "@libs/doc-schema/server": ["libs/doc-schema/src/server.ts"],
       "@libs/workflow-contract": ["libs/workflow-contract/src/index.ts"],
       "@libs/channel-contract": ["libs/channel-contract/src/index.ts"],

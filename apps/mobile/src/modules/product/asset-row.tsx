@@ -19,7 +19,7 @@ const TYPE_ICON: Record<AssetType, Icon> = {
   doc: Icons.FileText
 }
 
-/** 列表里的一条资产（Library、Home 共用）：缩略图、标题、类型和状态；点开进详情。 */
+/** 列表里的一条资产（Library、Home 共用）：缩略图、标题、类型和状态；点开进详情，文档进正文。 */
 export function AssetRow({ asset }: { asset: Asset }) {
   const { t } = useTranslation('product')
   const TypeIcon = TYPE_ICON[asset.type]
@@ -35,7 +35,14 @@ export function AssetRow({ asset }: { asset: Asset }) {
       testID={`asset-${asset.status}`}
       accessibilityRole="button"
       accessibilityLabel={t('library.open', { title: asset.title })}
-      onPress={() => router.navigate(pathsConfig.dashboard.user.asset(asset.id))}
+      // 文档直接打开正文；其他类型进详情。
+      onPress={() =>
+        router.navigate(
+          asset.type === 'doc' && asset.status === 'ready'
+            ? pathsConfig.dashboard.user.doc(asset.id)
+            : pathsConfig.dashboard.user.asset(asset.id)
+        )
+      }
       className="flex-row items-center gap-3 px-6 py-3 active:opacity-70"
     >
       <View className="bg-muted size-12 items-center justify-center overflow-hidden rounded-2xl">

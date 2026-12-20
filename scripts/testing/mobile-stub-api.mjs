@@ -1,7 +1,12 @@
 import { createServer } from 'node:http'
+import { connect } from 'node:net'
 import { pathToFileURL } from 'node:url'
 
-// 移动端端到端测试用的服务端替身：只实现登录、工作区、Library（浏览、搜索、筛选、详情）用到的接口。
+import { Server as CollabServer } from '@hocuspocus/server'
+import * as Y from 'yjs'
+
+// 移动端端到端测试用的服务端替身：只实现登录、工作区、Library（浏览、搜索、筛选、详情）和打开文档用到的接口。
+// 文档的正文走真实的协作协议：/collab 后面是一台真的协作服务器（只在内存里），应用连上来、同步、编辑都是真的。
 // 它按真实服务端的规矩检查请求：业务接口必须带登录时发下去的会话 cookie，否则 401。
 // 这样模拟器上测到的是应用真实的登录、cookie 保存和请求代码。会话只看请求带来的 cookie，
 // 替身自己不记「谁登录了」：应用数据被清空后的下一个流程自然就是未登录。
@@ -11,6 +16,12 @@ const ORGANIZATION_ID = 'org_mobile_e2e'
 const DAY = 24 * 60 * 60 * 1000
 
 export const MOBILE_STUB_CREDENTIALS = { email: 'mobile@example.test', password: 'correct-horse-battery' }
+
+/** 种子文档「Studio notes」的正文，和协作令牌的内容。 */
+export const MOBILE_STUB_DOC_TEXT = 'Notes from the studio session'
+const COLLAB_TOKEN = 'stub-collab-token'
+/** 与 `@libs/doc-schema` 的 DOC_FRAGMENT 一致：编辑器从这个片段读写正文。 */
+const DOC_FRAGMENT = 'default'
 
 const USER = {
   id: 'user_mobile_e2e',
@@ -133,7 +144,9 @@ export async function startMobileStubApi(port = 0) {
     /** 替身没有实现的请求（返回了 404）：流程失败时先看这里。 */
     unknown: [],
     /** 不该出现的请求（例如业务接口没带会话 cookie）。结束前断言为空。 */
-    violations: []
+    violations: [],
+    /** 每篇打开过的文档当前的正文（纯文本），键是协作文档名。应用里的编辑会出现在这里。 */
+    docs: {}
   }
   let base = ''
   let assets = []
@@ -234,8 +247,34 @@ export async function startMobileStubApi(port = 0) {
       }
       if (route === 'GET /api/v1/billing/me') return ok(response, [])
       const scope = `/api/v1/organizations/${ORGANIZATION_ID}`
-      if (request.method !== 'GET' || !url.pathname.startsWith(`${scope}/`)) return missing(response, route)
+      if (!url.pathname.startsWith(`${scope}/`)) return missing(response, route)
       const rest = url.pathname.slice(scope.length)
+      // 文档：能不能打开、以什么角色，以及连接协作服务用的令牌。
+      const doc = /^\/docs\/([^/]+)(\/collab-token)?$/.exec(rest)
+      const docAsset = doc ? assets.find(asset => asset.id === doc[1] && asset.type === 'doc') : undefined
+      if (docAsset && doc[2] && request.method === 'POST')
+        return ok(response, {
+          token: COLLAB_TOKEN,
+          expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+          documentName: `doc:${ORGANIZATION_ID}:${docAsset.id}`,
+          role: 'owner',
+          user: { id: USER.id, name: USER.name, image: null, color: '#5B7F3A' }
+        })
+      if (docAsset && !doc[2] && request.method === 'GET')
+        return ok(response, {
+          id: docAsset.id,
+          title: docAsset.title,
+          projectId: docAsset.projectId,
+          workspaceRole: 'editor',
+          role: 'owner',
+          wordCount: MOBILE_STUB_DOC_TEXT.split(' ').length,
+          contentUpdatedAt: docAsset.updatedAt,
+          deletedAt: null,
+          members: [{ userId: USER.id, name: USER.name, email: USER.email, image: null, role: 'owner' }],
+          createdAt: docAsset.createdAt,
+          updatedAt: docAsset.updatedAt
+        })
+      if (request.method !== 'GET') return missing(response, route)
       if (rest === '/assets') {
         const limit = Number(url.searchParams.get('limit') ?? 50)
         return ok(response, { items: filterAssets(assets, url.searchParams).slice(0, limit), nextCursor: null })
@@ -267,6 +306,48 @@ export async function startMobileStubApi(port = 0) {
     return missing(response, route)
   }
 
+  // 协作服务器只听本机的另一个端口；应用只知道替身的地址，所以 /collab 的 WebSocket 升级原样转过去。
+  const textOf = document =>
+    document
+      .getXmlFragment(DOC_FRAGMENT)
+      .toArray()
+      .map(node => node.toString().replace(/<[^>]+>/g, ''))
+      .join('\n')
+  const collab = new CollabServer({
+    quiet: true,
+    port: 0,
+    address: '127.0.0.1',
+    stopOnSignals: false,
+    async onAuthenticate({ token }) {
+      if (token !== COLLAB_TOKEN) throw Object.assign(new Error('bad token'), { reason: 'rejected' })
+    },
+    async onLoadDocument({ document, documentName }) {
+      const paragraph = new Y.XmlElement('paragraph')
+      paragraph.insert(0, [new Y.XmlText(MOBILE_STUB_DOC_TEXT)])
+      document.getXmlFragment(DOC_FRAGMENT).insert(0, [paragraph])
+      state.docs[documentName] = textOf(document)
+      return document
+    },
+    async onChange({ document, documentName }) {
+      state.docs[documentName] = textOf(document)
+    }
+  })
+  await collab.listen()
+  const collabPort = collab.address.port
+  server.on('upgrade', (request, socket, head) => {
+    if (!request.url?.startsWith('/collab')) return socket.destroy()
+    state.requests.push({ method: 'UPGRADE', path: '/collab', query: '', session: hasSession(request) })
+    const upstream = connect(collabPort, '127.0.0.1', () => {
+      const headers = Object.entries(request.headers).map(([name, value]) => `${name}: ${value}`)
+      upstream.write(`GET ${request.url} HTTP/1.1\r\n${headers.join('\r\n')}\r\n\r\n`)
+      upstream.write(head)
+      socket.pipe(upstream)
+      upstream.pipe(socket)
+    })
+    upstream.on('error', () => socket.destroy())
+    socket.on('error', () => upstream.destroy())
+  })
+
   await new Promise((resolveReady, reject) => {
     server.once('error', reject)
     server.listen(port, '127.0.0.1', resolveReady)
@@ -278,6 +359,7 @@ export async function startMobileStubApi(port = 0) {
     port: server.address().port,
     state,
     async close() {
+      await collab.destroy()
       server.closeAllConnections()
       await new Promise(resolveClosed => server.close(resolveClosed))
     }

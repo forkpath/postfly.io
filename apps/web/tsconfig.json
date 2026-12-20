@@ -11,6 +11,7 @@
       "@libs/billing-contract": ["libs/billing-contract/src/index.ts"],
       "@libs/asset-contract": ["libs/asset-contract/src/index.ts"],
       "@libs/doc-schema": ["libs/doc-schema/src/index.ts"],
+      "@libs/doc-schema/collab": ["libs/doc-schema/src/collab.ts"],
       "@libs/platform-contract": ["libs/platform-contract/src/index.ts"],
       "@libs/common": ["libs/common/src/index.ts"],
       "@libs/payload": ["libs/payload/src/index.ts"],

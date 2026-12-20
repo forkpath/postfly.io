@@ -454,6 +454,10 @@ try {
   for (const parameter of ['q=', 'projectId=', 'types='])
     if (!listed.some(request => request.query.includes(parameter)))
       throw new Error(`The signed-in Library flow never listed assets with ${parameter}`)
+  // The document flow typed into the editor; the words must have reached the collaboration server.
+  const documents = Object.values(stub.state.docs)
+  if (!documents.some(text => text.includes('typed on the phone')))
+    throw new Error(`What was typed into the document never reached the server: ${JSON.stringify(documents)}`)
   if (violations.length > 0) throw new Error(`Requests the server would refuse: ${violations.join('; ')}`)
   passed = !interrupted
 } catch (error) {
