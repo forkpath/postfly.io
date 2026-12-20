@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { router } from 'expo-router'
 import { FlatList, RefreshControl, View } from 'react-native'
 
 import { contentKeys, contentMutations } from '@libs/api-client'
-import { logger } from '@libs/common'
 import { useTranslation } from '@libs/i18n'
 import { Button, Icons, Skeleton, Text } from '@libs/ui-native'
 
@@ -47,16 +46,7 @@ export function ActivityScreen() {
     )
   )
   // 这一页是推在标签页上面的：返回回到来的地方；从推送直接打开时没有上一页，回 Home。
-  const back = () => {
-    // TEMPORARY (PR 94 diagnosis): remove before merge.
-    logger.info('[diag] activity back pressed', { canGoBack: router.canGoBack() })
-    return router.canGoBack() ? router.back() : router.replace(pathsConfig.dashboard.user.index)
-  }
-  // TEMPORARY (PR 94 diagnosis): remove before merge.
-  useEffect(() => {
-    logger.info('[diag] activity mounted')
-    return () => logger.info('[diag] activity unmounted')
-  }, [])
+  const back = () => (router.canGoBack() ? router.back() : router.replace(pathsConfig.dashboard.user.index))
   const items = jobs.data?.items ?? []
 
   return (
