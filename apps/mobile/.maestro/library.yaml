@@ -33,13 +33,30 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
           optional: true
 - extendedWaitUntil:
     visible:
-      id: home-empty
+      id: home-view-all
     timeout: 30000
 - runFlow:
     when:
       visible: 'Not now|Never|No thanks'
     commands:
       - tapOn: 'Not now|Never|No thanks'
+
+# Home shows what was added last; Activity opens from it and comes back.
+- extendedWaitUntil:
+    visible: '.*Harbor at dawn.*'
+    timeout: 30000
+- tapOn:
+    id: home-activity
+- extendedWaitUntil:
+    visible:
+      id: activity-empty
+    timeout: 30000
+- tapOn:
+    id: navigation-back
+- extendedWaitUntil:
+    visible:
+      id: home-view-all
+    timeout: 30000
 
 # Browse: the Library lists what the workspace holds.
 - tapOn:
