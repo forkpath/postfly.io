@@ -31,7 +31,7 @@ export const JoinPage = ({ redirectTo, invitationId, email, methods = ALL_SIGN_I
       {invitationId && <InvitationDisclaimer />}
       {oAuthProviders.length > 0 && (
         <>
-          <SocialProviders providers={oAuthProviders} redirectTo={redirectTo} />
+          <SocialProviders providers={oAuthProviders} redirectTo={redirectTo} browser={methods.browser} />
           <AuthDivider />
         </>
       )}

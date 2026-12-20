@@ -1,7 +1,10 @@
+import type { BrowserSignInAPI } from '~/shared/browser-sign-in'
 import type { UpdateAPI } from '~/shared/updates'
 
 export interface ElectronWindowAPI {
   updates: UpdateAPI
+  /** Google / GitHub sign-in, finished in the system browser (see main/browser-sign-in.ts). */
+  browserSignIn: BrowserSignInAPI
   minimize: () => void
   maximize: () => void
   unmaximize: () => void

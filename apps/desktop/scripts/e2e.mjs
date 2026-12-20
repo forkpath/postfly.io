@@ -35,6 +35,20 @@ async function launch() {
   return window
 }
 
+/** 网页交回应用的链接：与 libs/auth-contract 的 `desktopCallbackUrl` 同一格式。 */
+function callbackLink(code, state) {
+  const token = Buffer.from(JSON.stringify({ identifier: code, state })).toString('base64url')
+  return `postfly://auth/callback#token=${token}`
+}
+
+/** 像系统那样把链接交给正在运行的应用：macOS 是 open-url，其他系统是第二个实例的启动参数。 */
+async function deliverLink(link) {
+  await app.evaluate(({ app: electronApp }, url) => {
+    if (process.platform === 'darwin') electronApp.emit('open-url', { preventDefault: () => undefined }, url)
+    else electronApp.emit('second-instance', {}, [process.execPath, url], process.cwd())
+  }, link)
+}
+
 async function signIn(window) {
   await window.locator('input[type=email]').fill(stub.credentials.email)
   await window.locator('input[type=password]').fill(stub.credentials.password)
@@ -91,16 +105,71 @@ try {
   await page.screenshot({ path: path.join(reports, 'updates.png') })
   await page.keyboard.press('Escape')
 
-  // ── @m1.1 登录页只提供能在应用窗口内完成的方式：没有 Google / GitHub / 通行密钥 / 邮件链接 ──
+  // ── @m1.1 登录页：Google / GitHub 交给系统浏览器；没有通行密钥和邮件链接 ──
   await page.reload()
   await page.locator('input[type=password]').waitFor()
-  for (const name of [/google/i, /github/i, /passkey/i])
-    assert.equal(await page.getByRole('button', { name }).count(), 0, `unexpected sign-in entry ${name}`)
+  assert.equal(await page.getByRole('button', { name: /passkey/i }).count(), 0, 'unexpected passkey entry')
   assert.equal(await page.getByRole('tab', { name: /magic link/i }).count(), 0)
 
-  // ── @m1.1 登录：请求经主进程转发，会话 cookie 留在主进程 ──
-  await signIn(page)
+  // ── @m1.1 经浏览器登录：应用打开网页并带上密钥的公开一半；网页交回的一次性代码换成会话 ──
+  // 测试里不真的打开浏览器：记下应用要打开的地址，由测试扮演网页和系统的链接投递。
+  await app.evaluate(({ shell }) => {
+    globalThis.openedInBrowser = []
+    shell.openExternal = async url => {
+      globalThis.openedInBrowser.push(url)
+    }
+  })
+  const openedAttempt = async count => {
+    const opened = await until(async () => {
+      const urls = await app.evaluate(() => globalThis.openedInBrowser)
+      return urls.length === count && urls
+    })
+    const url = new URL(opened[count - 1])
+    assert.equal(url.origin + url.pathname, `${stub.base}/auth/desktop`)
+    return {
+      provider: url.searchParams.get('provider'),
+      state: url.searchParams.get('state'),
+      codeChallenge: url.searchParams.get('code_challenge')
+    }
+  }
+  const exchanges = () => stub.state.requests.filter(request => request === 'POST /api/auth/electron/token').length
+
+  await page.getByRole('button', { name: /google/i }).click()
+  await page.getByTestId('browser-sign-in-waiting').waitFor()
+  const first = await openedAttempt(1)
+  assert.equal(first.provider, 'google')
+  assert.match(first.state, /^[\w-]{43}$/)
+  assert.match(first.codeChallenge, /^[\w-]{43}$/)
+
+  // 不是这次登录发起的链接（state 对不上）：应用不理会，也不去问服务端。
+  await deliverLink(callbackLink(stub.desktop.approve({ ...first, state: 'x'.repeat(43) }), 'x'.repeat(43)))
+  await page.waitForTimeout(500)
+  assert.equal(exchanges(), 0)
+  await page.getByTestId('browser-sign-in-waiting').waitFor()
+
+  // 服务端不认的代码：登录页提示失败，仍然未登录。
+  await deliverLink(callbackLink('0'.repeat(32), first.state))
+  await page.getByTestId('browser-sign-in-failed').waitFor()
+  assert.equal(exchanges(), 1)
+  assert.match(page.url(), /#\/auth\/login/)
+
+  // 重新发起：上一次的回跳作废，新的代码换到会话，窗口进入 Home。
+  await page.getByRole('button', { name: /github/i }).click()
+  const second = await openedAttempt(2)
+  assert.equal(second.provider, 'github')
+  assert.notEqual(second.state, first.state)
+  await deliverLink(callbackLink(stub.desktop.approve(first), first.state))
+  await page.waitForTimeout(500)
+  assert.equal(exchanges(), 1, 'a callback for a retired attempt must be ignored')
+  const code = stub.desktop.approve(second)
+  await deliverLink(callbackLink(code, second.state))
+  await page.waitForURL(/#\/home/)
+  assert.equal(exchanges(), 2)
   assert.equal(await page.evaluate(() => document.cookie), '', 'the session cookie must not be readable by the page')
+  // 同一个链接再来一次：代码和这次尝试都已用掉。
+  await deliverLink(callbackLink(code, second.state))
+  await page.waitForTimeout(500)
+  assert.equal(exchanges(), 2)
 
   // ── @m1.1 P-7.1 Home：最近添加与存储用量 ──
   const recent = page.getByRole('region', { name: 'Recently added' })
@@ -166,8 +235,10 @@ try {
   await app.close()
   page = await launch()
   // 会话 cookie 不跨重启保留：重新登录后回到这篇文档。
+  // @m1.1 邮箱密码登录：请求经主进程转发，会话 cookie 留在主进程。
   await page.locator('input[type=password]').waitFor()
   await signIn(page)
+  assert.equal(await page.evaluate(() => document.cookie), '', 'the session cookie must not be readable by the page')
   await page.evaluate(id => {
     window.location.hash = `#/studio/${id}`
   }, docId)
@@ -184,7 +255,9 @@ try {
   await page.reload()
   await page.getByTestId('updates-open').click()
   await page.getByTestId('updates-status').waitFor()
-  console.log('Desktop UI, preload, window IPC, sign-in, Home, upload, Library and document editing passed')
+  console.log(
+    'Desktop UI, preload, window IPC, browser sign-in, sign-in, Home, upload, Library and document editing passed'
+  )
 } catch (error) {
   for (const [i, page] of (app?.windows() ?? []).entries())
     await page.screenshot({ path: path.join(reports, `failure-${i}.png`) }).catch(() => undefined)

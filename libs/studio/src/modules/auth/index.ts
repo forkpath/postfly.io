@@ -6,6 +6,7 @@ export * from './forgot-password'
 export * from './update-password'
 export * from './join'
 export * from './device'
+export * from './desktop-sign-in'
 export * from './methods'
 
 // Layout components

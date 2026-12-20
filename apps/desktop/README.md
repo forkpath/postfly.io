@@ -59,6 +59,8 @@ Electron 下载默认使用官方源；需要镜像时仅为命令设置 `ELECTR
 
 `window.electronAPI.updates` 提供 getState/check/download/install/onStateChange；只允许当前窗口主 frame 的受信页面调用，不接受下载 URL 或任意文件参数。renderer 不可导入 Node/updater。窗口关闭时释放 IPC 订阅；应用退出时释放定时器。
 
+`window.electronAPI.browserSignIn` 把 Google / GitHub 登录交给系统浏览器：`start(provider)` 让主进程用默认浏览器打开 Web 的 `/auth/desktop`，地址上只带本次尝试的标识和一个密钥的 SHA-256，密钥留在主进程内存里；人在网页上登录并确认后，浏览器经 `postfly://auth/callback` 把一次性代码交回应用，主进程用代码、标识和密钥向服务端换会话（cookie 落在主进程的存储里，与邮箱密码登录相同），再通过 `onFinished` 告诉界面结果。应用为此改成单实例并登记 `postfly://` 链接（macOS 由安装包声明，Windows 在启动时写入）；不是自己最近一次发起的回跳一律忽略。见 `src/main/browser-sign-in.ts` 与决策 D-055。
+
 `window.electronAPI.collabEndpoint()` 返回文档实时协作的连接地址（由主进程里的服务端地址换成 `ws(s)://…/collab`）。界面来自 `app://postfly`，自定义协议承载不了 WebSocket，所以协作连接直连服务端，只用短效协作令牌鉴权，不带会话 cookie。
 
 ### 测试
@@ -72,7 +74,7 @@ pnpm ci:nx-cache-contracts
 ```
 
 - Vitest 覆盖状态机、失败重试、并发去重、IPC 来源与清理、界面动作、发布校验和上传顺序。
-- e2e 在独立测试包运行 Playwright Electron，检查 hash 登录路由/刷新、preload、窗口 IPC 和更新面板，然后登录并走一遍 Home、上传、Library 和文档协作（与另一端实时同步、协作服务断开时写入、重开应用后仍在并在恢复后合并）；仅该 profile 开启调试 Fuse。服务端由本机的替身 `scripts/stub-api.mjs` 扮演，测试包通过 `DESKTOP_TEST_API_ENDPOINT`（只接受回环地址，只对测试包生效）指向它。Linux 上可以对未打包的构建跑同一流程：`VITE_API_ENDPOINT=http://127.0.0.1:38211 pnpm nx build desktop` 后执行 `DESKTOP_E2E_UNPACKAGED=1 DESKTOP_E2E_STUB_PORT=38211 xvfb-run -a node scripts/e2e.mjs`。
+- e2e 在独立测试包运行 Playwright Electron，检查 hash 登录路由/刷新、preload、窗口 IPC 和更新面板，经浏览器登录（测试扮演浏览器和系统的链接投递：应用发起、换会话、忽略不是自己发起的回跳），然后走一遍 Home、上传、Library 和文档协作（与另一端实时同步、协作服务断开时写入、重开应用后仍在并在恢复后合并）；仅该 profile 开启调试 Fuse。服务端由本机的替身 `scripts/stub-api.mjs` 扮演，测试包通过 `DESKTOP_TEST_API_ENDPOINT`（只接受回环地址，只对测试包生效）指向它。Linux 上可以对未打包的构建跑同一流程：`VITE_API_ENDPOINT=http://127.0.0.1:38211 pnpm nx build desktop` 后执行 `DESKTOP_E2E_UNPACKAGED=1 DESKTOP_E2E_STUB_PORT=38211 xvfb-run -a node scripts/e2e.mjs`。
 - smoke 将正式安全配置的本地包复制到临时目录启动，检查 ASAR、Fuses、生产依赖与固定就绪报告。`--desktop-smoke` 只写 userData/desktop-smoke.json 的固定事实，随后退出，不接受页面或代码输入。
 - update-e2e 生成 0.1.0/0.1.1 测试包，通过本地 HTTP 验证 404、断网、确认后下载、校验失败与重试。Windows 实际安装 A、升级到 B 并重新启动，核对版本与原有 userData，最后停止本次测试进程并清理安装目录和缓存；macOS 未签名环境只验证真实检查和下载。
 - macOS 完整安装升级必须使用同一 Developer ID 签名、公证的 A/B 版本和 staging HTTPS 更新源，检查 B 的版本、重启以及原有 userData。无签名凭据不能宣称通过此项。
