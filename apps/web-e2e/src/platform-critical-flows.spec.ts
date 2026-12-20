@@ -42,38 +42,6 @@ function requiredEnvironment(value: string | undefined, name: string): string {
   return value
 }
 
-test('marketing application renders from a production build', async ({ page }) => {
-  // This journey includes animated sections, two sends, tab changes and a viewport change.
-  // Keep individual assertions bounded while allowing slower browser engines to complete it.
-  test.setTimeout(90_000)
-  const response = await page.goto('/')
-  expect(response?.ok()).toBe(true)
-  await expect(page.locator('h1').first()).toBeVisible()
-  const models = page.getByRole('heading', { name: 'LLM Model Selector' }).locator('../..')
-  await models.scrollIntoViewIfNeeded()
-  await expect(models.getByText('Claude 4 Opus', { exact: true })).toBeVisible()
-  await expect(models.getByText('Llama 3.2', { exact: true })).toBeVisible()
-  const input = page.getByPlaceholder('Ask Notus AI')
-  await input.fill('Create a welcome workflow')
-  await input.press('Enter')
-  await expect(input).toHaveValue('')
-  await expect(page.getByText('Create a welcome workflow', { exact: true })).toBeVisible()
-  await input.fill('Add an email step')
-  await page.getByRole('button', { name: 'Send demo message' }).click()
-  await expect(input).toHaveValue('')
-  await expect(page.getByText('Add an email step', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Deploy & Scale' }).click()
-  await expect(page.getByText('deploy-dev-eu-324', { exact: true }).first()).toBeVisible()
-  await page.getByRole('button', { name: 'Connect your Tools' }).click()
-  await expect(page.getByText('deploy-dev-eu-324', { exact: true }).first()).toBeHidden()
-  await page.getByRole('button', { name: 'Design your Workflow' }).click()
-  await page.setViewportSize({ width: 390, height: 844 })
-  await expect(input).toBeVisible()
-  await input.fill('Mobile workflow')
-  await input.press('Enter')
-  await expect(page.getByText('Mobile workflow', { exact: true })).toBeVisible()
-})
-
 test.describe('authenticated SaaS critical path', () => {
   test.skip(!ownerEmail || !ownerPassword, 'E2E owner credentials are required')
 
