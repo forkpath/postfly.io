@@ -237,6 +237,7 @@ packageExtensions:
     peerDependencies:
       '@react-native-menu/menu': 2.4.0
 patchedDependencies:
+  '@wxt-dev/auto-icons@1.1.2': patches/@wxt-dev__auto-icons@1.1.2.patch
   braces@3.0.3: patches/braces@3.0.3.patch
   http-cache-semantics@4.2.0: patches/http-cache-semantics@4.2.0.patch
   nestjs-i18n@10.8.5: patches/nestjs-i18n@10.8.5.patch

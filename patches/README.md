@@ -62,3 +62,12 @@ to `any` and fail typecheck. The patch imports the same types from
 
 Remove the patch when a nestjs-i18n release imports from the package root, after
 `server-nest:typecheck` and the engine build pass without it.
+
+## @wxt-dev/auto-icons 1.1.2
+
+The module creates `<outDir>/icons` with `mkdir(...)` but does not wait for it before writing
+the first icon. When the write wins the race the extension build fails with
+`icons/128.png: unable to open for write ... No such file or directory` (seen in CI on
+2026-12-20 in `extension:build-edge`). The patch adds the missing `await`; nothing else changes.
+
+Remove the patch when a published version awaits the directory, after `extension:build` passes.
