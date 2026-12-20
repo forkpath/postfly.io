@@ -67,6 +67,25 @@
       "linkFailed": "The link couldn't be opened. The site may be down or may not allow it."
     }
   },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "Nothing yet. You'll hear here when a link you shared or a video you saved is ready.",
+    "loading": "Loading…",
+    "loadFailed": "Notifications could not be loaded.",
+    "unread_one": "{{count}} unread notification",
+    "unread_other": "{{count}} unread notifications",
+    "new": "New",
+    "untitled": "Untitled",
+    "open": "Open",
+    "succeeded": {
+      "link": "Saved to your Library.",
+      "video": "The video is in your Library."
+    },
+    "failed": {
+      "link": "The link couldn't be saved.",
+      "video": "The video couldn't be saved."
+    }
+  },
   "home": {
     "recent": "Recently added",
     "viewAll": "View all",

@@ -16,9 +16,11 @@ import type {
   Job,
   ListAssetsRes,
   ListJobsRes,
+  ListNotificationsRes,
   ListProjectsRes,
   ListSavedViewsRes,
   ListTagsRes,
+  MarkNotificationsReadRes,
   Project,
   RegisterPushDeviceReq,
   SavedView,
@@ -139,7 +141,8 @@ export const contentKeys = {
   jobList: (organizationId: string, filter: JobListFilter = {}) =>
     [...contentKeys.jobs(organizationId), 'list', filter] as const,
   job: (organizationId: string, id: string) => [...contentKeys.jobs(organizationId), 'detail', id] as const,
-  usage: (organizationId: string) => [...contentKeys.organization(organizationId), 'usage'] as const
+  usage: (organizationId: string) => [...contentKeys.organization(organizationId), 'usage'] as const,
+  notifications: (organizationId: string) => [...contentKeys.organization(organizationId), 'notifications'] as const
 } as const
 
 export type ContentKeys = typeof contentKeys
@@ -271,6 +274,16 @@ export const contentQueries = {
   usage: createQueryOptionsWithParams<Usage, Error, Usage, OrganizationScope>((api, params) => ({
     queryKey: contentKeys.usage(params.organizationId),
     queryFn: () => contentRequests.getUsage(api, params)
+  })),
+  /** What this person was told about their finished jobs, newest first, with the unread count. */
+  notifications: createQueryOptionsWithParams<
+    ListNotificationsRes,
+    Error,
+    ListNotificationsRes,
+    OrganizationScope & { limit?: number }
+  >((api, params) => ({
+    queryKey: contentKeys.notifications(params.organizationId),
+    queryFn: () => contentRequests.listNotifications(api, params)
   }))
 }
 
@@ -300,6 +313,13 @@ export const contentMutations = {
         await api.post<unknown>(`${base(organizationId)}/assets/batch`, assetBatchReqSchema.parse(data))
       )
   ),
+  /** Marks the named notifications read, or every unread one without `ids`. */
+  markNotificationsRead: createMutationWithParamsFactory<
+    MarkNotificationsReadRes,
+    Error,
+    { ids?: string[] },
+    OrganizationScope
+  >((api, { ids }, { organizationId }) => contentRequests.markNotificationsRead(api, { organizationId, ids })),
   /** 把一个失败的任务重新排队；只有 failed 状态可以重试。 */
   retryJob: createMutationWithParamsFactory<Job, Error, { id: string }, OrganizationScope>(
     async (api, { id }, { organizationId }) =>
