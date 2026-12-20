@@ -246,13 +246,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # A single refused or dropped connection used to fail the whole release at the upload step.
-      # Probe first and wait out a short network blip; when the port really stays closed, say from
+      # Probe first and wait out a network blip; when the port really stays closed, say from
       # which address the runner tried, so it can be matched against the host's logs.
+      # On 2026-12-20 the staging host dropped a runner's connections for three minutes
+      # while its own sshd logged nothing (filtered before the host), so wait up to ten minutes.
       - name: Wait for the SSH port to answer
         run: |
-          for attempt in 1 2 3 4 5 6; do
+          for attempt in $(seq 1 20); do
             if timeout 10 bash -c 'exec 3<>"/dev/tcp/$DEPLOY_HOST/$DEPLOY_PORT"' 2>/dev/null; then exit 0; fi
-            echo "The SSH port did not answer (attempt $attempt of 6)"
+            echo "$(date -u +%H:%M:%S) The SSH port did not answer (attempt $attempt of 20)"
             sleep 20
           done
           address="$(curl -fsS --max-time 10 https://checkip.amazonaws.com || echo unknown)"
