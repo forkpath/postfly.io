@@ -26,6 +26,8 @@
       "@libs/ui-native": ["libs/ui-native/src/index.ts"],
       "@libs/api-client": ["libs/api-client/src/index.ts"],
       "@libs/asset-contract": ["libs/asset-contract/src/index.ts"],
+      "@libs/doc-schema": ["libs/doc-schema/src/index.ts"],
+      "@libs/doc-schema/collab": ["libs/doc-schema/src/collab.ts"],
       "@libs/api-core": ["libs/api-core/src/index.ts"],
       "@libs/payload": ["libs/payload/src/index.ts"],
       "@libs/analytics": ["libs/analytics/src/index.ts"],

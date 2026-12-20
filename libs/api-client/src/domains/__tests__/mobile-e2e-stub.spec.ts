@@ -2,8 +2,13 @@ import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
 import type { ChildProcess } from 'node:child_process'
 
+import { collabDocumentName } from '@libs/asset-contract'
+import { DOC_FRAGMENT } from '@libs/doc-schema'
+import { createCollabSession } from '@libs/doc-schema/collab'
+
 import { createClient } from '../../lib/client'
 import { contentRequests } from '../content'
+import { docRequests } from '../docs'
 
 // The simulator flows (apps/mobile/.maestro) run against scripts/testing/mobile-stub-api.mjs, and
 // each try on a simulator costs a CI run. This spec asks that stand-in what the Library screen
@@ -95,5 +100,40 @@ describe('mobile e2e stand-in server, asked through the content requests', () =>
 
     expect(detail.title).toBe('Harbor at dawn')
     expect(detail.versions.map(version => version.kind)).toEqual(['original'])
+  })
+
+  it('opens the seeded document over the real collaboration protocol and takes an edit', async () => {
+    const api = client(cookie)
+    const notes = (await contentRequests.listAssets(api, { ...scope, types: ['doc'] })).items[0]
+    const doc = await docRequests.get(api, { ...scope, id: notes?.id ?? '' })
+    expect(doc).toMatchObject({ title: 'Studio notes', role: 'owner', deletedAt: null })
+
+    const session = createCollabSession({
+      endpoint: `${base.replace(/^http/, 'ws')}/collab`,
+      documentName: collabDocumentName(ORGANIZATION, doc.id),
+      fetchToken: () => docRequests.collabToken(api, { ...scope, id: doc.id }),
+      WebSocketPolyfill: WebSocket
+    })
+    try {
+      await vi.waitFor(() => expect(session.state.synced).toBe(true), { timeout: 5000 })
+      const fragment = session.document.getXmlFragment(DOC_FRAGMENT)
+      expect(session.state.canEdit).toBe(true)
+      expect(fragment.toString()).toContain('Notes from the studio session')
+
+      // What the phone types reaches the server and is confirmed.
+      const paragraph = fragment.get(0)
+      session.document.transact(() => fragment.insert(1, [paragraph.clone()]))
+      await vi.waitFor(() => expect(session.state.pendingChanges).toBe(false), { timeout: 5000 })
+      expect(fragment.length).toBe(2)
+    } finally {
+      session.destroy()
+    }
+  })
+
+  it('has no document behind an asset that is not one', async () => {
+    const api = client(cookie)
+    const [image] = (await contentRequests.listAssets(api, { ...scope, types: ['image'] })).items
+
+    await expect(docRequests.get(api, { ...scope, id: image?.id ?? '' })).rejects.toBeDefined()
   })
 })

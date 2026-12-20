@@ -67,6 +67,30 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
 - assertVisible: '.*Studio notes.*'
 - takeScreenshot: library
 
+# Open a document. Its text is not in any API response: it arrives over the collaboration
+# connection into the editor's web view, so seeing it means the whole path works.
+- tapOn: '.*Studio notes.*'
+- extendedWaitUntil:
+    visible:
+      id: doc-status-saved
+    timeout: 60000
+- extendedWaitUntil:
+    visible: '.*Notes from the studio session.*'
+    timeout: 30000
+# Type into it. The runner checks afterwards that the server's copy has these words.
+- tapOn: '.*Notes from the studio session.*'
+- inputText: ' typed on the phone'
+- extendedWaitUntil:
+    visible:
+      id: doc-status-saved
+    timeout: 30000
+- takeScreenshot: doc
+- tapOn:
+    id: navigation-back
+- extendedWaitUntil:
+    visible: '.*Harbor at dawn.*'
+    timeout: 15000
+
 # Filter by type.
 - tapOn:
     id: library-filter-video

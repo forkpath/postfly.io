@@ -299,7 +299,8 @@
       "sourcePage": "来源网页",
       "size": "大小",
       "open": "打开原文件",
-      "openFailed": "打不开这个文件，请再试一次。"
+      "openFailed": "打不开这个文件，请再试一次。",
+      "openDoc": "打开文档"
     },
     "source": {
       "upload": "上传",
@@ -552,7 +553,8 @@
       "code": "代码",
       "link": "链接",
       "linkPrompt": "链接地址",
-      "comment": "评论"
+      "comment": "评论",
+      "undo": "撤销"
     },
     "share": {
       "button": "共享",
@@ -637,6 +639,8 @@
       },
       "failed": "操作没有成功，请重试。",
       "loadFailed": "评论加载失败。"
-    }
+    },
+    "fallbackTitle": "文档",
+    "rejectedOnPhone": "连接被拒绝。请返回后重新打开这篇文档。"
   }
 }

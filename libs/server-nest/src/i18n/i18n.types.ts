@@ -2001,6 +2001,7 @@ export type I18nTranslations = {
                 "size": string;
                 "open": string;
                 "openFailed": string;
+                "openDoc": string;
             };
             "source": {
                 "upload": string;
@@ -2254,6 +2255,7 @@ export type I18nTranslations = {
                 "link": string;
                 "linkPrompt": string;
                 "comment": string;
+                "undo": string;
             };
             "share": {
                 "button": string;
@@ -2339,6 +2341,8 @@ export type I18nTranslations = {
                 "failed": string;
                 "loadFailed": string;
             };
+            "fallbackTitle": string;
+            "rejectedOnPhone": string;
         };
     };
     "validation": {
