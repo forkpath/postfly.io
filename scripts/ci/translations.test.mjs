@@ -51,3 +51,36 @@ test('every primary section has a label and, unless its page is built, an empty 
     }
   }
 })
+
+// 营销站（apps/web 的 _marketing 路由）的文案在 marketing.json 的 site 键下，英文为主、中文为辅。
+const site = locale =>
+  JSON.parse(
+    readFileSync(new URL(`../../libs/i18n/src/translations/${locale}/marketing.json`, import.meta.url), 'utf8')
+  ).site
+
+test('marketing site copy defines exactly the same keys in English and Chinese', () => {
+  assert.deepEqual(
+    entries(site('zh'))
+      .map(([key]) => key)
+      .sort(),
+    entries(site('en'))
+      .map(([key]) => key)
+      .sort()
+  )
+})
+
+test('marketing site copy has no empty value and matching placeholders', () => {
+  const english = new Map(entries(site('en')))
+  for (const [key, value] of entries(site('zh'))) {
+    const source = english.get(key)
+    assert.notEqual(value.trim(), '', `zh ${key} is empty`)
+    assert.notEqual(source.trim(), '', `en ${key} is empty`)
+    assert.deepEqual(placeholders(value), placeholders(source), `${key} placeholders differ`)
+  }
+})
+
+test('marketing site copy follows the product glossary: 追踪 for following accounts, never 订阅', () => {
+  for (const [key, value] of entries(site('zh'))) {
+    assert.ok(!value.includes('订阅'), `zh ${key} uses 订阅`)
+  }
+})

@@ -1526,6 +1526,821 @@ export type I18nTranslations = {
             };
             "copyright": string;
         };
+        "site": {
+            "nav": {
+                "product": string;
+                "pricing": string;
+                "download": string;
+                "support": string;
+                "faq": string;
+                "faqHint": string;
+                "contact": string;
+                "contactHint": string;
+                "signIn": string;
+                "startFree": string;
+                "openMenu": string;
+                "closeMenu": string;
+                "toggleTheme": string;
+                "switchLanguage": string;
+                "main": string;
+            };
+            "hero": {
+                "eyebrow": string;
+                "titleLine1": string;
+                "titleLine2": string;
+                "subtitle": string;
+                "primary": string;
+                "secondary": string;
+                "note": string;
+                "hint": string;
+                "sceneLabel": string;
+                "stages": {
+                    "collect": string;
+                    "create": string;
+                    "publish": string;
+                };
+                "sources": {
+                    "extension": string;
+                    "share": string;
+                    "camera": string;
+                    "upload": string;
+                    "tracked": string;
+                };
+                "channels": {
+                    "x": string;
+                    "xhs": string;
+                    "scheduled": string;
+                    "kit": string;
+                };
+            };
+            "proof": {
+                "title": string;
+                "stats": {
+                    "types": {
+                        "value": string;
+                        "label": string;
+                    };
+                    "clients": {
+                        "value": string;
+                        "label": string;
+                    };
+                    "ways": {
+                        "value": string;
+                        "label": string;
+                    };
+                    "interval": {
+                        "value": string;
+                        "label": string;
+                    };
+                };
+            };
+            "audience": {
+                "eyebrow": string;
+                "title": string;
+                "subtitle": string;
+                "painLabel": string;
+                "fixLabel": string;
+                "personas": {
+                    "solo": {
+                        "tab": string;
+                        "headline": string;
+                        "pain": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                        };
+                        "fix": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                        };
+                        "metricValue": string;
+                        "metricLabel": string;
+                    };
+                    "studio": {
+                        "tab": string;
+                        "headline": string;
+                        "pain": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                        };
+                        "fix": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                        };
+                        "metricValue": string;
+                        "metricLabel": string;
+                    };
+                    "team": {
+                        "tab": string;
+                        "headline": string;
+                        "pain": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                        };
+                        "fix": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                        };
+                        "metricValue": string;
+                        "metricLabel": string;
+                    };
+                };
+            };
+            "pillars": {
+                "eyebrow": string;
+                "title": string;
+                "subtitle": string;
+                "collect": {
+                    "title": string;
+                    "body": string;
+                    "points": {
+                        "a": string;
+                        "b": string;
+                        "c": string;
+                        "d": string;
+                    };
+                };
+                "create": {
+                    "title": string;
+                    "body": string;
+                    "points": {
+                        "a": string;
+                        "b": string;
+                        "c": string;
+                        "d": string;
+                    };
+                };
+                "publish": {
+                    "title": string;
+                    "body": string;
+                    "points": {
+                        "a": string;
+                        "b": string;
+                        "c": string;
+                        "d": string;
+                    };
+                };
+            };
+            "journey": {
+                "eyebrow": string;
+                "title": string;
+                "subtitle": string;
+                "play": string;
+                "pause": string;
+                "stepLabel": string;
+                "bestFor": string;
+                "steps": {
+                    "spot": {
+                        "client": string;
+                        "title": string;
+                        "body": string;
+                        "features": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                        };
+                    };
+                    "catch": {
+                        "client": string;
+                        "title": string;
+                        "body": string;
+                        "features": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                        };
+                    };
+                    "shape": {
+                        "client": string;
+                        "title": string;
+                        "body": string;
+                        "features": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                        };
+                    };
+                    "power": {
+                        "client": string;
+                        "title": string;
+                        "body": string;
+                        "features": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                        };
+                    };
+                    "ship": {
+                        "client": string;
+                        "title": string;
+                        "body": string;
+                        "features": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                        };
+                    };
+                };
+                "mock": {
+                    "saveToPostfly": string;
+                    "saved": string;
+                    "threadAuthor": string;
+                    "threadText": string;
+                    "shareSheet": string;
+                    "uploading": string;
+                    "library": string;
+                    "justAdded": string;
+                    "aiDraft": string;
+                    "draftText": string;
+                    "exporting": string;
+                    "offline": string;
+                    "workflow": string;
+                    "posted": string;
+                    "kitReady": string;
+                    "openApp": string;
+                    "friday": string;
+                };
+            };
+            "ai": {
+                "eyebrow": string;
+                "title": string;
+                "subtitle": string;
+                "cards": {
+                    "subtitles": {
+                        "title": string;
+                        "body": string;
+                        "sample": string;
+                    };
+                    "dubbing": {
+                        "title": string;
+                        "body": string;
+                    };
+                    "image": {
+                        "title": string;
+                        "body": string;
+                        "before": string;
+                        "after": string;
+                    };
+                    "speech": {
+                        "title": string;
+                        "body": string;
+                    };
+                    "writing": {
+                        "title": string;
+                        "body": string;
+                        "expand": string;
+                        "summarize": string;
+                        "tone": string;
+                    };
+                    "models": {
+                        "title": string;
+                        "body": string;
+                    };
+                };
+            };
+            "automation": {
+                "eyebrow": string;
+                "title": string;
+                "subtitle": string;
+                "nodes": {
+                    "trigger": {
+                        "kind": string;
+                        "title": string;
+                    };
+                    "filter": {
+                        "kind": string;
+                        "title": string;
+                    };
+                    "caption": {
+                        "kind": string;
+                        "title": string;
+                    };
+                    "approve": {
+                        "kind": string;
+                        "title": string;
+                    };
+                    "x": {
+                        "kind": string;
+                        "title": string;
+                    };
+                    "xhs": {
+                        "kind": string;
+                        "title": string;
+                    };
+                };
+                "running": string;
+                "radar": {
+                    "label": string;
+                    "title": string;
+                    "body": string;
+                    "alertTitle": string;
+                    "alertBody": string;
+                    "alertTime": string;
+                    "draftLabel": string;
+                    "draftA": string;
+                    "draftB": string;
+                    "replyCta": string;
+                };
+            };
+            "testimonials": {
+                "eyebrow": string;
+                "title": string;
+                "note": string;
+                "items": {
+                    "a": {
+                        "quote": string;
+                        "name": string;
+                        "role": string;
+                    };
+                    "b": {
+                        "quote": string;
+                        "name": string;
+                        "role": string;
+                    };
+                    "c": {
+                        "quote": string;
+                        "name": string;
+                        "role": string;
+                    };
+                };
+            };
+            "pricingTeaser": {
+                "eyebrow": string;
+                "title": string;
+                "subtitle": string;
+                "cta": string;
+            };
+            "faqTeaser": {
+                "eyebrow": string;
+                "title": string;
+                "cta": string;
+            };
+            "cta": {
+                "title": string;
+                "subtitle": string;
+                "primary": string;
+                "secondary": string;
+            };
+            "footer": {
+                "tagline": string;
+                "product": string;
+                "overview": string;
+                "howItWorks": string;
+                "apps": string;
+                "support": string;
+                "account": string;
+                "signIn": string;
+                "createAccount": string;
+                "copyright": string;
+            };
+            "pricing": {
+                "eyebrow": string;
+                "title": string;
+                "subtitle": string;
+                "monthly": string;
+                "yearly": string;
+                "yearlySave": string;
+                "billing": string;
+                "perMonth": string;
+                "billedYearly": string;
+                "billedMonthly": string;
+                "freeForever": string;
+                "popular": string;
+                "currencyNote": string;
+                "includes": string;
+                "everythingIn": string;
+                "plans": {
+                    "free": {
+                        "name": string;
+                        "tagline": string;
+                        "cta": string;
+                        "highlights": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                            "d": string;
+                            "e": string;
+                            "f": string;
+                        };
+                    };
+                    "plus": {
+                        "name": string;
+                        "tagline": string;
+                        "cta": string;
+                        "highlights": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                            "d": string;
+                            "e": string;
+                            "f": string;
+                        };
+                    };
+                    "pro": {
+                        "name": string;
+                        "tagline": string;
+                        "cta": string;
+                        "highlights": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                            "d": string;
+                            "e": string;
+                            "f": string;
+                        };
+                    };
+                };
+                "compare": {
+                    "title": string;
+                    "feature": string;
+                    "included": string;
+                    "notIncluded": string;
+                    "groups": {
+                        "library": string;
+                        "ai": string;
+                        "publish": string;
+                        "radar": string;
+                        "collab": string;
+                        "processing": string;
+                        "extras": string;
+                    };
+                    "rows": {
+                        "storage": string;
+                        "fileSize": string;
+                        "apps": string;
+                        "organize": string;
+                        "credits": string;
+                        "creditPacks": string;
+                        "models": string;
+                        "channels": string;
+                        "workflows": string;
+                        "runs": string;
+                        "approval": string;
+                        "sources": string;
+                        "interval": string;
+                        "xReads": string;
+                        "byok": string;
+                        "editing": string;
+                        "collaborators": string;
+                        "history": string;
+                        "tools": string;
+                        "export": string;
+                        "queue": string;
+                        "watermark": string;
+                        "team": string;
+                        "api": string;
+                        "support": string;
+                    };
+                    "values": {
+                        "storage": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "fileSize": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "credits": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "channels": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "workflows": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "runs": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "sources": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "interval": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "xReads": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "editing": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "collaborators": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "history": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "tools": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "export": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "queue": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "watermark": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "api": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                        "support": {
+                            "free": string;
+                            "plus": string;
+                            "pro": string;
+                        };
+                    };
+                };
+                "addon": {
+                    "title": string;
+                    "body": string;
+                    "price": string;
+                };
+                "credits": {
+                    "title": string;
+                    "body": string;
+                    "examples": {
+                        "a": string;
+                        "b": string;
+                        "c": string;
+                    };
+                };
+                "faqTitle": string;
+            };
+            "download": {
+                "eyebrow": string;
+                "title": string;
+                "subtitle": string;
+                "recommended": string;
+                "comingSoon": string;
+                "openWeb": string;
+                "notify": string;
+                "coreFeatures": string;
+                "requirements": string;
+                "syncTitle": string;
+                "syncBody": string;
+                "platforms": {
+                    "web": string;
+                    "macos": string;
+                    "windows": string;
+                    "linux": string;
+                    "ios": string;
+                    "android": string;
+                    "chrome": string;
+                    "edge": string;
+                    "firefox": string;
+                };
+                "clients": {
+                    "web": {
+                        "name": string;
+                        "tagline": string;
+                        "body": string;
+                        "requirement": string;
+                        "features": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                            "d": string;
+                        };
+                    };
+                    "desktop": {
+                        "name": string;
+                        "tagline": string;
+                        "body": string;
+                        "requirement": string;
+                        "features": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                            "d": string;
+                        };
+                    };
+                    "mobile": {
+                        "name": string;
+                        "tagline": string;
+                        "body": string;
+                        "requirement": string;
+                        "features": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                            "d": string;
+                        };
+                    };
+                    "extension": {
+                        "name": string;
+                        "tagline": string;
+                        "body": string;
+                        "requirement": string;
+                        "features": {
+                            "a": string;
+                            "b": string;
+                            "c": string;
+                            "d": string;
+                        };
+                    };
+                };
+            };
+            "faq": {
+                "eyebrow": string;
+                "title": string;
+                "subtitle": string;
+                "search": string;
+                "all": string;
+                "empty": string;
+                "contactCta": string;
+                "categories": {
+                    "general": string;
+                    "collect": string;
+                    "create": string;
+                    "publish": string;
+                    "billing": string;
+                    "privacy": string;
+                };
+                "items": {
+                    "what": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "who": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "platforms": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "languages": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "sources": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "share": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "formats": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "tracking": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "models": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "credits": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "originals": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "collab": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "channels": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "xhs": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "replies": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "approval": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "freePlan": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "cancel": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "yearly": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "overLimit": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "payment": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "security": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "training": {
+                        "q": string;
+                        "a": string;
+                    };
+                    "export": {
+                        "q": string;
+                        "a": string;
+                    };
+                };
+            };
+            "contact": {
+                "eyebrow": string;
+                "title": string;
+                "subtitle": string;
+                "responseTime": string;
+                "emailLabel": string;
+                "channels": {
+                    "support": {
+                        "title": string;
+                        "body": string;
+                    };
+                    "sales": {
+                        "title": string;
+                        "body": string;
+                    };
+                    "press": {
+                        "title": string;
+                        "body": string;
+                    };
+                };
+                "form": {
+                    "name": string;
+                    "namePlaceholder": string;
+                    "email": string;
+                    "emailPlaceholder": string;
+                    "topic": string;
+                    "topics": {
+                        "support": string;
+                        "sales": string;
+                        "press": string;
+                        "other": string;
+                    };
+                    "message": string;
+                    "messagePlaceholder": string;
+                    "submit": string;
+                    "hint": string;
+                    "sent": string;
+                    "errors": {
+                        "name": string;
+                        "email": string;
+                        "message": string;
+                    };
+                };
+                "faqPrompt": string;
+                "faqCta": string;
+            };
+        };
     };
     "organization": {
         "create": {

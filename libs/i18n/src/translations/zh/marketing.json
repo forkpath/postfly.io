@@ -543,5 +543,820 @@
       "description": "获取最新产品新闻和幕后更新。"
     },
     "copyright": "版权所有。"
+  },
+  "site": {
+    "nav": {
+      "product": "产品",
+      "pricing": "定价",
+      "download": "下载",
+      "support": "支持",
+      "faq": "常见问题",
+      "faqHint": "常见疑问的快速解答",
+      "contact": "联系我们",
+      "contactHint": "直接和团队成员沟通",
+      "signIn": "登录",
+      "startFree": "免费开始",
+      "openMenu": "打开菜单",
+      "closeMenu": "关闭菜单",
+      "toggleTheme": "切换明暗主题",
+      "switchLanguage": "切换语言",
+      "main": "主导航"
+    },
+    "hero": {
+      "eyebrow": "为社媒起号而做的 AI 内容流水线",
+      "titleLine1": "收如细流，",
+      "titleLine2": "发如飞瀑。",
+      "subtitle": "Postfly 把你在每个屏幕上遇到的灵感和素材收到一处，用 AI 加工成成品，再按你定好的节奏发到各个平台。",
+      "primary": "免费开始",
+      "secondary": "下载客户端",
+      "note": "免费版含 5 GB 空间，无需绑定银行卡。",
+      "hint": "按住画面，开闸放水",
+      "sceneLabel": "动画场景：收集到的素材汇入 Postfly，再化作内容倾泻而出",
+      "stages": {
+        "collect": "收集",
+        "create": "创作",
+        "publish": "发布"
+      },
+      "sources": {
+        "extension": "浏览器插件",
+        "share": "从任意 App 分享",
+        "camera": "拍照与录音",
+        "upload": "上传",
+        "tracked": "追踪的账号"
+      },
+      "channels": {
+        "x": "X",
+        "xhs": "小红书",
+        "scheduled": "定时发布",
+        "kit": "手机发布包"
+      }
+    },
+    "proof": {
+      "title": "从灵感闪现到内容发出，一条流水线走完",
+      "stats": {
+        "types": {
+          "value": "4",
+          "label": "类资产：图片、视频、音频、文档"
+        },
+        "clients": {
+          "value": "5",
+          "label": "个客户端实时同步"
+        },
+        "ways": {
+          "value": "7",
+          "label": "种方式随手收集"
+        },
+        "interval": {
+          "value": "1 分钟",
+          "label": "追踪账号的最快检查间隔"
+        }
+      }
+    },
+    "audience": {
+      "eyebrow": "为谁而做",
+      "title": "起号难，难在流程断了",
+      "subtitle": "灵感散落在十个 App 里，剪辑又要换五个工具，按时发布全靠记性。Postfly 把它们接成一条线。",
+      "painLabel": "现在",
+      "fixLabel": "用上 Postfly",
+      "personas": {
+        "solo": {
+          "tab": "个人创作者",
+          "headline": "白天上班，晚上从零起号",
+          "pain": {
+            "a": "截图、链接、语音备忘散落在手机各处",
+            "b": "一分钟的视频要剪一个小时",
+            "c": "一忙起来就断更"
+          },
+          "fix": {
+            "a": "在任何设备上点一下，素材都进同一个资产库",
+            "b": "AI 帮你写文案、配字幕、裁竖版",
+            "c": "每周工作流在你没空的时候照常发布"
+          },
+          "metricValue": "5 小时",
+          "metricLabel": "这条流水线想帮你省掉的每周杂事"
+        },
+        "studio": {
+          "tab": "小型工作室",
+          "headline": "同时替客户运营多个账号",
+          "pain": {
+            "a": "素材从聊天、邮件、网盘传来，转眼就找不到",
+            "b": "每个平台的尺寸、时长、文案要求都不一样",
+            "c": "没人说得清哪条内容何时发到了哪里"
+          },
+          "fix": {
+            "a": "用项目和标签把每个客户的素材分开",
+            "b": "一份源素材生成各平台各自的版本",
+            "c": "发布日历和记录留下每条内容的链接"
+          },
+          "metricValue": "30 个",
+          "metricLabel": "发布渠道，一个 Pro 工作区统一管理"
+        },
+        "team": {
+          "tab": "品牌团队",
+          "headline": "人不多，却要时刻跟上热点",
+          "pain": {
+            "a": "同行发了新内容，你第二天才知道",
+            "b": "文案在长长的评论串里来回改",
+            "c": "等审批的时候，发布按钮一直按不下去"
+          },
+          "fix": {
+            "a": "对方一发布，几分钟内提醒就到你的手机",
+            "b": "多人实时同写一篇文档，批注就在正文旁",
+            "c": "审批是工作流里的一步，在手机上点一下就行"
+          },
+          "metricValue": "2 分钟",
+          "metricLabel": "Pro 版从对方发布到你收到提醒"
+        }
+      }
+    },
+    "pillars": {
+      "eyebrow": "如何运作",
+      "title": "三个动作，一个资产库",
+      "subtitle": "你收进来的一切都在同一个地方，下一步永远只差一次点击。",
+      "collect": {
+        "title": "收集",
+        "body": "从网页、手机和你追踪的账号收集素材。每次收集都在后台完成，你不用等。",
+        "points": {
+          "a": "用浏览器插件转储图片、文章和视频",
+          "b": "从任意手机 App 分享到 Postfly",
+          "c": "用手机拍照、录音、录像后直接上传",
+          "d": "追踪账号，定期收集对方的新内容"
+        }
+      },
+      "create": {
+        "title": "创作",
+        "body": "把原始素材变成值得发布的内容：慢的部分交给 AI，其余的用编辑器完成。",
+        "points": {
+          "a": "图片、音频、视频的格式转换、压缩和裁剪",
+          "b": "生成字幕和配音",
+          "c": "用 AI 或内置图片编辑器二次创作",
+          "d": "多人实时同写，再让 AI 扩写或摘要"
+        }
+      },
+      "publish": {
+        "title": "发布",
+        "body": "工作流画一次就够了。Postfly 负责运行，需要时找你确认，并留下记录。",
+        "points": {
+          "a": "拖拽式工作流：触发器、筛选、AI 步骤任意组合",
+          "b": "自动发布到 X",
+          "c": "小红书用手机上的发布包一键发出",
+          "d": "发布日历和记录，发过什么一目了然"
+        }
+      }
+    },
+    "journey": {
+      "eyebrow": "每个端各司其职",
+      "title": "跟着一条灵感，走过五块屏幕",
+      "subtitle": "每个 Postfly 客户端只做它所在设备最擅长的事，资产库让它们步调一致。",
+      "play": "播放演示",
+      "pause": "暂停演示",
+      "stepLabel": "第 {{current}} 步，共 {{total}} 步",
+      "bestFor": "最擅长",
+      "steps": {
+        "spot": {
+          "client": "浏览器插件",
+          "title": "在网页上发现它",
+          "body": "刷到一条值得留下的帖子，点一下，正文、图片和视频都存好了。",
+          "features": {
+            "a": "在任意网站转储图片和文章",
+            "b": "在 YouTube、Bilibili、小红书、X 转储视频",
+            "c": "保存时顺手选好项目和标签"
+          }
+        },
+        "catch": {
+          "client": "移动端",
+          "title": "在路上接住它",
+          "body": "从别的 App 分享一个链接，或者随手拍一段。上传在后台自己完成。",
+          "features": {
+            "a": "从任意 App 分享到 Postfly",
+            "b": "拍照、录音、录像后直接上传",
+            "c": "追踪的账号一更新就推送提醒"
+          }
+        },
+        "shape": {
+          "client": "Web 端",
+          "title": "在创作台打磨它",
+          "body": "素材已经在资产库里等你。和同事一起起草，让 AI 先写出第一版。",
+          "features": {
+            "a": "按类型、时间、项目、标签整理的资产库",
+            "b": "多人实时协作的文档",
+            "c": "工作流编辑器和发布日历"
+          }
+        },
+        "power": {
+          "client": "桌面端",
+          "title": "重活交给电脑",
+          "body": "剪掉长视频的多余部分，导出带字幕的竖版，用的是你电脑自己的算力。",
+          "features": {
+            "a": "大视频在本地快速处理",
+            "b": "离线也能继续，联网后自动同步",
+            "c": "监听文件夹，新文件自动入库"
+          }
+        },
+        "ship": {
+          "client": "工作流",
+          "title": "一次发到所有平台",
+          "body": "周五晚上 8 点，工作流自动发到 X，并把小红书的发布包送到你的手机。",
+          "features": {
+            "a": "按你定的时间自动发布",
+            "b": "在通知里点一下就能确认",
+            "c": "每条发布都留下链接记录"
+          }
+        }
+      },
+      "mock": {
+        "saveToPostfly": "保存到 Postfly",
+        "saved": "已存入资产库",
+        "threadAuthor": "林夏",
+        "threadText": "这个月让完播率翻倍的七个开头",
+        "shareSheet": "分享到",
+        "uploading": "正在后台上传",
+        "library": "资产库",
+        "justAdded": "刚刚加入",
+        "aiDraft": "AI 草稿",
+        "draftText": "七个开头，实测一个月，这几个真的有用。",
+        "exporting": "正在导出 9:16 字幕版",
+        "offline": "离线可用",
+        "workflow": "每周发布",
+        "posted": "已发布到 X",
+        "kitReady": "小红书发布包已就绪",
+        "openApp": "打开 App",
+        "friday": "周五 20:00"
+      }
+    },
+    "ai": {
+      "eyebrow": "把 AI 用在最费时的地方",
+      "title": "繁琐的部分，几秒钟做完",
+      "subtitle": "每项任务都可以自己选模型，积分按模型的实际成本扣减。",
+      "cards": {
+        "subtitles": {
+          "title": "字幕",
+          "body": "转写视频，改上一两句，再把字幕烧录进画面。",
+          "sample": "就是这个开头，让我的完播率翻了一倍。"
+        },
+        "dubbing": {
+          "title": "配音",
+          "body": "给视频换一个声音，或者把同一段话换成另一种语言。"
+        },
+        "image": {
+          "title": "图片二创",
+          "body": "换背景、扩画幅，或者把封面重绘成新的风格。",
+          "before": "原图",
+          "after": "二创"
+        },
+        "speech": {
+          "title": "音频与文本互转",
+          "body": "把语音备忘变成草稿，或者把草稿读成音频。"
+        },
+        "writing": {
+          "title": "扩写与摘要",
+          "body": "把三条要点写成一篇帖子，或者把长文压成一串短帖。",
+          "expand": "扩写",
+          "summarize": "摘要",
+          "tone": "换语气"
+        },
+        "models": {
+          "title": "模型由你选",
+          "body": "随时切换模型。Postfly 不会背着你悄悄替换。"
+        }
+      }
+    },
+    "automation": {
+      "eyebrow": "看得见的自动化",
+      "title": "画一次，每周自己跑",
+      "subtitle": "在画布上用触发器、筛选、AI 步骤和动作连出工作流，启用前可以先试运行一遍。",
+      "nodes": {
+        "trigger": {
+          "kind": "触发器",
+          "title": "每周五 20:00"
+        },
+        "filter": {
+          "kind": "筛选",
+          "title": "本周新增的视频"
+        },
+        "caption": {
+          "kind": "AI",
+          "title": "按平台生成文案"
+        },
+        "approve": {
+          "kind": "人工确认",
+          "title": "在手机上问我"
+        },
+        "x": {
+          "kind": "动作",
+          "title": "发布到 X"
+        },
+        "xhs": {
+          "kind": "动作",
+          "title": "推送小红书发布包"
+        }
+      },
+      "running": "运行中",
+      "radar": {
+        "label": "动态",
+        "title": "抢到评论区前排",
+        "body": "追踪你在意的账号。对方一发布，Postfly 就带着回复草稿提醒你。你点开、过目、发出。",
+        "alertTitle": "@growthnotes 刚刚发布了新内容",
+        "alertBody": "如果今天重新开始，我会换一种做法的三件事",
+        "alertTime": "刚刚",
+        "draftLabel": "回复草稿",
+        "draftA": "第二点改变了我安排一周的方式，谢谢你把它写出来。",
+        "draftB": "先收藏了。短视频上也是同样的效果吗？",
+        "replyCta": "去 X 回复"
+      }
+    },
+    "testimonials": {
+      "eyebrow": "抢先体验",
+      "title": "早期用户这样说",
+      "note": "内测进行期间展示的示例评价。",
+      "items": {
+        "a": {
+          "quote": "以前一半的灵感都丢在手机和电脑之间。现在坐下来剪辑之前，素材已经全在一个地方了。",
+          "name": "生活方式博主",
+          "role": "1.2 万粉丝，起号六个月"
+        },
+        "b": {
+          "quote": "有了每周工作流，我们从开始到现在一天都没断更过。",
+          "name": "两人工作室",
+          "role": "运营八个客户账号"
+        },
+        "c": {
+          "quote": "我还没打开 App，提醒就已经到了。现在我们的回复总能排进前十。",
+          "name": "社媒负责人",
+          "role": "消费品牌"
+        }
+      }
+    },
+    "pricingTeaser": {
+      "eyebrow": "定价",
+      "title": "免费开始，值得时再升级",
+      "subtitle": "每档套餐都包含全部五个客户端。",
+      "cta": "对比全部套餐"
+    },
+    "faqTeaser": {
+      "eyebrow": "常见问题",
+      "title": "大家最先问的几个问题",
+      "cta": "查看全部问题"
+    },
+    "cta": {
+      "title": "你的下一条内容，已经在相册里了",
+      "subtitle": "注册一个免费账号，一分钟内存下第一条灵感。",
+      "primary": "免费开始",
+      "secondary": "下载客户端"
+    },
+    "footer": {
+      "tagline": "收如细流，发如飞瀑。",
+      "product": "产品",
+      "overview": "概览",
+      "howItWorks": "如何运作",
+      "apps": "客户端",
+      "support": "支持",
+      "account": "账号",
+      "signIn": "登录",
+      "createAccount": "注册账号",
+      "copyright": "保留所有权利。"
+    },
+    "pricing": {
+      "eyebrow": "定价",
+      "title": "每个成长阶段都有合适的套餐",
+      "subtitle": "免费版就能走完整条流水线。需要更多空间、更多 AI、更多渠道时再付费。",
+      "monthly": "按月",
+      "yearly": "按年",
+      "yearlySave": "免 2 个月",
+      "billing": "付费周期",
+      "perMonth": "/ 月",
+      "billedYearly": "按年付费 ${{amount}}",
+      "billedMonthly": "按月付费",
+      "freeForever": "永久免费",
+      "popular": "最受欢迎",
+      "currencyNote": "价格以美元计，可能另收税费。",
+      "includes": "包含",
+      "everythingIn": "包含 {{plan}} 的全部权益，另有",
+      "plans": {
+        "free": {
+          "name": "Free",
+          "tagline": "小规模体验完整流水线",
+          "cta": "免费开始",
+          "highlights": {
+            "a": "5 GB 存储空间",
+            "b": "每月 100 AI 积分",
+            "c": "2 个发布渠道",
+            "d": "3 个工作流",
+            "e": "追踪 2 个账号，每 30 分钟检查",
+            "f": "最高 720p 导出，带水印"
+          }
+        },
+        "plus": {
+          "name": "Plus",
+          "tagline": "适合每周都更新的创作者",
+          "cta": "升级到 Plus",
+          "highlights": {
+            "a": "100 GB 存储空间",
+            "b": "每月 2,000 AI 积分",
+            "c": "8 个发布渠道",
+            "d": "20 个工作流",
+            "e": "追踪 20 个账号，每 5 分钟检查",
+            "f": "1080p 导出，去水印，3 名协作者"
+          }
+        },
+        "pro": {
+          "name": "Pro",
+          "tagline": "适合重度创作者和小团队",
+          "cta": "升级到 Pro",
+          "highlights": {
+            "a": "1 TB 存储空间",
+            "b": "每月 8,000 AI 积分",
+            "c": "30 个发布渠道",
+            "d": "工作流数量不限",
+            "e": "追踪 100 个账号，每分钟检查",
+            "f": "4K 导出，优先队列，团队空间"
+          }
+        }
+      },
+      "compare": {
+        "title": "逐项对比套餐",
+        "feature": "权益",
+        "included": "包含",
+        "notIncluded": "不包含",
+        "groups": {
+          "library": "资产库与存储",
+          "ai": "AI",
+          "publish": "发布与自动化",
+          "radar": "动态",
+          "collab": "文档与协作",
+          "processing": "媒体处理",
+          "extras": "工作区与支持"
+        },
+        "rows": {
+          "storage": "存储空间",
+          "fileSize": "单文件上限",
+          "apps": "Web、桌面、移动端和插件",
+          "organize": "项目、标签和筛选",
+          "credits": "每月 AI 积分",
+          "creditPacks": "加购积分包",
+          "models": "每项任务自选模型",
+          "channels": "发布渠道",
+          "workflows": "工作流",
+          "runs": "工作流运行次数",
+          "approval": "手机上的人工确认",
+          "sources": "追踪的账号和话题",
+          "interval": "最快检查间隔",
+          "xReads": "每月读取 X 帖子数",
+          "byok": "绑定自己的 X 开发者密钥",
+          "editing": "文档编辑",
+          "collaborators": "每篇文档的协作者",
+          "history": "版本历史",
+          "tools": "格式转换、压缩和裁剪",
+          "export": "最高导出画质",
+          "queue": "处理队列",
+          "watermark": "导出带 Postfly 水印",
+          "team": "团队空间",
+          "api": "开放 API",
+          "support": "客户支持"
+        },
+        "values": {
+          "storage": {
+            "free": "5 GB",
+            "plus": "100 GB",
+            "pro": "1 TB"
+          },
+          "fileSize": {
+            "free": "500 MB",
+            "plus": "4 GB",
+            "pro": "20 GB"
+          },
+          "credits": {
+            "free": "100",
+            "plus": "2,000",
+            "pro": "8,000"
+          },
+          "channels": {
+            "free": "2 个",
+            "plus": "8 个",
+            "pro": "30 个"
+          },
+          "workflows": {
+            "free": "3 个",
+            "plus": "20 个",
+            "pro": "不限"
+          },
+          "runs": {
+            "free": "每天 20 次",
+            "plus": "不限",
+            "pro": "不限"
+          },
+          "sources": {
+            "free": "2 个",
+            "plus": "20 个",
+            "pro": "100 个"
+          },
+          "interval": {
+            "free": "30 分钟",
+            "plus": "5 分钟",
+            "pro": "1 分钟"
+          },
+          "xReads": {
+            "free": "100 条",
+            "plus": "600 条",
+            "pro": "2,000 条"
+          },
+          "editing": {
+            "free": "个人编辑，跨端同步",
+            "plus": "实时协作",
+            "pro": "实时协作"
+          },
+          "collaborators": {
+            "free": "仅自己",
+            "plus": "3 名",
+            "pro": "10 名"
+          },
+          "history": {
+            "free": "最新版本",
+            "plus": "30 天",
+            "pro": "1 年"
+          },
+          "tools": {
+            "free": "基础能力",
+            "plus": "全部能力",
+            "pro": "全部能力"
+          },
+          "export": {
+            "free": "720p",
+            "plus": "1080p",
+            "pro": "4K"
+          },
+          "queue": {
+            "free": "标准",
+            "plus": "标准",
+            "pro": "优先"
+          },
+          "watermark": {
+            "free": "有",
+            "plus": "已去除",
+            "pro": "已去除"
+          },
+          "api": {
+            "free": "无",
+            "plus": "无",
+            "pro": "规划中"
+          },
+          "support": {
+            "free": "帮助中心",
+            "plus": "邮件",
+            "pro": "优先邮件"
+          }
+        }
+      },
+      "addon": {
+        "title": "这个月 AI 不够用？",
+        "body": "Plus 和 Pro 可以随时加购积分包。套餐有效期间，积分包不会过期。",
+        "price": "$5 / 4,000 积分"
+      },
+      "credits": {
+        "title": "一个积分能做什么",
+        "body": "一个积分约等于 0.1 美分的模型成本。小模型扣得少，大模型扣得多，花在哪里由你决定。",
+        "examples": {
+          "a": "摘要一篇长文：约 2 积分",
+          "b": "给 10 分钟视频生成字幕：约 60 积分",
+          "c": "生成一张 AI 图片：约 40 积分"
+        }
+      },
+      "faqTitle": "付费相关问题"
+    },
+    "download": {
+      "eyebrow": "下载",
+      "title": "你用的每块屏幕上，都有 Postfly",
+      "subtitle": "登录一次，资产库、文档和工作流都跟着你走。",
+      "recommended": "推荐当前设备使用",
+      "comingSoon": "即将上线",
+      "openWeb": "打开 Web 端",
+      "notify": "上线后通知我",
+      "coreFeatures": "最擅长的事",
+      "requirements": "运行要求",
+      "syncTitle": "一个账号，始终同步",
+      "syncBody": "手机上刚存下的素材，等你坐到电脑前已经在桌面端的资产库里。你在网页上改文档，同事能看到每一次输入。",
+      "platforms": {
+        "web": "网页",
+        "macos": "macOS",
+        "windows": "Windows",
+        "linux": "Linux",
+        "ios": "iPhone 与 iPad",
+        "android": "Android",
+        "chrome": "Chrome",
+        "edge": "Edge",
+        "firefox": "Firefox"
+      },
+      "clients": {
+        "web": {
+          "name": "Web 端",
+          "tagline": "开在浏览器标签页里的创作台",
+          "body": "无需安装。管理资产库、多人同写、搭建工作流。",
+          "requirement": "新版 Chrome、Edge、Safari 或 Firefox",
+          "features": {
+            "a": "完整的资产库，按类型、时间、项目、标签筛选",
+            "b": "带批注的实时协作文档",
+            "c": "拖拽式工作流编辑器",
+            "d": "发布日历和发布记录"
+          }
+        },
+        "desktop": {
+          "name": "桌面端",
+          "tagline": "处理大文件的工作间",
+          "body": "用你电脑自己的算力处理大文件，没有网络也能继续工作。",
+          "requirement": "macOS 与 Windows",
+          "features": {
+            "a": "在本地快速转换、压缩和裁剪",
+            "b": "离线浏览和编辑，联网后自动同步",
+            "c": "监听文件夹，新文件自动入库",
+            "d": "文件和文件夹直接拖进来"
+          }
+        },
+        "mobile": {
+          "name": "移动端",
+          "tagline": "灵感出现的那一刻就接住它",
+          "body": "从其他 App 收集，随手拍摄录制，在通知里确认发布。",
+          "requirement": "iPhone、iPad 与 Android",
+          "features": {
+            "a": "从任意 App 分享到 Postfly",
+            "b": "拍照、录音、录像，后台上传",
+            "c": "追踪账号的更新推送，附带回复草稿",
+            "d": "从发布包一键跳转到小红书"
+          }
+        },
+        "extension": {
+          "name": "浏览器插件",
+          "tagline": "整个互联网的保存按钮",
+          "body": "不离开当前页面，就把眼前的内容存下来。",
+          "requirement": "电脑上的 Chrome、Edge 或 Firefox",
+          "features": {
+            "a": "悬浮按钮或右键菜单保存图片",
+            "b": "把文章存成干净的富文本",
+            "c": "在 YouTube、Bilibili、小红书、X 转储视频",
+            "d": "在账号主页一键开始追踪"
+          }
+        }
+      }
+    },
+    "faq": {
+      "eyebrow": "支持",
+      "title": "常见问题",
+      "subtitle": "没找到答案？写信给我们，会有真人回复。",
+      "search": "搜索问题",
+      "all": "全部",
+      "empty": "没有匹配的问题。",
+      "contactCta": "联系我们",
+      "categories": {
+        "general": "入门",
+        "collect": "收集",
+        "create": "创作",
+        "publish": "发布",
+        "billing": "套餐与付费",
+        "privacy": "隐私与数据"
+      },
+      "items": {
+        "what": {
+          "q": "Postfly 是什么？",
+          "a": "Postfly 是一款管理数字资产的工具，资产包括图片、视频、音频和文档。它帮你从各处收集素材，用 AI 和编辑器加工成内容，再自动发布到社交平台。"
+        },
+        "who": {
+          "q": "Postfly 适合谁用？",
+          "a": "想在社交媒体上积累受众的个人和小团队。如果你的灵感存在很多地方，又很难保持稳定更新，Postfly 就是为你做的。"
+        },
+        "platforms": {
+          "q": "Postfly 能在哪些设备上用？",
+          "a": "有 Web 端、macOS 与 Windows 桌面端、iPhone 与 Android 移动端，以及 Chrome、Edge、Firefox 浏览器插件。所有端共用一个账号和一个资产库。"
+        },
+        "languages": {
+          "q": "界面支持哪些语言？",
+          "a": "英文和中文，可以随时在账号设置里切换。"
+        },
+        "sources": {
+          "q": "浏览器插件能保存什么？",
+          "a": "任意网站上的图片和文章。在 YouTube、Bilibili、小红书和 X 上还可以转储视频。"
+        },
+        "share": {
+          "q": "怎么从手机上的其他 App 收集内容？",
+          "a": "点那个 App 里的分享按钮，选择 Postfly。保存会在后台继续，入库后你会收到通知。"
+        },
+        "formats": {
+          "q": "可以上传哪些格式的文件？",
+          "a": "图片支持 JPG、PNG、WebP、HEIC、GIF、SVG；音频支持 MP3、AAC、M4A、WAV、FLAC；视频支持 MP4、MOV、WebM、MKV；文档支持 Markdown、TXT、HTML、DOCX，导入后会变成可编辑的富文本。"
+        },
+        "tracking": {
+          "q": "什么是追踪的账号？",
+          "a": "你让 Postfly 持续留意的账号或话题。Postfly 可以定期收集它的新内容，也可以在有更新时第一时间提醒你。"
+        },
+        "models": {
+          "q": "Postfly 用的是哪些 AI 模型？",
+          "a": "由你来选。Postfly 通过 OpenRouter 接入多种模型，每项任务都可以切换。某个模型不可用时我们会告诉你，不会不经询问就替换。"
+        },
+        "credits": {
+          "q": "AI 积分怎么计算？",
+          "a": "每项 AI 任务按模型的实际收费扣积分，一个积分约等于 0.1 美分。套餐每月赠送积分，Plus 和 Pro 还可以加购。"
+        },
+        "originals": {
+          "q": "编辑会改动我的原始文件吗？",
+          "a": "不会。每次转换、裁剪或 AI 处理的结果，都作为新版本保存在原件旁边。"
+        },
+        "collab": {
+          "q": "多人可以同时编辑一篇文档吗？",
+          "a": "可以。文档实时同步，你能看到彼此的光标和改动。Plus 每篇文档支持 3 名协作者，Pro 支持 10 名。"
+        },
+        "channels": {
+          "q": "可以发布到哪些平台？",
+          "a": "上线时支持 X 和小红书，更多平台在规划中。"
+        },
+        "xhs": {
+          "q": "发布到小红书是怎么实现的？",
+          "a": "小红书没有公开的发布接口，所以 Postfly 会把素材和文案打包成发布包送到你的手机。点一下就能打开小红书并填好内容，由你按下发布。"
+        },
+        "replies": {
+          "q": "Postfly 能替我在 X 上回复吗？",
+          "a": "Postfly 负责写回复草稿，并带着你选中的草稿打开 X，由你本人发送。这符合 X 对自动回复的规定。"
+        },
+        "approval": {
+          "q": "内容发出之前我能先看一眼吗？",
+          "a": "可以。在工作流里加一个人工确认步骤，Postfly 发布前会在手机上问你。"
+        },
+        "freePlan": {
+          "q": "免费版真的免费吗？",
+          "a": "是的，没有时间限制，也不用绑定银行卡。免费版包含 5 GB 存储空间和每月 100 AI 积分。"
+        },
+        "cancel": {
+          "q": "可以随时取消吗？",
+          "a": "可以。套餐会保留到已付费周期结束，之后工作区转为免费版，文件原样保留。"
+        },
+        "yearly": {
+          "q": "按年付费能省多少？",
+          "a": "一年的价格等于十个月，相当于免两个月。"
+        },
+        "overLimit": {
+          "q": "存储空间超了会怎样？",
+          "a": "已有内容照常打开和下载。新的收集会暂停，直到你腾出空间或升级套餐。"
+        },
+        "payment": {
+          "q": "支持哪些付款方式？",
+          "a": "网页上用银行卡付款。在移动端也可以通过 App Store 或 Google Play 付款。"
+        },
+        "security": {
+          "q": "我的数据如何受到保护？",
+          "a": "文件在存储时加密。你绑定的社交账号授权加密保存在服务器上，不会下发到你的设备。每个工作区的数据彼此隔离。"
+        },
+        "training": {
+          "q": "我的内容会被用来训练 AI 模型吗？",
+          "a": "Postfly 不会这样做。运行 AI 任务时，该任务的内容会发送给你选择的模型以生成结果。"
+        },
+        "export": {
+          "q": "我可以导出或删除自己的数据吗？",
+          "a": "可以。你可以导出工作区里的全部内容，也可以在设置里删除账号。"
+        }
+      }
+    },
+    "contact": {
+      "eyebrow": "支持",
+      "title": "联系我们",
+      "subtitle": "告诉我们你需要什么，团队成员会读每一条留言。",
+      "responseTime": "我们通常在一个工作日内回复。",
+      "emailLabel": "也可以直接写信给我们",
+      "channels": {
+        "support": {
+          "title": "产品使用",
+          "body": "遇到问题，或者不确定某件事怎么做。"
+        },
+        "sales": {
+          "title": "团队与套餐",
+          "body": "关于 Pro、团队空间或付费的问题。"
+        },
+        "press": {
+          "title": "媒体与合作",
+          "body": "采访、评测和平台合作。"
+        }
+      },
+      "form": {
+        "name": "你的名字",
+        "namePlaceholder": "林夏",
+        "email": "邮箱",
+        "emailPlaceholder": "you@example.com",
+        "topic": "想聊什么？",
+        "topics": {
+          "support": "产品使用",
+          "sales": "团队与套餐",
+          "press": "媒体与合作",
+          "other": "其他"
+        },
+        "message": "留言",
+        "messagePlaceholder": "告诉我们发生了什么，或者你想了解什么。",
+        "submit": "发送留言",
+        "hint": "点击发送会打开你的邮件应用，并填好留言内容。",
+        "sent": "邮件应用应该已经打开，留言已经填好，确认后发送即可。",
+        "errors": {
+          "name": "请填写你的名字。",
+          "email": "请填写有效的邮箱地址。",
+          "message": "请至少写 10 个字。"
+        }
+      },
+      "faqPrompt": "想快速找到答案？",
+      "faqCta": "查看常见问题"
+    }
   }
 }

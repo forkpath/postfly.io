@@ -543,5 +543,820 @@
       "description": "Get the latest product news and behind the scenes updates."
     },
     "copyright": "All rights reserved."
+  },
+  "site": {
+    "nav": {
+      "product": "Product",
+      "pricing": "Pricing",
+      "download": "Download",
+      "support": "Support",
+      "faq": "FAQ",
+      "faqHint": "Quick answers to common questions",
+      "contact": "Contact us",
+      "contactHint": "Talk to a person on the team",
+      "signIn": "Sign in",
+      "startFree": "Start free",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "toggleTheme": "Switch between light and dark",
+      "switchLanguage": "Switch language",
+      "main": "Main"
+    },
+    "hero": {
+      "eyebrow": "The AI content pipeline for growing an audience",
+      "titleLine1": "Save anything.",
+      "titleLine2": "Post everywhere.",
+      "subtitle": "Postfly gathers ideas and media from every screen you use, shapes them into finished posts with AI, and sends them to your channels on a schedule you set.",
+      "primary": "Start free",
+      "secondary": "Get the apps",
+      "note": "Free plan with 5 GB. No credit card.",
+      "hint": "Press and hold to open the floodgate",
+      "sceneLabel": "Animated scene: saved items stream into Postfly and pour out as posts",
+      "stages": {
+        "collect": "Collect",
+        "create": "Create",
+        "publish": "Publish"
+      },
+      "sources": {
+        "extension": "Browser extension",
+        "share": "Share from any app",
+        "camera": "Camera and mic",
+        "upload": "Upload",
+        "tracked": "Tracked accounts"
+      },
+      "channels": {
+        "x": "X",
+        "xhs": "Xiaohongshu",
+        "scheduled": "Scheduled",
+        "kit": "Send-to-phone kit"
+      }
+    },
+    "proof": {
+      "title": "One pipeline from first spark to published post",
+      "stats": {
+        "types": {
+          "value": "4",
+          "label": "asset types: image, video, audio, docs"
+        },
+        "clients": {
+          "value": "5",
+          "label": "apps that stay in sync"
+        },
+        "ways": {
+          "value": "7",
+          "label": "ways to capture an idea"
+        },
+        "interval": {
+          "value": "1 min",
+          "label": "fastest check on tracked accounts"
+        }
+      }
+    },
+    "audience": {
+      "eyebrow": "Who it is for",
+      "title": "Growing an account is a pipeline problem",
+      "subtitle": "Ideas live in ten apps, edits live in five more, and posting on time depends on your memory. Postfly makes it one flow.",
+      "painLabel": "Today",
+      "fixLabel": "With Postfly",
+      "personas": {
+        "solo": {
+          "tab": "Solo creator",
+          "headline": "Starting from zero followers, with a day job",
+          "pain": {
+            "a": "Screenshots, links and voice memos scattered across your phone",
+            "b": "An hour of editing for every minute of video",
+            "c": "Posting stops the week life gets busy"
+          },
+          "fix": {
+            "a": "One tap saves anything into a single library, from any device",
+            "b": "AI drafts captions, subtitles and vertical crops for you",
+            "c": "A weekly workflow keeps posting while you are away"
+          },
+          "metricValue": "5 hrs",
+          "metricLabel": "of weekly busywork this pipeline is built to remove"
+        },
+        "studio": {
+          "tab": "Small studio",
+          "headline": "Running several accounts for clients",
+          "pain": {
+            "a": "Material arrives over chat, email and drives, then gets lost",
+            "b": "Each platform wants its own size, length and caption",
+            "c": "Nobody knows what went out, where and when"
+          },
+          "fix": {
+            "a": "Projects and tags keep each client's material apart",
+            "b": "One source becomes a version for every platform",
+            "c": "A calendar and a log record every post with its link"
+          },
+          "metricValue": "30",
+          "metricLabel": "channels managed from one Pro workspace"
+        },
+        "team": {
+          "tab": "Brand team",
+          "headline": "A small team that must stay on the pulse",
+          "pain": {
+            "a": "You hear about a competitor's post a day late",
+            "b": "Copy reviews happen in long comment threads",
+            "c": "Approvals block the publish button"
+          },
+          "fix": {
+            "a": "Live alerts reach your phone within minutes of a new post",
+            "b": "Write together in real time, with comments in the document",
+            "c": "An approval step sits inside the workflow, on your phone"
+          },
+          "metricValue": "2 min",
+          "metricLabel": "from their post to your notification on Pro"
+        }
+      }
+    },
+    "pillars": {
+      "eyebrow": "How it works",
+      "title": "Three moves. One library.",
+      "subtitle": "Everything you save lands in the same place, so the next step is always one click away.",
+      "collect": {
+        "title": "Collect",
+        "body": "Save from the web, your phone and the accounts you follow. Each save runs in the background, so you never wait.",
+        "points": {
+          "a": "Clip images, articles and video with the browser extension",
+          "b": "Share to Postfly from any mobile app",
+          "c": "Shoot, record and upload straight from your phone",
+          "d": "Track accounts and collect their new posts on a schedule"
+        }
+      },
+      "create": {
+        "title": "Create",
+        "body": "Turn raw material into something worth posting, with AI for the slow parts and editors for the rest.",
+        "points": {
+          "a": "Convert, compress and crop images, audio and video",
+          "b": "Generate subtitles and voice-overs",
+          "c": "Remix images with AI or the built-in editor",
+          "d": "Write together in real time, then expand or summarize"
+        }
+      },
+      "publish": {
+        "title": "Publish",
+        "body": "Draw a workflow once. Postfly runs it, asks for approval when you want it to, and keeps a record.",
+        "points": {
+          "a": "Drag-and-drop workflows with triggers, filters and AI steps",
+          "b": "Automatic posting to X",
+          "c": "A ready-to-post kit on your phone for Xiaohongshu",
+          "d": "A calendar and a log of everything that went out"
+        }
+      }
+    },
+    "journey": {
+      "eyebrow": "Every app has a job",
+      "title": "Follow one idea across five screens",
+      "subtitle": "Each Postfly app does what its device is best at. Your library keeps them in step.",
+      "play": "Play the tour",
+      "pause": "Pause the tour",
+      "stepLabel": "Step {{current}} of {{total}}",
+      "bestFor": "Best for",
+      "steps": {
+        "spot": {
+          "client": "Browser extension",
+          "title": "Spot it on the web",
+          "body": "You see a thread worth keeping. One click saves the text, the images and the video.",
+          "features": {
+            "a": "Save images and articles from any site",
+            "b": "Save video on YouTube, Bilibili, Xiaohongshu and X",
+            "c": "Pick the project and tags as you save"
+          }
+        },
+        "catch": {
+          "client": "Mobile app",
+          "title": "Catch it on the go",
+          "body": "Share a link from another app or film a clip. The upload finishes in the background.",
+          "features": {
+            "a": "Share to Postfly from any app",
+            "b": "Shoot, record and upload directly",
+            "c": "Push alerts when tracked accounts post"
+          }
+        },
+        "shape": {
+          "client": "Web app",
+          "title": "Shape it in the studio",
+          "body": "Everything is already in your library. Draft the post with a teammate and let AI write the first version.",
+          "features": {
+            "a": "A library sorted by type, date, project and tag",
+            "b": "Documents you edit together in real time",
+            "c": "The workflow editor and the publishing calendar"
+          }
+        },
+        "power": {
+          "client": "Desktop app",
+          "title": "Do the heavy lifting",
+          "body": "Cut the long video and export a vertical version with subtitles, using your computer's own power.",
+          "features": {
+            "a": "Fast local processing for large video",
+            "b": "Keep working offline and sync later",
+            "c": "Watch a folder and import new files"
+          }
+        },
+        "ship": {
+          "client": "Workflow",
+          "title": "Ship it everywhere",
+          "body": "Friday at 8 pm the workflow posts to X and puts a ready-to-post kit for Xiaohongshu on your phone.",
+          "features": {
+            "a": "Posts go out on the schedule you set",
+            "b": "Approve from a notification",
+            "c": "Every post is logged with its link"
+          }
+        }
+      },
+      "mock": {
+        "saveToPostfly": "Save to Postfly",
+        "saved": "Saved to Library",
+        "threadAuthor": "Mina Park",
+        "threadText": "Seven hooks that doubled my watch time this month",
+        "shareSheet": "Share to",
+        "uploading": "Uploading in background",
+        "library": "Library",
+        "justAdded": "Just added",
+        "aiDraft": "AI draft",
+        "draftText": "Seven hooks, tested for a month. Here is what worked.",
+        "exporting": "Exporting 9:16 with subtitles",
+        "offline": "Works offline",
+        "workflow": "Weekly drop",
+        "posted": "Posted to X",
+        "kitReady": "Kit ready for Xiaohongshu",
+        "openApp": "Open app",
+        "friday": "Fri 8:00 pm"
+      }
+    },
+    "ai": {
+      "eyebrow": "AI where the work is slow",
+      "title": "The tedious parts, done in seconds",
+      "subtitle": "Pick the model you like for each job. Credits are charged at what the model actually costs.",
+      "cards": {
+        "subtitles": {
+          "title": "Subtitles",
+          "body": "Transcribe a video, fix a line or two, and burn the subtitles in.",
+          "sample": "And this is the hook that doubled my watch time."
+        },
+        "dubbing": {
+          "title": "Voice-over",
+          "body": "Give a clip a new voice, or the same words in another language."
+        },
+        "image": {
+          "title": "Image remix",
+          "body": "Change the background, extend the frame, or redraw a cover in a new style.",
+          "before": "Original",
+          "after": "Remix"
+        },
+        "speech": {
+          "title": "Speech and text",
+          "body": "Turn a voice memo into a draft, or a draft into audio."
+        },
+        "writing": {
+          "title": "Expand and summarize",
+          "body": "Turn three bullet points into a post, or a long article into a thread.",
+          "expand": "Expand",
+          "summarize": "Summarize",
+          "tone": "Change tone"
+        },
+        "models": {
+          "title": "Your choice of model",
+          "body": "Switch models whenever you like. Postfly never swaps one behind your back."
+        }
+      }
+    },
+    "automation": {
+      "eyebrow": "Automation you can see",
+      "title": "Draw it once. It runs every week.",
+      "subtitle": "Workflows are built on a canvas from triggers, filters, AI steps and actions. Test a run before you switch it on.",
+      "nodes": {
+        "trigger": {
+          "kind": "Trigger",
+          "title": "Every Friday, 8:00 pm"
+        },
+        "filter": {
+          "kind": "Filter",
+          "title": "Videos added this week"
+        },
+        "caption": {
+          "kind": "AI",
+          "title": "Write a caption per platform"
+        },
+        "approve": {
+          "kind": "Approval",
+          "title": "Ask me on my phone"
+        },
+        "x": {
+          "kind": "Action",
+          "title": "Post to X"
+        },
+        "xhs": {
+          "kind": "Action",
+          "title": "Send kit for Xiaohongshu"
+        }
+      },
+      "running": "Running",
+      "radar": {
+        "label": "Radar",
+        "title": "Be first in the replies",
+        "body": "Track the accounts that matter. When one of them posts, Postfly alerts you with reply drafts ready. You tap, review and send.",
+        "alertTitle": "New post from @growthnotes",
+        "alertBody": "Three things I would do differently if I started today",
+        "alertTime": "just now",
+        "draftLabel": "Reply drafts",
+        "draftA": "The second point changed how I plan my week. Thank you for writing it.",
+        "draftB": "Saving this. Did you see the same result on short video?",
+        "replyCta": "Reply on X"
+      }
+    },
+    "testimonials": {
+      "eyebrow": "Early access",
+      "title": "What early testers tell us",
+      "note": "Sample quotes shown while our preview is running.",
+      "items": {
+        "a": {
+          "quote": "I used to lose half my ideas between my phone and my laptop. Now everything is in one place before I sit down to edit.",
+          "name": "Lifestyle creator",
+          "role": "12k followers, six months in"
+        },
+        "b": {
+          "quote": "The weekly workflow is the reason we have not missed a posting day since we started.",
+          "name": "Two-person studio",
+          "role": "Eight client accounts"
+        },
+        "c": {
+          "quote": "The alert reaches me before I open the app myself. Our replies now land in the first ten.",
+          "name": "Social lead",
+          "role": "Consumer brand"
+        }
+      }
+    },
+    "pricingTeaser": {
+      "eyebrow": "Pricing",
+      "title": "Start free. Upgrade when it pays off.",
+      "subtitle": "Every plan includes all five apps.",
+      "cta": "Compare all plans"
+    },
+    "faqTeaser": {
+      "eyebrow": "FAQ",
+      "title": "Questions people ask first",
+      "cta": "See all questions"
+    },
+    "cta": {
+      "title": "Your next post is already in your camera roll",
+      "subtitle": "Create a free account and save the first idea in under a minute.",
+      "primary": "Start free",
+      "secondary": "Get the apps"
+    },
+    "footer": {
+      "tagline": "Save anything. Post everywhere.",
+      "product": "Product",
+      "overview": "Overview",
+      "howItWorks": "How it works",
+      "apps": "Apps",
+      "support": "Support",
+      "account": "Account",
+      "signIn": "Sign in",
+      "createAccount": "Create account",
+      "copyright": "All rights reserved."
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "title": "A plan for every stage of growth",
+      "subtitle": "Start free with the whole pipeline. Pay when you need more room, more AI and more channels.",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "yearlySave": "2 months free",
+      "billing": "Billing period",
+      "perMonth": "/ month",
+      "billedYearly": "${{amount}} billed yearly",
+      "billedMonthly": "Billed monthly",
+      "freeForever": "Free forever",
+      "popular": "Most popular",
+      "currencyNote": "Prices are in US dollars. Taxes may apply.",
+      "includes": "Includes",
+      "everythingIn": "Everything in {{plan}}, plus",
+      "plans": {
+        "free": {
+          "name": "Free",
+          "tagline": "Try the whole pipeline on a small scale",
+          "cta": "Start free",
+          "highlights": {
+            "a": "5 GB storage",
+            "b": "100 AI credits a month",
+            "c": "2 publishing channels",
+            "d": "3 workflows",
+            "e": "2 tracked accounts, checked every 30 minutes",
+            "f": "Exports up to 720p with a watermark"
+          }
+        },
+        "plus": {
+          "name": "Plus",
+          "tagline": "For creators who post every week",
+          "cta": "Get Plus",
+          "highlights": {
+            "a": "100 GB storage",
+            "b": "2,000 AI credits a month",
+            "c": "8 publishing channels",
+            "d": "20 workflows",
+            "e": "20 tracked accounts, checked every 5 minutes",
+            "f": "1080p exports, no watermark, 3 collaborators"
+          }
+        },
+        "pro": {
+          "name": "Pro",
+          "tagline": "For heavy creators and small teams",
+          "cta": "Get Pro",
+          "highlights": {
+            "a": "1 TB storage",
+            "b": "8,000 AI credits a month",
+            "c": "30 publishing channels",
+            "d": "Unlimited workflows",
+            "e": "100 tracked accounts, checked every minute",
+            "f": "4K exports, priority queue, team workspace"
+          }
+        }
+      },
+      "compare": {
+        "title": "Compare plans in detail",
+        "feature": "Feature",
+        "included": "Included",
+        "notIncluded": "Not included",
+        "groups": {
+          "library": "Library and storage",
+          "ai": "AI",
+          "publish": "Publishing and automation",
+          "radar": "Radar",
+          "collab": "Documents and collaboration",
+          "processing": "Media processing",
+          "extras": "Workspace and support"
+        },
+        "rows": {
+          "storage": "Storage",
+          "fileSize": "Largest single file",
+          "apps": "Web, desktop, mobile and extension",
+          "organize": "Projects, tags and filters",
+          "credits": "AI credits each month",
+          "creditPacks": "Extra credit packs",
+          "models": "Choose the model for each job",
+          "channels": "Publishing channels",
+          "workflows": "Workflows",
+          "runs": "Workflow runs",
+          "approval": "Approval step on your phone",
+          "sources": "Tracked accounts and topics",
+          "interval": "Fastest check",
+          "xReads": "X posts read each month",
+          "byok": "Use your own X developer key",
+          "editing": "Document editing",
+          "collaborators": "Collaborators per document",
+          "history": "Version history",
+          "tools": "Convert, compress and crop",
+          "export": "Highest export quality",
+          "queue": "Processing queue",
+          "watermark": "Postfly watermark on exports",
+          "team": "Team workspace",
+          "api": "Open API",
+          "support": "Support"
+        },
+        "values": {
+          "storage": {
+            "free": "5 GB",
+            "plus": "100 GB",
+            "pro": "1 TB"
+          },
+          "fileSize": {
+            "free": "500 MB",
+            "plus": "4 GB",
+            "pro": "20 GB"
+          },
+          "credits": {
+            "free": "100",
+            "plus": "2,000",
+            "pro": "8,000"
+          },
+          "channels": {
+            "free": "2",
+            "plus": "8",
+            "pro": "30"
+          },
+          "workflows": {
+            "free": "3",
+            "plus": "20",
+            "pro": "Unlimited"
+          },
+          "runs": {
+            "free": "20 a day",
+            "plus": "Unlimited",
+            "pro": "Unlimited"
+          },
+          "sources": {
+            "free": "2",
+            "plus": "20",
+            "pro": "100"
+          },
+          "interval": {
+            "free": "30 minutes",
+            "plus": "5 minutes",
+            "pro": "1 minute"
+          },
+          "xReads": {
+            "free": "100",
+            "plus": "600",
+            "pro": "2,000"
+          },
+          "editing": {
+            "free": "Personal, synced",
+            "plus": "Real-time",
+            "pro": "Real-time"
+          },
+          "collaborators": {
+            "free": "Just you",
+            "plus": "3",
+            "pro": "10"
+          },
+          "history": {
+            "free": "Latest version",
+            "plus": "30 days",
+            "pro": "1 year"
+          },
+          "tools": {
+            "free": "Basic",
+            "plus": "All tools",
+            "pro": "All tools"
+          },
+          "export": {
+            "free": "720p",
+            "plus": "1080p",
+            "pro": "4K"
+          },
+          "queue": {
+            "free": "Standard",
+            "plus": "Standard",
+            "pro": "Priority"
+          },
+          "watermark": {
+            "free": "Yes",
+            "plus": "Removed",
+            "pro": "Removed"
+          },
+          "api": {
+            "free": "No",
+            "plus": "No",
+            "pro": "Planned"
+          },
+          "support": {
+            "free": "Help center",
+            "plus": "Email",
+            "pro": "Priority email"
+          }
+        }
+      },
+      "addon": {
+        "title": "Need more AI in a busy month?",
+        "body": "Add a credit pack to Plus or Pro at any time. Packs do not expire while your plan is active.",
+        "price": "$5 for 4,000 credits"
+      },
+      "credits": {
+        "title": "What a credit buys",
+        "body": "A credit is about a tenth of a cent of model cost. Small models use fewer credits and large models use more, so you decide where to spend.",
+        "examples": {
+          "a": "Summarize a long article: about 2 credits",
+          "b": "Subtitles for a 10 minute video: about 60 credits",
+          "c": "One AI image: about 40 credits"
+        }
+      },
+      "faqTitle": "Billing questions"
+    },
+    "download": {
+      "eyebrow": "Download",
+      "title": "Postfly on every screen you use",
+      "subtitle": "Sign in once. Your library, documents and workflows follow you.",
+      "recommended": "Recommended for this device",
+      "comingSoon": "Coming soon",
+      "openWeb": "Open the web app",
+      "notify": "Tell me when it is ready",
+      "coreFeatures": "What it does best",
+      "requirements": "Requirements",
+      "syncTitle": "One account, always in sync",
+      "syncBody": "Save on your phone and it is in the desktop library before you sit down. Edit a document on the web and your teammate sees every keystroke.",
+      "platforms": {
+        "web": "Web",
+        "macos": "macOS",
+        "windows": "Windows",
+        "linux": "Linux",
+        "ios": "iPhone and iPad",
+        "android": "Android",
+        "chrome": "Chrome",
+        "edge": "Edge",
+        "firefox": "Firefox"
+      },
+      "clients": {
+        "web": {
+          "name": "Web app",
+          "tagline": "Your studio in a browser tab",
+          "body": "Nothing to install. Manage the library, write together and build workflows.",
+          "requirement": "A current version of Chrome, Edge, Safari or Firefox",
+          "features": {
+            "a": "The full library with filters by type, date, project and tag",
+            "b": "Real-time documents with comments",
+            "c": "The drag-and-drop workflow editor",
+            "d": "The publishing calendar and the log"
+          }
+        },
+        "desktop": {
+          "name": "Desktop app",
+          "tagline": "The workshop for heavy media",
+          "body": "Uses your computer's own power for large files and keeps working without a connection.",
+          "requirement": "macOS and Windows",
+          "features": {
+            "a": "Fast local conversion, compression and cropping",
+            "b": "Offline browsing and editing that syncs later",
+            "c": "Watched folders that import new files",
+            "d": "Drag files and folders straight in"
+          }
+        },
+        "mobile": {
+          "name": "Mobile app",
+          "tagline": "Catch it the moment it happens",
+          "body": "Save from other apps, shoot and record, and approve posts from a notification.",
+          "requirement": "iPhone, iPad and Android",
+          "features": {
+            "a": "Share to Postfly from any app",
+            "b": "Camera, voice and video capture with background upload",
+            "c": "Push alerts from tracked accounts with reply drafts",
+            "d": "One tap from a publishing kit to Xiaohongshu"
+          }
+        },
+        "extension": {
+          "name": "Browser extension",
+          "tagline": "The save button for the whole web",
+          "body": "Clip what you are looking at without leaving the page.",
+          "requirement": "Chrome, Edge or Firefox on a computer",
+          "features": {
+            "a": "Save images with a hover button or a right click",
+            "b": "Save articles as clean rich text",
+            "c": "Save video on YouTube, Bilibili, Xiaohongshu and X",
+            "d": "Start tracking an account from its profile"
+          }
+        }
+      }
+    },
+    "faq": {
+      "eyebrow": "Support",
+      "title": "Frequently asked questions",
+      "subtitle": "Can't find your answer? Write to us and a person will reply.",
+      "search": "Search questions",
+      "all": "All",
+      "empty": "No question matches that search.",
+      "contactCta": "Contact us",
+      "categories": {
+        "general": "Getting started",
+        "collect": "Collecting",
+        "create": "Creating",
+        "publish": "Publishing",
+        "billing": "Plans and billing",
+        "privacy": "Privacy and data"
+      },
+      "items": {
+        "what": {
+          "q": "What is Postfly?",
+          "a": "Postfly is a tool for managing your digital assets: images, video, audio and documents. It helps you collect them from anywhere, turn them into posts with AI and editors, and publish them to social platforms automatically."
+        },
+        "who": {
+          "q": "Who is Postfly for?",
+          "a": "People and small teams who want to grow an audience on social media. If you save ideas in many places and find it hard to post on a regular schedule, Postfly was built for you."
+        },
+        "platforms": {
+          "q": "Which devices does Postfly run on?",
+          "a": "There is a web app, a desktop app for macOS and Windows, a mobile app for iPhone and Android, and a browser extension for Chrome, Edge and Firefox. All of them share one account and one library."
+        },
+        "languages": {
+          "q": "Which languages does the interface support?",
+          "a": "English and Chinese. You can switch at any time in your account settings."
+        },
+        "sources": {
+          "q": "What can I save with the browser extension?",
+          "a": "Images and articles on any website. On YouTube, Bilibili, Xiaohongshu and X you can also save video."
+        },
+        "share": {
+          "q": "How do I save from another app on my phone?",
+          "a": "Use the share button in that app and choose Postfly. The save continues in the background, and you get a notification when it is in your library."
+        },
+        "formats": {
+          "q": "Which file formats can I upload?",
+          "a": "Images in JPG, PNG, WebP, HEIC, GIF and SVG. Audio in MP3, AAC, M4A, WAV and FLAC. Video in MP4, MOV, WebM and MKV. Documents in Markdown, TXT, HTML and DOCX, which become editable rich text."
+        },
+        "tracking": {
+          "q": "What is a tracked account?",
+          "a": "An account or topic you ask Postfly to watch. Postfly can collect its new posts on a schedule, or alert you as soon as something new appears."
+        },
+        "models": {
+          "q": "Which AI models does Postfly use?",
+          "a": "You choose. Postfly connects to many models through OpenRouter, and you can switch model for each job. If a model is unavailable we tell you; we never swap it without asking."
+        },
+        "credits": {
+          "q": "How do AI credits work?",
+          "a": "Each AI job costs credits based on what the model actually charges. One credit is about a tenth of a cent. Your plan includes credits each month, and Plus and Pro can buy more."
+        },
+        "originals": {
+          "q": "Does editing change my original file?",
+          "a": "No. Every conversion, crop or AI result is saved as a new version next to the original."
+        },
+        "collab": {
+          "q": "Can several people edit a document at once?",
+          "a": "Yes. Documents sync in real time, so you see each other's cursors and changes. Plus allows 3 collaborators per document and Pro allows 10."
+        },
+        "channels": {
+          "q": "Which platforms can I publish to?",
+          "a": "X and Xiaohongshu at launch. More platforms are planned."
+        },
+        "xhs": {
+          "q": "How does publishing to Xiaohongshu work?",
+          "a": "Xiaohongshu has no public posting interface, so Postfly prepares a publishing kit with your media and caption and sends it to your phone. One tap opens Xiaohongshu with everything ready, and you press post."
+        },
+        "replies": {
+          "q": "Can Postfly reply on X for me?",
+          "a": "Postfly writes reply drafts and opens X with your chosen draft filled in. You send it yourself. This follows the rules X sets for automated replies."
+        },
+        "approval": {
+          "q": "Can I review a post before it goes out?",
+          "a": "Yes. Add an approval step to a workflow and Postfly asks you on your phone before it publishes."
+        },
+        "freePlan": {
+          "q": "Is the Free plan really free?",
+          "a": "Yes, with no time limit and no credit card. It includes 5 GB of storage and 100 AI credits a month."
+        },
+        "cancel": {
+          "q": "Can I cancel at any time?",
+          "a": "Yes. Your plan stays active until the end of the period you paid for, then your workspace moves to Free. Your files stay where they are."
+        },
+        "yearly": {
+          "q": "How much do I save with yearly billing?",
+          "a": "A year costs the same as ten months, so you get two months free."
+        },
+        "overLimit": {
+          "q": "What happens if I go over my storage?",
+          "a": "You can still open and download everything. New saves pause until you free up space or upgrade."
+        },
+        "payment": {
+          "q": "How can I pay?",
+          "a": "By card on the web. In the mobile apps you can also pay through the App Store or Google Play."
+        },
+        "security": {
+          "q": "How is my data protected?",
+          "a": "Files are encrypted in storage. Access to your connected social accounts is kept encrypted on our servers and never sent to your devices. Each workspace is kept apart from every other."
+        },
+        "training": {
+          "q": "Is my content used to train AI models?",
+          "a": "Not by Postfly. When you run an AI job, the content for that job is sent to the model you chose in order to produce the result."
+        },
+        "export": {
+          "q": "Can I export or delete my data?",
+          "a": "Yes. You can export everything in your workspace and delete your account from the settings."
+        }
+      }
+    },
+    "contact": {
+      "eyebrow": "Support",
+      "title": "Contact us",
+      "subtitle": "Tell us what you need. A person on the team reads every message.",
+      "responseTime": "We usually reply within one working day.",
+      "emailLabel": "Or write to us directly",
+      "channels": {
+        "support": {
+          "title": "Product help",
+          "body": "Something is not working, or you are not sure how to do it."
+        },
+        "sales": {
+          "title": "Teams and plans",
+          "body": "Questions about Pro, team workspaces or billing."
+        },
+        "press": {
+          "title": "Press and partners",
+          "body": "Interviews, reviews and platform partnerships."
+        }
+      },
+      "form": {
+        "name": "Your name",
+        "namePlaceholder": "Alex Morgan",
+        "email": "Email",
+        "emailPlaceholder": "you@example.com",
+        "topic": "What is it about?",
+        "topics": {
+          "support": "Product help",
+          "sales": "Teams and plans",
+          "press": "Press and partners",
+          "other": "Something else"
+        },
+        "message": "Message",
+        "messagePlaceholder": "Tell us what happened or what you would like to know.",
+        "submit": "Send message",
+        "hint": "Sending opens your email app with the message filled in.",
+        "sent": "Your email app should now be open with the message ready to send.",
+        "errors": {
+          "name": "Please enter your name.",
+          "email": "Please enter a valid email address.",
+          "message": "Please write at least 10 characters."
+        }
+      },
+      "faqPrompt": "Looking for a quick answer?",
+      "faqCta": "Browse the FAQ"
+    }
   }
 }

@@ -39,7 +39,7 @@ pnpm nx run web-e2e:lint
 pnpm nx run web-e2e:typecheck
 ```
 
-当前场景：营销页演示交互与响应式布局、用户/管理员侧栏导航、登录/Session/用户计费/注销、组织创建切换清理、邀请、组织 Stripe checkout、普通成员拒绝。provider/email flag 仅门禁，不自动部署 mock。业务 API 使用 `/api/v1`，认证使用 `/api/auth`。
+当前场景：营销站（`marketing.spec.ts`：首页 Hero 与多端演示、定价切换与对比表、下载页、Support 菜单下的 FAQ 与 Contact us、移动端布局）、用户/管理员侧栏导航、登录/Session/用户计费/注销、组织创建切换清理、邀请、组织 Stripe checkout、普通成员拒绝。provider/email flag 仅门禁，不自动部署 mock。业务 API 使用 `/api/v1`，认证使用 `/api/auth`。
 
 默认 PR 页面套件只选择名称包含 `marketing application` 的用例，在三个浏览器中运行。
 侧栏回归需要先启动隔离服务并 seed，设置 `BASE_URL` 和 `E2E_API_BASE_URL` 为该环境的网关地址，

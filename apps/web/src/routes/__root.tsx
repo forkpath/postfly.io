@@ -17,7 +17,7 @@ import { NotFound } from '~/components/not-found'
 import { AnalyticsProvider } from '~/lib/providers/analytics'
 import { MonitoringProvider } from '~/lib/providers/monitoring'
 import appCss from '~/styles/app.css?url'
-import { seo } from '~/utils/seo'
+import { MARKETING_META, seo } from '~/utils/seo'
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient
@@ -44,8 +44,8 @@ export const Route = createRootRouteWithContext<{
         content: 'width=device-width, initial-scale=1'
       },
       ...seo({
-        title: 'TanStack Start | Type-Safe, Client-First, Full-Stack React Framework',
-        description: `TanStack Start is a type-safe, client-first, full-stack React framework. `
+        title: MARKETING_META.home.title,
+        description: MARKETING_META.home.description
       })
     ],
     links: [
