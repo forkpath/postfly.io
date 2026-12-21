@@ -9,6 +9,7 @@ import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanst
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
 import { config, I18nProvider } from '@libs/i18n'
+import { bundledResources } from '@libs/i18n/bundled'
 import { ThemeProvider, ThemeScript, Toaster } from '@libs/studio'
 import { cn } from '@libs/ui-core'
 
@@ -87,7 +88,7 @@ function RootComponent() {
     }
   }, [])
   return (
-    <I18nProvider locale={config.defaultLocale} defaultLocale={config.defaultLocale}>
+    <I18nProvider locale={config.defaultLocale} defaultLocale={config.defaultLocale} resources={bundledResources}>
       <MonitoringProvider>
         <AnalyticsProvider>
           <ThemeProvider>
