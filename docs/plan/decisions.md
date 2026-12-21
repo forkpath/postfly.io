@@ -896,3 +896,18 @@
 - **理由**：问题出在网关记住了过期的地址，所以改网关的缓存时间；没有选择「部署后重启 Kong」，因为容器因故障自行重启、服务器重启时同样会换地址，那些情况不经过部署脚本。
 - **代价与风险**：Kong 每 5 秒向 Docker 内置的解析服务多问一次，开销可忽略。容器重建后仍有最多约 10 秒的窗口请求可能落到旧地址（这段时间服务本身也在重启）。生产环境用的是同一份配置，同样的问题在下一次生产部署带上这项修改之前仍然存在。
 - **如果要改**：`docker/docker-compose.infra.yml` 的 `KONG_DNS_VALID_TTL`。
+
+## D-057 走查用的桌面安装包与插件包：手动触发的工作流，发布为 GitHub 预发布版本
+
+- **背景**：M1 走查需要连测试环境的桌面安装包和插件包。此前只能在本地构建：CI 里的安装包连的是测试替身，`release-desktop.yml` 和 `release-extension.yml` 打出的包连生产。你在 2026-12-21 要求能从 GitHub Release 下载。
+- **选择**：新增 `.github/workflows/release-staging.yml`。在 Actions 页手动运行，构建 macOS（Apple 芯片、Intel）与 Windows 的安装包，以及 Chrome、Edge、Firefox 三个插件包，全部连 `https://yambalucy.com`，发布成一个预发布版本，标签是 `staging-日期-提交`。安装说明在 `.github/release-staging-notes.md`，随版本一起发布。改动这个工作流或打包脚本的 PR 会完整构建一遍但不发布。
+- **理由**：
+  - 测试环境的地址、Sentry DSN、PostHog key 直接写在工作流里：它们本来就会编译进客户端，不是秘密；这样不依赖仓库变量（那里放的是生产的值），也不占用带审批规则的 GitHub 环境。
+  - 手动触发而不是每次合并到 dev 都发布：桌面端要占三台 macOS／Windows 机器，大多数提交不需要重新走查。
+  - 标签不以 `v` 或 `desktop-v` 开头，不会触发正式发布流程；预发布版本不会成为仓库的「最新版本」。
+- **代价与风险**：
+  - **安装包没有签名**：macOS 第一次打开要执行一次 `xattr -cr`，Windows 要在 SmartScreen 里点「仍要运行」。签名证书只在正式发布流程的受保护环境里，没有拿到这里用。
+  - 测试包和正式包是同一个应用标识，同一台电脑上只能装其中一个；测试包不带自动更新。
+  - 仓库是公开的，任何人都能下载这些连测试环境的包。
+  - 手机端不在其中：iOS 只能经 TestFlight 或登记设备后安装，Android 见 D-054。
+- **如果要改**：`.github/workflows/release-staging.yml`（地址与构建矩阵）、`.github/release-staging-notes.md`（安装说明）。

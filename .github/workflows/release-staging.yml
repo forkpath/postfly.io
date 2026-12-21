@@ -1,0 +1,174 @@
+name: Release staging test builds
+
+# Installable builds of the desktop app and the browser extension that talk to the staging
+# environment, published as a GitHub pre-release for hands-on testing. They are unsigned:
+# signing credentials belong to the production release workflows (release-desktop.yml,
+# release-extension.yml), which stay the only way to ship to users.
+#
+# A pull request that touches this file or the packaging scripts builds everything without
+# publishing, so a change here is exercised before it reaches dev.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [dev]
+    paths:
+      - .github/workflows/release-staging.yml
+      - apps/desktop/scripts/package.mjs
+      - apps/desktop/scripts/config.cjs
+      - apps/extension/wxt.config.ts
+      - apps/extension/scripts/check-packages.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-staging-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  NX_NO_CLOUD: 'true'
+  # Public client configuration of the staging environment. None of these are secrets:
+  # they are compiled into every client build.
+  VITE_PRODUCT_NAME: Postfly
+  VITE_URL: https://yambalucy.com
+  VITE_API_BASE_URL: https://yambalucy.com
+  VITE_DEFAULT_LOCALE: en
+  VITE_THEME_MODE: system
+  VITE_MONITORING_PROVIDER: sentry
+  VITE_SENTRY_ENVIRONMENT: staging
+  VITE_ANALYTICS_PROVIDER: posthog
+  VITE_POSTHOG_KEY: phc_tC7aYTYq7dodRKQrfoit2QjFiVE3RqyFbu7Wekh92gva
+  VITE_POSTHOG_HOST: https://us.i.posthog.com
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+          - os: windows-2025
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      DESKTOP_ARCH: ${{ matrix.arch }}
+      VITE_API_ENDPOINT: https://yambalucy.com
+      VITE_SENTRY_DESKTOP_DSN: https://a34d70ff6c77025602c30a64688d2286@o4511188178894848.ingest.us.sentry.io/4511189118550016
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.14.1
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The `local` profile: unsigned, no update feed, so a test build never updates itself
+      # into a production build.
+      - name: Build unsigned installers
+        run: pnpm nx run desktop:package
+      - name: Collect installers
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          shopt -s nullglob
+          for file in dist/desktop/local/*/*/Postfly-*.dmg dist/desktop/local/*/*/Postfly-*.exe; do
+            name="$(basename "$file")"
+            # Postfly-0.1.0-mac-arm64.dmg -> Postfly-staging-0.1.0-mac-arm64.dmg
+            cp "$file" "artifacts/${name/Postfly-/Postfly-staging-}"
+          done
+          test -n "$(ls -A artifacts)" || { echo '::error::No desktop installer was built'; exit 1; }
+          ls -la artifacts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: staging-desktop-${{ matrix.os }}-${{ matrix.arch }}
+          path: artifacts
+          if-no-files-found: error
+          retention-days: 7
+
+  extension:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Presigned uploads go straight to the staging bucket (docs/development/environment.md).
+      VITE_STORAGE_URL: https://postfly-staging-assets.s3.ap-southeast-1.amazonaws.com
+      VITE_SENTRY_EXTENSION_DSN: https://2f9c41ffc372b7d975431178aec7e403@o4511188178894848.ingest.us.sentry.io/4511189116583936
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.14.1
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build extension packages
+        run: |
+          pnpm nx run extension:build-chrome
+          pnpm nx run extension:build-edge
+          pnpm nx run extension:build-firefox
+      - name: Check what each package asks for
+        run: node apps/extension/scripts/check-packages.mjs --built
+      - name: Collect packages
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          # Skip the Firefox source archive: it is only for the store review.
+          for file in apps/extension/build/*.zip; do
+            name="$(basename "$file")"
+            case "$name" in *sources*) continue ;; esac
+            cp "$file" "artifacts/postfly-extension-staging-${name#extension-}"
+          done
+          test -n "$(ls -A artifacts)" || { echo '::error::No extension package was built'; exit 1; }
+          ls -la artifacts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: staging-extension
+          path: artifacts
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [desktop, extension]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: staging-*
+          path: artifacts
+          merge-multiple: true
+      - name: Name the release
+        id: release
+        run: |
+          set -euo pipefail
+          short="${GITHUB_SHA::7}"
+          day="$(date -u +%Y%m%d)"
+          (cd artifacts && sha256sum -- * > SHA256SUMS)
+          echo "tag=staging-$day-$short" >> "$GITHUB_OUTPUT"
+          echo "name=Staging test build $day ($short)" >> "$GITHUB_OUTPUT"
+          sed "s/{{commit}}/$GITHUB_SHA/g" .github/release-staging-notes.md > notes.md
+          ls -la artifacts
+      # The tag does not start with `v` or `desktop-v`, so it triggers no other release workflow.
+      - name: Publish the pre-release
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        with:
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: ${{ steps.release.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          make_latest: 'false'
+          body_path: notes.md
+          files: artifacts/*
+          fail_on_unmatched_files: true
