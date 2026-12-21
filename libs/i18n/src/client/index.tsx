@@ -1,4 +1,4 @@
-import type { FlatNamespace, i18n, Namespace, TFunction, TOptions } from 'i18next'
+import type { FlatNamespace, i18n, InitOptions, Namespace, TFunction, TOptions } from 'i18next'
 import type { UseTranslationOptions } from 'react-i18next'
 
 import { useEffect, useState } from 'react'
@@ -146,19 +146,77 @@ export const getI18n = async ({
   return client
 }
 
+/** 语言 -> 命名空间 -> 文案，随代码打包、可同步使用的语言包 */
+export type BundledResources = Readonly<Record<string, Readonly<Record<string, object>>>>
+
+// 读取访客上次选择的语言（cookie），没有或不支持时返回 undefined
+const readStoredLocale = () => {
+  if (typeof document === 'undefined') return undefined
+  const match = new RegExp(`(?:^|;\\s*)${config.cookie}=([^;]+)`).exec(document.cookie)
+  const stored = match?.[1] ? decodeURIComponent(match[1]) : undefined
+  return stored && (config.locales as readonly string[]).includes(stored) ? stored : undefined
+}
+
+// 用打包好的语言包同步建立实例：服务端渲染与浏览器首帧都能立刻输出正文，其余语言按需加载
+const createBundledClient = ({
+  resources,
+  defaultLocale,
+  ns
+}: {
+  resources: BundledResources
+  defaultLocale?: string
+  ns?: Namespace
+}) => {
+  const lng = defaultLocale ?? config.defaultLocale
+  const i18n = i18next.createInstance()
+
+  void i18n
+    .use(initReactI18next)
+    .use(
+      resourcesToBackend((language: (typeof config.locales)[number], namespace: (typeof config.namespaces)[number]) =>
+        loadTranslation(language, namespace)
+      )
+    )
+    .init({
+      ...getInitOptions({ locale: lng, defaultLocale, ns }),
+      resources: resources as InitOptions['resources'],
+      partialBundledLanguages: true,
+      initAsync: false,
+      react: { useSuspense: false }
+    })
+
+  if (typeof document !== 'undefined') {
+    // 记住访客选择的语言，并同步到 <html lang>
+    i18n.on('languageChanged', language => {
+      document.cookie = `${config.cookie}=${encodeURIComponent(language)}; path=/; max-age=31536000; samesite=lax`
+      document.documentElement.lang = language
+    })
+  }
+
+  return i18n
+}
+
 // 客户端：Provider 包装组件树，支持语言切换与资源加载
 export const I18nProvider = ({
   children,
   locale,
   defaultLocale,
-  ns
+  ns,
+  resources
 }: {
   children: React.ReactNode
   locale?: string
   defaultLocale?: string
   ns?: Namespace
+  /** 打包好的默认语言包。提供后首帧同步渲染（可服务端渲染），之后再切到访客上次选择的语言 */
+  resources?: BundledResources
 }) => {
-  const [i18nClient, setI18nClient] = useState<i18n | null>(client)
+  const [i18nClient, setI18nClient] = useState<i18n | null>(() => {
+    if (!client && resources) {
+      client = createBundledClient({ resources, defaultLocale, ns })
+    }
+    return client
+  })
 
   useEffect(() => {
     void (async () => {
@@ -169,9 +227,22 @@ export const I18nProvider = ({
   }, [client])
 
   useEffect(() => {
-    if (i18nClient) {
-      void i18nClient.changeLanguage(locale)
+    if (!i18nClient) return
+    const stored = resources ? readStoredLocale() : undefined
+    if (!stored || stored === i18nClient.language) {
+      void i18nClient.changeLanguage(stored ?? locale)
+      return
     }
+    // 打包语言包的模式下，服务端输出与浏览器首帧固定用默认语言。
+    // 页面的各个区块是分批接管的：等浏览器空闲（全部接管完）后再恢复访客上次选择的语言，
+    // 否则后接管的区块会发现文案与服务端输出不一致。
+    const restore = () => void i18nClient.changeLanguage(stored)
+    if (typeof window.requestIdleCallback === 'function') {
+      const handle = window.requestIdleCallback(restore, { timeout: 3000 })
+      return () => window.cancelIdleCallback(handle)
+    }
+    const timer = window.setTimeout(restore, 300)
+    return () => window.clearTimeout(timer)
   }, [locale])
 
   if (!i18nClient) {

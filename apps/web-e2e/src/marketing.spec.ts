@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
  * 营销站点：不需要后端与账号，直接对生产构建的 Web 服务运行。
  * CI 的页面套件用 --grep 'marketing application' 选中这里的全部用例。
  */
-// 页面是服务端渲染的：等客户端接管（布局打上 data-hydrated）后再操作，避免点在还没接管的按钮上。
+// 页面由服务端渲染出正文：等客户端接管（布局打上 data-hydrated）后再操作，避免点在还没接管的按钮上。
 async function open(page: Page, path: string) {
   const response = await page.goto(path)
   await expect(page.getByTestId('marketing-layout')).toHaveAttribute('data-hydrated', 'true')
@@ -126,5 +126,40 @@ test.describe('marketing application', () => {
     await menu.getByRole('link', { name: 'Contact us' }).click()
     await expect(page).toHaveURL(/\/support\/contact$/)
     await expect(menu).toBeHidden()
+  })
+
+  test('pages arrive with their content in the server HTML and remember the chosen language', async ({
+    page,
+    request
+  }) => {
+    // 搜索引擎与未执行脚本的访客拿到的就是这份 HTML：正文必须已经在里面。
+    const expectations: [string, string][] = [
+      ['/', 'Post everywhere.'],
+      ['/pricing', 'A plan for every stage of growth'],
+      ['/download', 'Coming soon'],
+      ['/support/faq', 'Frequently asked questions'],
+      ['/support/contact', 'contact@misfog.com']
+    ]
+    for (const [path, text] of expectations) {
+      const response = await request.get(path)
+      expect(response.ok(), path).toBe(true)
+      const html = await response.text()
+      expect(html, path).toContain('data-testid="marketing-layout"')
+      expect(html, path).toContain(text)
+    }
+
+    // 切到中文后刷新：服务端仍先输出英文，接管后恢复访客上次选择的语言，且不产生页面错误。
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await open(page, '/pricing')
+    await page
+      .getByRole('button', { name: /Switch language/ })
+      .first()
+      .click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('每个成长阶段都有合适的套餐')
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('每个成长阶段都有合适的套餐')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh')
+    expect(errors).toEqual([])
   })
 })
