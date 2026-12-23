@@ -176,6 +176,24 @@ test('the gateway follows app containers to their new addresses after a deployme
   )
 })
 
+test('the gateway passes on a sign-in redirect whose headers exceed 4k', () => {
+  // The phone app's Google/GitHub callback answers with the session cookies in Set-Cookie and again
+  // inside the app link. nginx's default 4k header buffer turned that into HTTP 502 on staging.
+  const kong = parse(readFileSync('docker/docker-compose.infra.yml', 'utf8')).services.kong.environment
+  const kilobytes = value => Number(/^(\d+)k$/.exec(String(value))?.[1])
+  const bufferSize = kilobytes(kong.KONG_NGINX_PROXY_PROXY_BUFFER_SIZE)
+  assert.ok(bufferSize >= 16, 'Kong must accept at least 16k of upstream response headers')
+  const [count, size] = String(kong.KONG_NGINX_PROXY_PROXY_BUFFERS).split(' ')
+  assert.ok(Number(count) >= 4 && kilobytes(size) >= bufferSize)
+  // nginx refuses to start unless busy buffers fit in the buffers minus one.
+  const busy = kilobytes(kong.KONG_NGINX_PROXY_PROXY_BUSY_BUFFERS_SIZE)
+  assert.ok(busy >= bufferSize && busy <= (Number(count) - 1) * kilobytes(size))
+  const containers = readFileSync('scripts/testing/backend-containers.mjs', 'utf8')
+  for (const name of ['PROXY_BUFFER_SIZE', 'PROXY_BUFFERS', 'PROXY_BUSY_BUFFERS_SIZE']) {
+    assert.ok(containers.includes(`infrastructure.services.kong.environment.KONG_NGINX_PROXY_${name}`))
+  }
+})
+
 test('CI deploys staging after dev push checks and production after main push checks', () => {
   const ci = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
   const deploy = parse(readFileSync('.github/workflows/deploy.yml', 'utf8'))

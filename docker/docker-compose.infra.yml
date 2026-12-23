@@ -106,6 +106,12 @@ services:
       # Docker answers container names with a 600 s TTL. A deploy recreates the app containers and
       # can hand one service's address to another, so Kong must not keep an answer that long.
       KONG_DNS_VALID_TTL: '5'
+      # A Google or GitHub sign-in from the phone app ends in a redirect that carries the session
+      # cookies twice (Set-Cookie, and again inside the app link). That is more than nginx's default
+      # 4k of response headers, and the gateway answered 502 instead of passing it on.
+      KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 32k
+      KONG_NGINX_PROXY_PROXY_BUFFERS: 8 32k
+      KONG_NGINX_PROXY_PROXY_BUSY_BUFFERS_SIZE: 64k
       KONG_NGINX_WORKER_PROCESSES: ${KONG_WORKERS:-2}
       KONG_DECLARATIVE_CONFIG: /etc/kong/kong.yml
       KONG_ADMIN_LISTEN: 'off'
