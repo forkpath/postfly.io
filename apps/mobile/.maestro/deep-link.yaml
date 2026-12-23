@@ -8,21 +8,27 @@ name: Cold deep link preserves route parameters
     visible:
       id: welcome-login
     timeout: 30000
-- stopApp
-- openLink:
-    link: postfly-e2e:///auth/login?email=framework%40example.invalid
-    autoVerify: true
-# iOS asks for confirmation the first time a fresh simulator opens this scheme.
-# autoVerify applies to Android only; keep the route/parameter assertions below.
-- runFlow:
-    when:
-      platform: iOS
-      visible: 'Open in .*Postfly E2E.*'
+# On CI the "Open in …" confirmation is sometimes dismissed without launching the app (the tap lands,
+# SpringBoard never starts the process and the home screen stays). The link is a cold start either way,
+# so stop the app and open it again instead of failing on the system dialog.
+- retry:
+    maxRetries: 2
     commands:
-      - tapOn: Open
-- extendedWaitUntil:
-    visible:
-      id: login-email
-    timeout: 30000
+      - stopApp
+      - openLink:
+          link: postfly-e2e:///auth/login?email=framework%40example.invalid
+          autoVerify: true
+      # iOS asks for confirmation the first time a fresh simulator opens this scheme.
+      # autoVerify applies to Android only; keep the route/parameter assertions below.
+      - runFlow:
+          when:
+            platform: iOS
+            visible: 'Open in .*Postfly E2E.*'
+          commands:
+            - tapOn: Open
+      - extendedWaitUntil:
+          visible:
+            id: login-email
+          timeout: 30000
 - assertVisible: framework@example.invalid
 - takeScreenshot: deep-link
