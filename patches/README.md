@@ -25,6 +25,15 @@ uses that prebuilt core, so quoted imports such as `#import "RCTBridge.h"` fail 
 Both are the latest published versions (2026-12-05). Remove these hunks when a published
 version uses framework-style imports, after the iOS Release build and simulator E2E suite pass.
 
+## react-native-ios-context-menu 3.2.1 and the iOS 27 SDK
+
+EAS Build's default image uses Xcode 27.1 (iOS 27.1 SDK). That SDK marks `UIAction.subtitle`
+as available from iOS 16.0, while `RNIMenuActionItem.swift` guards the assignment with
+`#available(iOS 15.0, *)` and the pod's deployment target is React Native's 15.1 minimum, so
+the archive fails with `'subtitle' is only available in iOS 16.0 or newer`. Xcode 26.5 accepts
+the same code. The patch raises that one check to iOS 16.0; the app's own deployment target is
+16.4, so behaviour does not change. Remove the hunk when a published version builds with Xcode 27.
+
 ## uniwind 1.6.3
 
 Uniwind's Metro resolver redirects app imports of `react-native` to `uniwind/components`, which
