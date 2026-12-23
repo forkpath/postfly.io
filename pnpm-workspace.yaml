@@ -26,7 +26,7 @@ catalog:
   '@vitejs/plugin-react': 6.1.1
   '@vitest/coverage-v8': 5.1.2
   '@vitest/ui': 5.1.2
-  axios: ^1.20.0
+  axios: ^1.22.0
   dayjs: ^1.11.19
   envin: ^1.1.13
   posthog-js: ^1.359.1
@@ -179,14 +179,21 @@ overrides:
   'deepmerge-ts@<8.0.0': 8.0.2
   'compression@>=1.0.0 <1.8.2': 1.8.2
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
+  # svgo 3/4 and react-native-svg declare css-select ^5; its default adapter reads isTag & co. from
+  # domutils 3, which domutils 4 (floor below) no longer re-exports. css-select 7 is built on domutils 4.
+  'css-select@<7.0.0': 7.0.0
   'defu@>=6.0.0 <6.1.5': 6.1.5
   'dompurify@>=3.0.0 <3.5.0': 3.5.1
+  # htmlparser2 8/10 still declare domutils ^3; only 4.1 carries the fixes. 4.x is ESM-only and keeps the
+  # functions they call; scripts/ci/esm-only-security-floors.test.mjs exercises each dependent.
+  'domutils@>=1.3.0 <4.1.0': 4.1.2
   # Prisma pins effect 3.20.0 exactly (GHSA-7589-6fvf-x4pw); a range survives Prisma bumps.
   'effect@>=3.0.0 <3.22.1': 3.22.5
   'fast-uri@>=3.0.0 <3.1.7': 3.1.7
   'fast-xml-parser@>=5.0.0 <5.10.1': 5.10.1
   'follow-redirects@>=1.16.0 <1.16.3': 1.16.3
   'form-data@>=4.0.0 <4.0.6': 4.0.6
+  'http-cache-semantics@<4.3.0': 4.3.0
   'http-proxy-middleware@>=2.0.0 <2.0.12': 2.0.12
   'joi@>=17.0.0 <17.13.9': 17.13.9
   'js-yaml@>=3.0.0 <3.15.2': 3.15.2
@@ -198,13 +205,18 @@ overrides:
   'minimatch@>=9.0.0 <9.0.7': 9.0.7
   'minimatch@>=10.0.0 <10.2.3': 10.2.3
   'multer@>=2.0.0 <2.5.0': 2.5.0
-  'mysql2@>=3.0.0 <3.22.0': 3.22.0
+  'mysql2@>=3.0.0 <3.25.0': 3.27.0
   'nanoid@>=3.0.0 <3.3.18': 3.3.18
   'node-forge@>=1.0.0 <1.4.4': 1.4.4
+  # jsdom 22/26 and @types/jsdom declare parse5 ^7; the fix exists only on 8.1.1 (ESM-only, same API).
+  'parse5@>=7.0.0 <8.1.1': 8.1.1
   'path-to-regexp@>=0.1.0 <0.1.13': 0.1.13
   'picomatch@>=2.0.0 <2.3.2': 2.3.2
   'picomatch@>=4.0.0 <4.0.4': 4.0.4
   'piscina@>=4.0.0 <4.9.4': 4.9.4
+  # simple-plist (Expo config plugins) and electron-builder declare plist ^3; every release below 5.0.1 is
+  # affected. 5.x is ESM-only, keeps parse()/build() and returns <data> as Uint8Array instead of Buffer.
+  'plist@<5.0.1': 5.2.2
   'postcss@>=8.0.0 <8.5.18': 8.5.18
   'protobufjs@>=7.0.0 <7.6.1': 7.6.1
   'proxy-addr@>=2.0.0 <2.0.8': 2.0.8
@@ -239,7 +251,7 @@ packageExtensions:
 patchedDependencies:
   '@wxt-dev/auto-icons@1.1.2': patches/@wxt-dev__auto-icons@1.1.2.patch
   braces@3.0.3: patches/braces@3.0.3.patch
-  http-cache-semantics@4.2.0: patches/http-cache-semantics@4.2.0.patch
+  http-cache-semantics@4.3.0: patches/http-cache-semantics@4.3.0.patch
   nestjs-i18n@10.8.5: patches/nestjs-i18n@10.8.5.patch
   react-native-ios-context-menu@3.2.1: patches/react-native-ios-context-menu@3.2.1.patch
   react-native-ios-utilities@5.2.0: patches/react-native-ios-utilities@5.2.0.patch
