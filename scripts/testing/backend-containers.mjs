@@ -238,6 +238,11 @@ export class BackendContainers {
           KONG_DATABASE: 'off',
           KONG_DNS_ORDER: infrastructure.services.kong.environment.KONG_DNS_ORDER,
           KONG_DNS_VALID_TTL: infrastructure.services.kong.environment.KONG_DNS_VALID_TTL,
+          KONG_NGINX_PROXY_PROXY_BUFFER_SIZE:
+            infrastructure.services.kong.environment.KONG_NGINX_PROXY_PROXY_BUFFER_SIZE,
+          KONG_NGINX_PROXY_PROXY_BUFFERS: infrastructure.services.kong.environment.KONG_NGINX_PROXY_PROXY_BUFFERS,
+          KONG_NGINX_PROXY_PROXY_BUSY_BUFFERS_SIZE:
+            infrastructure.services.kong.environment.KONG_NGINX_PROXY_PROXY_BUSY_BUFFERS_SIZE,
           KONG_NGINX_WORKER_PROCESSES: '1',
           KONG_DECLARATIVE_CONFIG: '/etc/kong/kong.yml',
           KONG_ADMIN_LISTEN: 'off',
