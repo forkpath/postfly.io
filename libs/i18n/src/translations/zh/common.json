@@ -212,5 +212,28 @@
       "downloaded": "更新已下载，可以安装。",
       "error": "更新未能完成，请检查网络后重试。"
     }
+  },
+  "onboarding": {
+    "brand": {
+      "title": "Postfly",
+      "description": "保存、创作、发布，都在同一个地方。"
+    },
+    "save": {
+      "title": "随处保存",
+      "description": "从任意 App 分享链接、照片和视频，或者当场拍摄。"
+    },
+    "organize": {
+      "title": "井井有条",
+      "description": "按类型、时间、项目或标签找到任何内容。"
+    },
+    "create": {
+      "title": "用 AI 创作",
+      "description": "字幕、配音、摘要和编辑，点几下就好。"
+    },
+    "publish": {
+      "title": "一处发布，处处可见",
+      "description": "设置一次，自动发布到每个平台。"
+    },
+    "signIn": "我已有账号"
   }
 }
