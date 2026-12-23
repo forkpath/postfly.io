@@ -4,7 +4,6 @@ import type { BetterAuthClientOptions } from 'better-auth'
 import { passkeyClient } from '@better-auth/passkey/client'
 import {
   adminClient,
-  anonymousClient,
   lastLoginMethodClient,
   magicLinkClient,
   organizationClient,
@@ -16,7 +15,6 @@ import { ac } from '@libs/auth-contract'
 
 const createPlugins = () => [
   passkeyClient(),
-  anonymousClient(),
   magicLinkClient(),
   twoFactorClient(),
   adminClient(),

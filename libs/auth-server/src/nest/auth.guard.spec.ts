@@ -48,7 +48,6 @@ function session(role: string) {
       email: 'test@example.invalid',
       emailVerified: true,
       twoFactorEnabled: false,
-      isAnonymous: false,
       banned: false,
       createdAt: now,
       updatedAt: now,

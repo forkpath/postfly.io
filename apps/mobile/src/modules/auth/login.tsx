@@ -10,7 +10,6 @@ import { useTranslation } from '@libs/i18n'
 import { FieldSeparator } from '@libs/ui-native'
 
 import { authConfig } from '~/config/auth'
-import { AnonymousLogin } from '~/modules/auth/form/anonymous'
 import { LOGIN_OPTIONS } from '~/modules/auth/form/login/constants'
 import { LoginForm } from '~/modules/auth/form/login/form'
 import { RegisterCta } from '~/modules/auth/form/register-form'
@@ -77,7 +76,6 @@ const Login = memo<LoginProps>(({ redirectTo, invitationId, email, onTwoFactorRe
 
       <View className="gap-2">
         <LoginForm options={options} redirectTo={redirectTo} email={email} onTwoFactorRedirect={onTwoFactorRedirect} />
-        {authConfig.providers.anonymous && <AnonymousLogin />}
       </View>
 
       <RegisterCta />

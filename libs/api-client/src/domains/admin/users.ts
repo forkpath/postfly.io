@@ -53,7 +53,6 @@ export interface AdminUser {
   emailVerified: boolean
   image: string | null
   twoFactorEnabled: boolean | null
-  isAnonymous: boolean
   role: 'user' | 'admin'
   banned: boolean
   banReason: string | null

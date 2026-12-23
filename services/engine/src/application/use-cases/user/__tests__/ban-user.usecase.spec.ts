@@ -16,7 +16,6 @@ function createUser(id = 'user_1'): User {
     emailVerified: true,
     image: null,
     twoFactorEnabled: false,
-    isAnonymous: false,
     role: UserRole.USER,
     banned: false,
     banReason: null,

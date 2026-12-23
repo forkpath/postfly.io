@@ -1,4 +1,3 @@
-export * from './anonymous'
 export * from './login'
 export * from './password'
 export * from './register-form'

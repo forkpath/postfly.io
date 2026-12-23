@@ -20,7 +20,6 @@ vi.mock('./form/register-form', () => ({
   RegisterForm: () => <div data-testid="register-form" />,
   RegisterCta: () => null
 }))
-vi.mock('./form/anonymous', () => ({ AnonymousLogin: () => <div data-testid="anonymous" /> }))
 vi.mock('./form/two-factor', () => ({ TwoFactorForm: {}, TwoFactorCta: {} }))
 vi.mock('./layout/divider', () => ({ AuthDivider: () => <hr data-testid="divider" /> }))
 vi.mock('./layout/header', () => ({ AuthHeader: ({ title }: { title: string }) => <h1>{title}</h1> }))
@@ -36,7 +35,6 @@ describe('sign-in methods on the login page', () => {
     expect(screen.getByTestId('passkey')).toBeTruthy()
     expect(screen.getByTestId('divider')).toBeTruthy()
     expect(screen.getByTestId('login-form').textContent).toBe('password,magicLink')
-    expect(screen.getByTestId('anonymous')).toBeTruthy()
   })
 
   it('offers only what can finish inside the window when the app cannot leave it', () => {
@@ -47,7 +45,6 @@ describe('sign-in methods on the login page', () => {
     // Nothing above the form, so nothing to divide.
     expect(screen.queryByTestId('divider')).toBeNull()
     expect(screen.getByTestId('login-form').textContent).toBe('password')
-    expect(screen.getByTestId('anonymous')).toBeTruthy()
   })
 
   it('treats each method on its own', () => {
@@ -78,6 +75,5 @@ describe.each([
     expect(screen.queryByTestId('social')).toBeNull()
     expect(screen.queryByTestId('divider')).toBeNull()
     expect(screen.getByTestId('register-form')).toBeTruthy()
-    expect(screen.getByTestId('anonymous')).toBeTruthy()
   })
 })

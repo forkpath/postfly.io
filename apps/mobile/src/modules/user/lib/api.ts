@@ -29,11 +29,6 @@ const mutations = {
             'x-url': Linking.createURL(pathsConfig.dashboard.user.settings.index)
           }
         })
-    }),
-    anonymous: mutationOptions({
-      mutationKey: [KEY, 'delete', 'anonymous'],
-      mutationFn: (params?: Parameters<typeof authClient.deleteAnonymousUser>[0]) =>
-        authClient.deleteAnonymousUser(params)
     })
   },
   update: mutationOptions({

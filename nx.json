@@ -50,9 +50,6 @@
         "env": "VITE_API_ENDPOINT"
       },
       {
-        "env": "VITE_AUTH_ANONYMOUS"
-      },
-      {
         "env": "VITE_AUTH_MAGIC_LINK"
       },
       {
@@ -127,9 +124,6 @@
         "env": "EXPO_PUBLIC_API_BASE_URL"
       },
       {
-        "env": "EXPO_PUBLIC_AUTH_ANONYMOUS"
-      },
-      {
         "env": "EXPO_PUBLIC_AUTH_EMAIL_OTP"
       },
       {
@@ -149,9 +143,6 @@
       },
       {
         "env": "EXPO_PUBLIC_GOOGLE_CLIENT_ID"
-      },
-      {
-        "env": "EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS"
       },
       {
         "env": "EXPO_PUBLIC_MIXPANEL_TOKEN"

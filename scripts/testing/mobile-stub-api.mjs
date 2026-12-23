@@ -32,7 +32,6 @@ const USER = {
   role: 'user',
   banned: false,
   twoFactorEnabled: false,
-  isAnonymous: false,
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-01T00:00:00.000Z'
 }

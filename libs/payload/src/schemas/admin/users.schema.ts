@@ -35,7 +35,6 @@ export const getUsersResSchema = z.object({
       name: z.string(),
       image: z.string().nullish(),
       twoFactorEnabled: z.boolean().nullable(),
-      isAnonymous: z.boolean(),
       banned: z.boolean().nullable(),
       role: z.string().nullish(),
       banReason: z.string().nullish(),

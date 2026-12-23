@@ -7,15 +7,12 @@ import { useTranslation } from '@libs/i18n'
 import { Icons, Text } from '@libs/ui-native'
 
 import { pathsConfig } from '~/config/paths'
-import { authClient } from '~/lib/auth'
 import { SettingsTile } from '~/modules/common/settings-tile'
 import { Spinner } from '~/modules/common/spinner'
 import { user } from '~/modules/user/lib/api'
 
 export const DeleteAccount = () => {
   const { t } = useTranslation(['common', 'auth'])
-  const session = authClient.useSession()
-  const isAnonymous = session.data?.user.isAnonymous ?? false
   const deleteUser = useMutation({
     ...user.mutations.delete.user,
     onSuccess: () => {
@@ -28,18 +25,6 @@ export const DeleteAccount = () => {
       ])
     }
   })
-  const deleteAnonymousAccount = useMutation({
-    ...user.mutations.delete.anonymous,
-    onSuccess: async () => {
-      await session.refetch()
-      router.replace(pathsConfig.index)
-      Alert.alert(t('account.delete.anonymous.confirmation.success'))
-    }
-  })
-
-  const disclaimer = isAnonymous ? t('account.delete.anonymous.disclaimer') : t('account.delete.disclaimer')
-
-  const cta = isAnonymous ? t('account.delete.cta') : t('account.delete.confirmation.cta')
 
   return (
     <>
@@ -47,20 +32,15 @@ export const DeleteAccount = () => {
         destructive
         icon={Icons.Trash2}
         onPress={() => {
-          Alert.alert(t('account.delete.title'), disclaimer, [
+          Alert.alert(t('account.delete.title'), t('account.delete.disclaimer'), [
             {
               text: t('cancel'),
               style: 'cancel'
             },
             {
-              text: cta,
+              text: t('account.delete.confirmation.cta'),
               style: 'destructive',
               onPress: () => {
-                if (isAnonymous) {
-                  deleteAnonymousAccount.mutate(undefined)
-                  return
-                }
-
                 deleteUser.mutate({
                   callbackURL: pathsConfig.index
                 })
@@ -71,7 +51,7 @@ export const DeleteAccount = () => {
       >
         <Text>{t('account.delete.title')}</Text>
       </SettingsTile>
-      {(deleteUser.isPending || deleteAnonymousAccount.isPending) && <Spinner />}
+      {deleteUser.isPending && <Spinner />}
     </>
   )
 }

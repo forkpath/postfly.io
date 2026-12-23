@@ -38,8 +38,7 @@ const seedUser = async (
       name,
       role,
       image: getImage(name),
-      emailVerified: true,
-      isAnonymous: false
+      emailVerified: true
     },
     create: {
       id: userId,
@@ -47,8 +46,7 @@ const seedUser = async (
       email,
       role,
       image: getImage(name),
-      emailVerified: true,
-      isAnonymous: false
+      emailVerified: true
     }
   })
 

@@ -55,7 +55,6 @@ describe('createClient', () => {
   it('registers every native auth plugin', () => {
     const client = createTestClient()
 
-    expect(typeof client.signIn.anonymous).toBe('function')
     expect(typeof client.signIn.magicLink).toBe('function')
     expect(typeof client.emailOtp.sendVerificationOtp).toBe('function')
     expect(typeof client.twoFactor.enable).toBe('function')

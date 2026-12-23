@@ -2789,7 +2789,6 @@ export const UserScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   twoFactorEnabled: 'twoFactorEnabled',
-  isAnonymous: 'isAnonymous',
   role: 'role',
   banned: 'banned',
   banReason: 'banReason',

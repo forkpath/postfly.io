@@ -9,7 +9,6 @@ export const AuthProvider = {
   PASSWORD: 'password',
   MAGIC_LINK: 'magicLink',
   EMAIL_OTP: 'emailOtp',
-  ANONYMOUS: 'anonymous',
   PASSKEY: 'passkey'
 } as const
 
@@ -35,7 +34,6 @@ export const authConfigSchema = z.object({
     [AuthProvider.PASSWORD]: z.boolean(),
     [AuthProvider.MAGIC_LINK]: z.boolean(),
     [AuthProvider.EMAIL_OTP]: z.boolean(),
-    [AuthProvider.ANONYMOUS]: z.boolean(),
     [AuthProvider.PASSKEY]: z.boolean().optional(),
     oAuth: z.array(z.enum(SocialProvider))
   })
@@ -55,7 +53,6 @@ export interface User {
   banned?: boolean | null
   banReason?: string | null
   banExpires?: Date | null
-  isAnonymous?: boolean | null
   twoFactorEnabled?: boolean | null
 }
 
