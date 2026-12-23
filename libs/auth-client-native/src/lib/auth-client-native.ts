@@ -6,7 +6,6 @@ import { expoClient } from '@better-auth/expo/client'
 import { lastLoginMethodClient } from '@better-auth/expo/plugins'
 import {
   adminClient,
-  anonymousClient,
   emailOTPClient,
   magicLinkClient,
   organizationClient,
@@ -24,7 +23,6 @@ export type AuthMobileClientOptions = Parameters<typeof expoClient>[0]
 type ExpoClientOptions = AuthMobileClientOptions
 
 const createPlugins = (mobile: ExpoClientOptions, lastLoginMethod: LastLoginMethodClientConfig) => [
-  anonymousClient(),
   magicLinkClient(),
   emailOTPClient(),
   twoFactorClient(),

@@ -65,6 +65,10 @@
 | D-054 | 2026-12-20 | M1.4 | 走查用的测试包：单独的 `staging` 构建配置，连测试环境，走商店的内部测试渠道      | 待复盘 |
 | D-055 | 2026-12-20 | M1.1 | 桌面端 Google / GitHub 登录：在系统浏览器里登录并确认，用一次性代码回到应用      | 待复盘 |
 | D-056 | 2026-12-20 | 全局 | 网关每 5 秒重新解析服务地址，部署后不再把请求发到旧地址                          | 生效   |
+| D-057 | 2026-12-21 | 全局 | 走查用的桌面安装包与插件包：手动触发的工作流，发布为 GitHub 预发布版本           | 生效   |
+| D-058 | 2026-12-23 | 全局 | 网关接受最多 32k 的响应头，手机端 Google／GitHub 登录回跳不再 502                | 生效   |
+| D-059 | 2026-12-23 | 全局 | 所有端取消游客登录，连同服务端入口和数据库里的游客标记一起移除                   | 生效   |
+| D-060 | 2026-12-23 | 手机 | Android 的原生 Google 登录失败时改走浏览器登录，登录出错有提示                   | 生效   |
 
 ## D-001 决策记录放在仓库
 
@@ -911,3 +915,39 @@
   - 仓库是公开的，任何人都能下载这些连测试环境的包。
   - 手机端不在其中：iOS 只能经 TestFlight 或登记设备后安装，Android 见 D-054。
 - **如果要改**：`.github/workflows/release-staging.yml`（地址与构建矩阵）、`.github/release-staging-notes.md`（安装说明）。
+
+## D-058 网关接受最多 32k 的响应头
+
+- **背景**：2026-12-23 你在走查里发现，iPhone 测试包用 Google 或 GitHub 登录，选完账号后出现网关的报错页（截图里的 request_id 是 `dc9dfb6a…`）。
+- **原因（已在服务器日志里证实，并在本地复现）**：测试环境 Kong 的错误日志在 21:38 和 21:39（UTC+8）各有一条 `upstream sent too big header`，对应 `/api/auth/callback/google` 和 `/api/auth/callback/github`，第二条的 request_id 与截图一致。手机端登录回跳的响应把会话 Cookie 带了两遍：一遍在 `Set-Cookie`，一遍拼在跳回 App 的链接里（Better Auth 的 Expo 插件这样把会话交给 App）。Kong 没有设置过缓冲区，用的是 nginx 默认的 4k，装不下就直接回 502。同一天 19:17 网页端的 `POST /api/auth/organization/set-active` 也因为同样的原因 502 过一次，所以这不只是手机端的问题。本地用同一个 Kong 镜像复现：响应头超过约 4k 即 502。
+- **选择**：在 `docker/docker-compose.infra.yml` 给 Kong 加 `KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 32k`、`KONG_NGINX_PROXY_PROXY_BUFFERS: 8 32k`、`KONG_NGINX_PROXY_PROXY_BUSY_BUFFERS_SIZE: 64k`。同样的复现里，改后 20k 的响应头也正常通过。发布前的容器测试用同一组值，`scripts/ci/promotion.test.mjs` 检查这三项存在且彼此相容。
+- **理由**：响应本身是对的，是网关的默认上限太小。没有选择关掉会话的 Cookie 缓存来缩小响应头：那会让每次请求都多查一次数据库，而且响应头的大小会随用户资料变化，迟早还会碰到 4k。
+- **代价与风险**：每个正在转发的请求多占一点内存（上限从 4k 提到 32k），按现在的并发可忽略。**没有在真机上重新走一遍**：改动随下一次 dev 部署到测试环境后，需要用 iPhone 测试包再登录一次确认。生产环境在下一次生产部署之前仍是旧配置。
+- **如果要改**：`docker/docker-compose.infra.yml` 里的这三项。
+
+## D-059 所有端取消游客登录
+
+- **背景**：2026-12-23 你明确要求：任何端都不应该有「以游客身份继续」，这个功能不需要。它是脚手架自带的，Web、桌面端、手机端的登录和注册页上都有。
+- **选择**：不是隐藏按钮，而是整条链路移除。
+  - 界面：Web／桌面端和手机端的登录、注册、加入页去掉按钮；删除账号的页面去掉游客分支。
+  - 客户端与服务端：去掉 Better Auth 的 anonymous 插件，服务端不再有 `/api/auth/sign-in/anonymous`，直接调用接口也建不出游客会话。`libs/auth-server` 的测试断言这个插件和接口不存在。
+  - 配置：去掉 `VITE_AUTH_ANONYMOUS`、`EXPO_PUBLIC_AUTH_ANONYMOUS` 两个开关及其在 `nx.json`、`eas.json`、README 里的记录。
+  - 数据：新迁移 `20261223150000_drop_guest_flag` 删除 `user.is_anonymous` 这一列，接口返回的用户信息和管理后台的「匿名」标记随之去掉。
+- **理由**：Postfly 的资产、文档、配额都挂在账号和组织上，游客账号换设备就丢，也没有升级为正式账号的流程；留着服务端入口等于留一个不需要注册就能占用存储的口子。
+- **代价与风险**：
+  - **已有的游客账号没有删除**。测试环境里至少有一个（2026-12-23 21:36 用 Android 测试包建的）。它们的记录还在，但再也登录不了；要不要清掉由你决定，清理属于删除数据，我没有做。删掉这一列之后，游客账号仍可以按邮箱识别（Better Auth 给它们生成的是占位地址，不是真实邮箱）。
+  - 生产数据库在下一次生产部署时才会执行这条迁移。
+  - D-021 里「桌面端窗口内可用的登录方式」原先包含游客登录，现在是邮箱密码和注册。
+- **如果要改**：恢复需要重新加回插件、列和界面，不建议。
+
+## D-060 Android 的原生 Google 登录失败时改走浏览器登录
+
+- **背景**：同一轮走查里，Android 测试包点 Google 登录、选完账号后停在登录页，没有任何提示。测试环境的访问日志显示，那段时间 Android App 没有发出任何登录请求，也没有浏览器请求到达服务器：问题出在 App 本地，和 iPhone 的 502 是两回事。
+- **原因（按代码和日志推断，没有拿到这台手机的日志）**：Android 上 Google 登录用的是系统自带的账号选择面板（`@react-native-google-signin`），它要求测试包的签名证书和 Web 客户端 ID 都在 Google Cloud 里登记过。任何一项不对，选完账号后面板会报错关闭；代码里没有接住这个错误，所以界面毫无反应。另外原先读取客户端 ID 时优先用了 iOS 专用的变量，Android 拿到的可能根本不是 Web 客户端 ID。
+- **选择**：
+  - 只有配置了 `EXPO_PUBLIC_GOOGLE_CLIENT_ID`（服务端用的那个 Web 客户端 ID）时才用系统面板；面板不可用、报错或没拿到凭据时，自动改走和 iPhone 相同的浏览器登录，那条路不依赖签名证书登记。用户主动关闭面板时不再继续。
+  - 登录按钮上任何在发请求之前的失败都会弹出提示并记日志，不再静默。
+  - 去掉 `EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS`：iPhone 走浏览器登录，用不到客户端 ID。
+- **理由**：系统面板体验更好，但它依赖三处外部配置（EAS 变量、测试包签名、正式上架后 Play 的签名），任何一处漏了都不该让人登录不了。
+- **代价与风险**：**没有在真机上验证**。面板失败后会多出一次浏览器跳转。如果想让 Android 用上系统面板，需要在 Google Cloud 里为 `io.postfly.mobile` 登记测试包和 Play 签名证书的 SHA-1，并在 EAS 里设置 `EXPO_PUBLIC_GOOGLE_CLIENT_ID`。GitHub 登录在 Android 上本来就走浏览器；这次日志里没有看到它发出过请求，原因未知，现在出错会有提示，重测后再看。
+- **如果要改**：`apps/mobile/src/modules/auth/lib/google-native.ts`、`apps/mobile/src/modules/auth/form/social-providers.tsx`。

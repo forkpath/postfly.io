@@ -1,5 +1,4 @@
 import { useMutation } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
 
 import { toast } from 'sonner'
 
@@ -26,18 +25,10 @@ import {
   SettingsCardTitle
 } from '../../../../common/components/layout/settings-card'
 import { pathsConfig } from '../../../../config/paths'
-import { authClient } from '../../../../lib/auth/client'
 import { user } from '../../lib/api'
 
 export const DeleteAccount = () => {
   const { t } = useTranslation(['common', 'auth'])
-  const navigate = useNavigate()
-  const session = authClient.useSession()
-  const sessionData = session as unknown as {
-    data?: { user?: { isAnonymous?: boolean | null } }
-  }
-  const isAnonymous = sessionData.data?.user?.isAnonymous ?? false
-
   const deleteAccount = useMutation({
     ...user.mutations.delete.user,
     onSuccess: () => {
@@ -45,26 +36,11 @@ export const DeleteAccount = () => {
     }
   })
 
-  const deleteAnonymousAccount = useMutation({
-    ...user.mutations.delete.anonymous,
-    onSuccess: async () => {
-      await (session as unknown as { refetch: () => Promise<void> }).refetch()
-      void navigate({ to: pathsConfig.index })
-      toast.success(
-        t('auth:account.delete.anonymous.confirmation.success', { defaultValue: 'Anonymous account deleted' })
-      )
-    }
-  })
-
   const handleDelete = () => {
-    if (isAnonymous) {
-      deleteAnonymousAccount.mutate(undefined)
-    } else {
-      deleteAccount.mutate({ callbackURL: pathsConfig.index })
-    }
+    deleteAccount.mutate({ callbackURL: pathsConfig.index })
   }
 
-  const isPending = deleteAccount.isPending || deleteAnonymousAccount.isPending
+  const isPending = deleteAccount.isPending
 
   return (
     <SettingsCard variant="destructive">
@@ -88,13 +64,9 @@ export const DeleteAccount = () => {
             <AlertDialogHeader>
               <AlertDialogTitle>{t('auth:account.delete.title', { defaultValue: 'Delete Account' })}</AlertDialogTitle>
               <AlertDialogDescription className="whitespace-pre-line">
-                {isAnonymous
-                  ? t('auth:account.delete.anonymous.disclaimer', {
-                      defaultValue: 'This will permanently delete your anonymous account.'
-                    })
-                  : t('auth:account.delete.disclaimer', {
-                      defaultValue: 'This action cannot be undone. All your data will be permanently deleted.'
-                    })}
+                {t('auth:account.delete.disclaimer', {
+                  defaultValue: 'This action cannot be undone. All your data will be permanently deleted.'
+                })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

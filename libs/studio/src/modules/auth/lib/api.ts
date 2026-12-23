@@ -40,10 +40,6 @@ const mutations = {
       mutationKey: [KEY, 'signIn', 'magicLink'],
       mutationFn: (params: Parameters<typeof authClient.signIn.magicLink>[0]) => authClient.signIn.magicLink(params)
     }),
-    anonymous: mutationOptions({
-      mutationKey: [KEY, 'signIn', 'anonymous'],
-      mutationFn: (params?: Parameters<typeof authClient.signIn.anonymous>[0]) => authClient.signIn.anonymous(params)
-    }),
     social: mutationOptions({
       mutationKey: [KEY, 'signIn', 'social'],
       mutationFn: (params: Parameters<typeof authClient.signIn.social>[0]) => authClient.signIn.social(params)

@@ -19,7 +19,6 @@ export interface UserPersistenceData {
   readonly emailVerified: boolean
   readonly image: string | null
   readonly twoFactorEnabled: boolean | null
-  readonly isAnonymous: boolean | null
   readonly role: UserRole | null
   readonly banned: boolean | null
   readonly banReason: string | null
@@ -46,7 +45,6 @@ export class User {
     private isEmailVerified: boolean,
     private userImage: string | null,
     private hasTwoFactorEnabled: boolean,
-    private hasAnonymousIdentity: boolean,
     private userRole: UserRole,
     private hasBanned: boolean,
     private userBanReason: string | null,
@@ -63,7 +61,6 @@ export class User {
       data.emailVerified,
       data.image,
       data.twoFactorEnabled ?? false,
-      data.isAnonymous ?? false,
       data.role ?? UserRole.USER,
       data.banned ?? false,
       data.banReason,
@@ -95,10 +92,6 @@ export class User {
 
   get twoFactorEnabled(): boolean {
     return this.hasTwoFactorEnabled
-  }
-
-  get isAnonymous(): boolean {
-    return this.hasAnonymousIdentity
   }
 
   get role(): UserRole {

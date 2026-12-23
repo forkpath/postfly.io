@@ -419,9 +419,6 @@ export type I18nTranslations = {
             "phone": {
                 "label": string;
             };
-            "anonymous": {
-                "cta": string;
-            };
             "passkey": {
                 "cta": string;
             };
@@ -463,9 +460,6 @@ export type I18nTranslations = {
                 "cannotGetUser": string;
                 "cannotRemoveYourself": string;
                 "alreadyExistsUseAnotherEmail": string;
-                "failedToDeleteAnonymousUser": string;
-                "notAnonymous": string;
-                "deleteAnonymousUserDisabled": string;
             };
             "session": {
                 "notFresh": string;
@@ -509,9 +503,6 @@ export type I18nTranslations = {
                 "verificationFailed": string;
                 "notFound": string;
                 "updateFailed": string;
-            };
-            "anonymous": {
-                "cannotSignInAgain": string;
             };
             "otp": {
                 "notEnabled": string;
@@ -800,7 +791,6 @@ export type I18nTranslations = {
         "resend": string;
         "status": string;
         "pending": string;
-        "anonymous": string;
         "accepted": string;
         "canceled": string;
         "rejected": string;

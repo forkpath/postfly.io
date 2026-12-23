@@ -19,7 +19,6 @@ describe('createClient', () => {
     const client = createClient({ baseURL })
 
     expect(typeof client.signIn.passkey).toBe('function')
-    expect(typeof client.signIn.anonymous).toBe('function')
     expect(typeof client.signIn.magicLink).toBe('function')
     expect(typeof client.twoFactor.enable).toBe('function')
     expect(typeof client.admin.listUsers).toBe('function')

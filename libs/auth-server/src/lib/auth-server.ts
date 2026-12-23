@@ -7,7 +7,6 @@ import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { betterAuth } from 'better-auth/minimal'
 import {
   admin,
-  anonymous,
   bearer,
   deviceAuthorization,
   emailOTP,
@@ -193,7 +192,6 @@ export const auth = betterAuth({
     }),
     passkey(),
     twoFactor(),
-    anonymous(),
     admin(),
     organization({
       ac,

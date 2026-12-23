@@ -7,7 +7,6 @@ import { useTranslation } from '@libs/i18n'
 import { FieldSeparator } from '@libs/ui-native'
 
 import { authConfig } from '~/config/auth'
-import { AnonymousLogin } from '~/modules/auth/form/anonymous'
 import { LoginCta } from '~/modules/auth/form/login/form'
 import { RegisterForm } from '~/modules/auth/form/register-form'
 import { SocialProviders } from '~/modules/auth/form/social-providers'
@@ -33,7 +32,6 @@ const RegisterPage = () => {
 
       <View className="gap-2">
         <RegisterForm redirectTo={redirectTo} email={email} />
-        {authConfig.providers.anonymous && <AnonymousLogin />}
       </View>
       <LoginCta />
     </AuthLayout>

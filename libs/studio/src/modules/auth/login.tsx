@@ -6,7 +6,6 @@ import { memo, useState } from 'react'
 import { AuthProvider, SecondFactor, SocialProvider } from '@libs/auth-contract'
 import { useTranslation } from '@libs/i18n'
 
-import { AnonymousLogin } from './form/anonymous'
 import { LOGIN_OPTIONS } from './form/login/constants'
 import { LoginForm } from './form/login/form'
 import { PasskeyLogin } from './form/login/passkey'
@@ -90,8 +89,6 @@ const Login = memo<LoginProps>(
             email={email}
             onTwoFactorRedirect={onTwoFactorRedirect}
           />
-
-          <AnonymousLogin />
         </div>
 
         <RegisterCta />

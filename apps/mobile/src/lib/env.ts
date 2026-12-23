@@ -28,8 +28,9 @@ export const mobileEnv = {
     password: parseBool(process.env.EXPO_PUBLIC_AUTH_PASSWORD, true),
     magicLink: parseBool(process.env.EXPO_PUBLIC_AUTH_MAGIC_LINK, false),
     emailOtp: parseBool(process.env.EXPO_PUBLIC_AUTH_EMAIL_OTP, false),
-    anonymous: parseBool(process.env.EXPO_PUBLIC_AUTH_ANONYMOUS, true),
-    googleClientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS ?? process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? ''
+    // Android's Google account sheet needs the server's (web) client id. iOS signs in through the
+    // browser and needs none.
+    googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? ''
   },
 
   revenuecat: {

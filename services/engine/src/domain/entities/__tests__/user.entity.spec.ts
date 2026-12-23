@@ -15,7 +15,6 @@ function createUser(overrides: Partial<Parameters<typeof User.fromPersistence>[0
     emailVerified: true,
     image: null,
     twoFactorEnabled: false,
-    isAnonymous: false,
     role: UserRole.USER,
     banned: false,
     banReason: null,

@@ -7,7 +7,6 @@ const requiredPluginIds = [
   'email-otp',
   'passkey',
   'two-factor',
-  'anonymous',
   'admin',
   'organization',
   'last-login-method',
@@ -34,7 +33,6 @@ const requiredApiMethods = [
   'verifyTOTP',
   'generateBackupCodes',
   'verifyBackupCode',
-  'signInAnonymous',
   'banUser',
   'impersonateUser',
   'createOrganization',
@@ -62,6 +60,12 @@ describe('auth server', () => {
     for (const method of requiredApiMethods) {
       expect(auth.api[method], `auth.api.${method}`).toBeTypeOf('function')
     }
+  })
+
+  it('offers no guest sign-in', () => {
+    // Every account belongs to a person who signed up; nothing may create a session without one.
+    expect(auth.options.plugins?.map(plugin => plugin.id)).not.toContain('anonymous')
+    expect(auth.api).not.toHaveProperty('signInAnonymous')
   })
 
   it('keeps verification email callbacks and session policy configured', () => {

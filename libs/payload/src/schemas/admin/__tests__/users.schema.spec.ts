@@ -91,7 +91,6 @@ describe('getUsersResSchema', () => {
     emailVerified: true,
     name: 'A',
     twoFactorEnabled: null,
-    isAnonymous: false,
     banned: false,
     role: 'user'
   }

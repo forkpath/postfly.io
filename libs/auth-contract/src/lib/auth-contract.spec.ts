@@ -15,7 +15,6 @@ describe('auth contract', () => {
           password: true,
           magicLink: true,
           emailOtp: true,
-          anonymous: false,
           passkey: true,
           oAuth: ['google']
         }
@@ -25,7 +24,6 @@ describe('auth contract', () => {
         password: true,
         magicLink: true,
         emailOtp: true,
-        anonymous: false,
         passkey: true,
         oAuth: ['google']
       }

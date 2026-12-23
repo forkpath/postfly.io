@@ -38,10 +38,6 @@ const mutations = {
       mutationKey: [KEY, 'signIn', 'emailOtp'],
       mutationFn: (params: Parameters<typeof authClient.signIn.emailOtp>[0]) => authClient.signIn.emailOtp(params)
     }),
-    anonymous: mutationOptions({
-      mutationKey: [KEY, 'signIn', 'anonymous'],
-      mutationFn: (params?: Parameters<typeof authClient.signIn.anonymous>[0]) => authClient.signIn.anonymous(params)
-    }),
     social: mutationOptions({
       mutationKey: [KEY, 'signIn', 'social'],
       mutationFn: async (params: Parameters<typeof authClient.signIn.social>[0]) => {

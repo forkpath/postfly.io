@@ -35,7 +35,6 @@ export default defineEnv({
     VITE_AUTH_PASSWORD: castStringToBool.optional().default(true),
     VITE_AUTH_MAGIC_LINK: castStringToBool.optional().default(false),
     VITE_AUTH_PASSKEY: castStringToBool.optional().default(true),
-    VITE_AUTH_ANONYMOUS: castStringToBool.optional().default(true),
 
     VITE_URL: z.url(),
     VITE_DEFAULT_LOCALE: z.string().optional().default('en'),
@@ -52,7 +51,6 @@ export default defineEnv({
 
     VITE_AUTH_PASSWORD: process.env.VITE_AUTH_PASSWORD,
     VITE_AUTH_MAGIC_LINK: process.env.VITE_AUTH_MAGIC_LINK,
-    VITE_AUTH_PASSKEY: process.env.VITE_AUTH_PASSKEY,
-    VITE_AUTH_ANONYMOUS: process.env.VITE_AUTH_ANONYMOUS
+    VITE_AUTH_PASSKEY: process.env.VITE_AUTH_PASSKEY
   }
 })

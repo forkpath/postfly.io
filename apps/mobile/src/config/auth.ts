@@ -11,7 +11,6 @@ export const authConfig = authConfigSchema.parse({
     password: mobileEnv.auth.password,
     magicLink: mobileEnv.auth.magicLink,
     emailOtp: mobileEnv.auth.emailOtp,
-    anonymous: mobileEnv.auth.anonymous,
     oAuth: oAuthProviders
   }
 }) satisfies AuthConfig

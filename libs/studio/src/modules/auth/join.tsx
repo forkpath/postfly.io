@@ -3,7 +3,6 @@ import type { SignInMethods } from './methods'
 import { SocialProvider } from '@libs/auth-contract'
 import { useTranslation } from '@libs/i18n'
 
-import { AnonymousLogin } from './form/anonymous'
 import { LoginCta } from './form/login/form'
 import { RegisterForm } from './form/register-form'
 import { SocialProviders } from './form/social-providers'
@@ -37,7 +36,6 @@ export const JoinPage = ({ redirectTo, invitationId, email, methods = ALL_SIGN_I
       )}
       <div className="flex flex-col gap-2">
         <RegisterForm redirectTo={redirectTo} email={email} />
-        <AnonymousLogin />
       </div>
       <LoginCta />
     </>

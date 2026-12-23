@@ -31,7 +31,6 @@ export function UserHeader({ id }: UserHeaderProps) {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <PageHeaderTitle className="truncate">{user?.name}</PageHeaderTitle>
-            {user?.isAnonymous && <Badge variant="outline">{t('anonymous')}</Badge>}
             {user?.id === session.data?.user.id && <Badge variant="outline">{t('you')}</Badge>}
           </div>
           <div className="flex min-w-0 items-center gap-2">

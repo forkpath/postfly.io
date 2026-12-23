@@ -6,9 +6,10 @@ import { useMutation } from '@tanstack/react-query'
 
 import { GoogleSignin, isCancelledResponse, isSuccessResponse } from '@react-native-google-signin/google-signin'
 import { router } from 'expo-router'
-import { View } from 'react-native'
+import { Alert, View } from 'react-native'
 
 import { SocialProvider as SocialProviderType } from '@libs/auth-contract'
+import { logger } from '@libs/common'
 import { Trans, useTranslation } from '@libs/i18n'
 import { Badge, Button, Icons, Spin, Text } from '@libs/ui-native'
 
@@ -17,6 +18,7 @@ import { pathsConfig } from '~/config/paths'
 import { authClient } from '~/lib/auth'
 import { mobileEnv } from '~/lib/env'
 import { auth } from '~/modules/auth/lib/api'
+import { signInWithGoogleNatively } from '~/modules/auth/lib/google-native'
 import { isAndroid } from '~/utils/device'
 
 interface SocialProvidersProps {
@@ -29,10 +31,10 @@ export const SocialIcons: Record<SocialProviderType, Icon> = {
   [SocialProviderType.GOOGLE]: Icons.Google
 }
 
-if (authConfig.providers.oAuth.includes(SocialProviderType.GOOGLE) && isAndroid) {
-  GoogleSignin.configure({
-    webClientId: mobileEnv.auth.googleClientId
-  })
+const googleWebClientId = mobileEnv.auth.googleWebClientId
+
+if (authConfig.providers.oAuth.includes(SocialProviderType.GOOGLE) && isAndroid && googleWebClientId) {
+  GoogleSignin.configure({ webClientId: googleWebClientId })
 }
 
 const SocialProvider = ({
@@ -108,27 +110,23 @@ export const SocialProviders = memo<SocialProvidersProps>(({ providers, redirect
       errorCallbackURL: pathsConfig.setup.auth.error
     }
 
-    if (provider === SocialProviderType.GOOGLE && isAndroid) {
-      await GoogleSignin.hasPlayServices()
-      const response = await GoogleSignin.signIn()
+    if (provider === SocialProviderType.GOOGLE) {
+      const native = await signInWithGoogleNatively({
+        isAndroid,
+        webClientId: googleWebClientId,
+        hasPlayServices: () => GoogleSignin.hasPlayServices(),
+        signIn: async () => {
+          const response = await GoogleSignin.signIn()
+          if (isCancelledResponse(response)) return false
+          if (!isSuccessResponse(response)) throw new Error('Google sign-in did not complete')
+          return true
+        },
+        getTokens: () => GoogleSignin.getTokens()
+      })
 
-      if (isCancelledResponse(response)) {
-        return null
-      }
-
-      const tokens = await GoogleSignin.getTokens()
-
-      return {
-        ...shared,
-        ...(isSuccessResponse(response)
-          ? {
-              idToken: {
-                token: tokens.idToken,
-                accessToken: tokens.accessToken
-              }
-            }
-          : {})
-      }
+      if (native.kind === 'cancelled') return null
+      if (native.kind === 'tokens') return { ...shared, idToken: native.idToken }
+      if (native.reason) logger.warn('Google account sheet failed, signing in through the browser', native.reason)
     }
 
     return shared
@@ -141,9 +139,13 @@ export const SocialProviders = memo<SocialProvidersProps>(({ providers, redirect
           key={provider}
           provider={provider}
           onPress={async () => {
-            const params = await getParams(provider)
-            if (params) {
-              await signIn.mutateAsync(params)
+            try {
+              const params = await getParams(provider)
+              if (params) signIn.mutate(params)
+            } catch (error) {
+              // A failed request is reported by the mutation; this is for what fails before it.
+              logger.error(error)
+              Alert.alert(error instanceof Error ? error.message : String(error))
             }
           }}
           isSubmitting={signIn.isPending && signIn.variables.provider === provider}

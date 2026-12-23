@@ -443,7 +443,6 @@ export class UserRepository implements IUserRepository {
     emailVerified: boolean
     image: string | null
     twoFactorEnabled: boolean | null
-    isAnonymous: boolean | null
     role: string | null
     banned: boolean | null
     banReason: string | null
@@ -458,7 +457,6 @@ export class UserRepository implements IUserRepository {
       emailVerified: user.emailVerified,
       image: user.image,
       twoFactorEnabled: user.twoFactorEnabled,
-      isAnonymous: user.isAnonymous,
       role: (user.role ?? UserRole.USER) as UserRole,
       banned: user.banned,
       banReason: user.banReason,
