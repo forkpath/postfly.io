@@ -212,5 +212,28 @@
       "downloaded": "Your update is ready to install.",
       "error": "The update could not be completed. Please check your connection and retry."
     }
+  },
+  "onboarding": {
+    "brand": {
+      "title": "Postfly",
+      "description": "One home for everything you save, create and publish."
+    },
+    "save": {
+      "title": "Save from anywhere",
+      "description": "Share links, photos and videos from any app, or capture them on the spot."
+    },
+    "organize": {
+      "title": "Always organized",
+      "description": "Find anything by type, date, project or tag."
+    },
+    "create": {
+      "title": "Create with AI",
+      "description": "Captions, voice-overs, summaries and edits in a few taps."
+    },
+    "publish": {
+      "title": "Post everywhere",
+      "description": "Set it up once and publish to every platform automatically."
+    },
+    "signIn": "I already have an account"
   }
 }

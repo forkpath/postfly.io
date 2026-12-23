@@ -24,6 +24,7 @@ import {
   FileText,
   Globe2,
   GraduationCap,
+  Hash,
   House,
   IdCard,
   Image,
@@ -49,8 +50,10 @@ import {
   Settings,
   Share2,
   ShieldCheck,
+  Sparkles,
   Sun,
   SunMoon,
+  Tag,
   ThumbsUp,
   Trash,
   Trash2,
@@ -147,7 +150,10 @@ const icons = {
   Radar,
   SendHorizontal,
   Upload,
-  Video
+  Video,
+  Hash,
+  Sparkles,
+  Tag
 }
 
 const Icons = {} as {

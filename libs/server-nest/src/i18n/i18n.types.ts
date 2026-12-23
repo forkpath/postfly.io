@@ -914,6 +914,29 @@ export type I18nTranslations = {
                 "error": string;
             };
         };
+        "onboarding": {
+            "brand": {
+                "title": string;
+                "description": string;
+            };
+            "save": {
+                "title": string;
+                "description": string;
+            };
+            "organize": {
+                "title": string;
+                "description": string;
+            };
+            "create": {
+                "title": string;
+                "description": string;
+            };
+            "publish": {
+                "title": string;
+                "description": string;
+            };
+            "signIn": string;
+        };
     };
     "dashboard": {
         "user": {
