@@ -424,3 +424,43 @@ react-native-gesture-handler 3、@sentry/react-native 8（@sentry/cli 3）、jes
   加安全下限 `>=3.0.0 <3.5.0 → 3.5.1`（同主版本），不新增豁免。
 - **Android SDK**：Expo 58 / RN 0.88 的 compileSdk 为 37、build-tools 37.0.0，CI 与自托管 runner 安装命令同步；
   模拟器镜像仍为 Android 36。
+
+## 2026-12-23：新一批 High 告警与 http-cache-semantics 4.3.0
+
+12 月 21 至 22 日官方源新公布的告警让 `Dependency security` 在 dev 上失败（原始扫描 **high 14、critical 0**），
+所有 PR 的 `Required checks` 随之被挡住。本次全部通过升级或安全下限处理，不新增豁免，原始扫描降为
+**high 0、critical 0**（low 10、moderate 76 不阻断）。
+
+| 包                         | 告警                                     | 处理                                                                                |
+| -------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| better-auth 1.7.12         | GHSA-q747-mqgr-4gh7                      | better-auth、`@better-auth/*` 与 `auth` CLI 一起升到 1.7.16（取代 Dependabot #108） |
+| axios 1.20.0               | GHSA-6746-99mh-37fc                      | catalog `^1.22.0`                                                                   |
+| mysql2 3.22.0 / 3.24.4     | GHSA-f763-mv98-7rv9                      | 原下限改为 `>=3.0.0 <3.25.0 → 3.27.0`（同主版本）                                   |
+| http-cache-semantics 4.2.0 | GHSA-f27v-pv5m-c5g6                      | 安全下限 4.3.0，本地补丁移植到 4.3.0（见下）                                        |
+| domutils 3.2.2 / 4.0.2     | GHSA-42h4-gpjh-8xhf、GHSA-67qx-9g9r-35qr | 安全下限 `>=1.3.0 <4.1.0 → 4.1.2`，并把 css-select `<7.0.0` 提到 7.0.0（跨主版本）  |
+| parse5 7.3.0               | GHSA-wp8c-jm64-5g84                      | 安全下限 `>=7.0.0 <8.1.1 → 8.1.1`（跨主版本）                                       |
+| plist 3.1.0                | GHSA-rwwr-mcmf-whxp                      | 安全下限 `<5.0.1 → 5.2.2`（跨主版本）                                               |
+
+- **better-auth 只升到 1.7.16**：这是公告给出的最低修复版本。1.7.16 起 `/admin/update-user` 修改手机号需要
+  `user:set-phone` 权限，自定义访问控制语句若要允许需加 `set-phone`；本仓库未使用手机号插件。
+  Dependabot #104（单独把 better-auth 升到 1.7.30）在 engine、desktop、generator 上失败，升到更新的补丁版本另行处理。
+- **http-cache-semantics 4.3.0**：新公告 GHSA-f27v 的修复只在 4.3.0。2026-10-16 的复审结论不变：4.3.0 没有修复
+  GHSA-ch52（`max-stale` 绕过响应复用限制），所以本地补丁原样移植为 `patches/http-cache-semantics@4.3.0.patch`
+  （四段改动只有行号偏移），`scripts/ci/http-cache-semantics-patch.test.mjs` 的回归在 4.3.0 上全部通过。
+  官方源已不再对 GHSA-ch52 报告告警，2026-10-30 到期的豁免记录随 4.2.0 一起删除；补丁现在是加固，不是豁免。
+- **只发布 ESM 的修复版本**：domutils 4、parse5 8、plist 5 都只有 ESM 入口，而依赖方（htmlparser2 8/10、jsdom 22/26、
+  simple-plist、electron-builder 的打包链）仍用 `require` 加载旧主版本。Node 24 的 `require(esm)` 可以直接加载，
+  导出名称不变。差异与处理：
+  - domutils 4 不再转发 domhandler 的 `isTag` 等函数，css-select 5/6 的默认适配器因此报
+    `adapter.isTag is not a function`，所以同时把 css-select 提到基于 domutils 4 的 7.0.0（svgo 3/4、react-native-svg）。
+  - plist 5 把 `<data>` 解析为 `Uint8Array` 而不是 `Buffer`；Info.plist 与 entitlements 中没有用到 `<data>`。
+  - 这些版本要求 Node 20.19+，仓库与 CI 使用 Node 24。
+  - `scripts/ci/esm-only-security-floors.test.mjs` 从锁文件里每个依赖方出发实际调用一次（解析、选择器、序列化、
+    plist 读写），依赖方发布支持新主版本的版本后删除对应下限与用例。
+- 解析新版本时使用了 3 天的最小发布时间（`pnpm install --config.minimum-release-age=4320`），避开刚发布一天的
+  axios 1.23.0 与 plist 6.x。
+
+同一个 PR 还修复了 dev 上 `web` 任务失败的营销站 e2e（WebKit 下 React #418）：恢复访客上次选择的语言时不再修改
+已接管实例的语言，而是在 transition 中替换 `I18nProvider` 的实例，见 `libs/i18n/src/client/index.tsx`。
+
+验证：冻结安装、原始扫描与评估器通过；`pnpm ci:checks` 157 项通过。远端以 PR 的 `Required checks` 为准。

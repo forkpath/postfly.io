@@ -2,29 +2,6 @@
   "version": 1,
   "mitigations": [
     {
-      "advisory": "GHSA-ch52-4w7c-c8xp",
-      "package": "http-cache-semantics",
-      "version": "4.2.0",
-      "severity": "high",
-      "paths": [".>@swc/cli>@xhmikosr/bin-wrapper>@xhmikosr/downloader>got>cacheable-request>http-cache-semantics"],
-      "vulnerableVersions": "<=4.2.0",
-      "patchedVersions": "<0.0.0",
-      "advisoryUpdated": "2026-10-02T22:36:44.000Z",
-      "reviewedAt": "2026-10-16T00:00:00.000Z",
-      "expiresAt": "2026-10-30T00:00:00.000Z",
-      "reason": "Re-reviewed 2026-10-16: upstream 4.3.0 was published but does not fix GHSA-ch52 (its max-stale/stale-while-revalidate handling is byte-identical to 4.2.0; a no-cache Set-Cookie response is still served to another cookie via max-stale). The advisory still lists no patched version. The local reuse-limit patch is unchanged and its regressions pass on the regenerated lockfile. Renewed for one review period.",
-      "sources": [
-        "https://github.com/advisories/GHSA-ch52-4w7c-c8xp",
-        "https://github.com/kornelski/http-cache-semantics/pull/58"
-      ],
-      "upstreamCommit": "14a8c2ad51740dc39bf3e8f1a11c845a5003f217",
-      "removal": "Upgrade to a released upstream fix, remove this pnpm patch and record, regenerate the frozen lockfile, retain and rerun regressions, raw audit and full CI including native builds. Never renew automatically.",
-      "files": {
-        "patches/http-cache-semantics@4.2.0.patch": "bfcf00566a3fdf00a595f838b4fb57e05aed93d48de2192d046459540f4fb98a",
-        "scripts/ci/http-cache-semantics-patch.test.mjs": "eaa1f6e5824daa04c7c7ea5332df576724534d123aefb88c08ced0f64fb38991"
-      }
-    },
-    {
       "advisory": "GHSA-vfj7-8cjw-p6xm",
       "package": "braces",
       "version": "3.0.3",
