@@ -1,8 +1,11 @@
 @import '../../../ui-core/src/styles/globals.css';
 @import './uniwind-patched.css';
 
-@source '../../../../../apps/mobile/src/app';
-@source '../../../../../apps/mobile/src/modules';
+/* Paths are relative to this file. A path that does not exist is ignored without a warning:
+   apps/mobile/tests/style-sources.spec.ts checks them. */
+@source '../../../../apps/mobile/src/app';
+@source '../../../../apps/mobile/src/modules';
+@source '../../../../apps/mobile/src/lib';
 @source '../';
 
 @theme {
