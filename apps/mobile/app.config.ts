@@ -1,7 +1,25 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config'
+import type { ConfigPlugin } from 'expo/config-plugins'
+
+import { withGradleProperties } from 'expo/config-plugins'
 
 // A separate installed app keeps device tests away from real accounts and OTA.
 const isE2E = process.env.POSTFLY_MOBILE_E2E === 'true'
+
+// EAS 的 Android 构建机只有 4 核 16 GB。四个 ABI 的 C++（Skia、worklets 等）与
+// Kotlin 编译并行时内存不够，clang 会被系统杀掉（构建 1cec2874）。云端构建只出
+// 真机用的两个 ARM ABI，并把 Gradle 并行任务数限制为 2；本地构建不受影响。
+const isEasBuild = process.env.EAS_BUILD === 'true'
+const EAS_ANDROID_ARCHS = ['arm64-v8a', 'armeabi-v7a']
+const EAS_GRADLE_MAX_WORKERS = '2'
+
+const withEasGradleWorkerLimit: ConfigPlugin = expoConfig =>
+  withGradleProperties(expoConfig, gradleConfig => {
+    const key = 'org.gradle.workers.max'
+    gradleConfig.modResults = gradleConfig.modResults.filter(item => !(item.type === 'property' && item.key === key))
+    gradleConfig.modResults.push({ type: 'property', key, value: EAS_GRADLE_MAX_WORKERS })
+    return gradleConfig
+  })
 
 // Expo project @forkpath/postfly. The id is public; the env vars only exist so a
 // fork can point at its own project.
@@ -135,6 +153,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         android: {
           enableProguardInReleaseBuilds: true,
           ...(isE2E && { usesCleartextTraffic: true }),
+          ...(isEasBuild && { buildArchs: EAS_ANDROID_ARCHS }),
           extraProguardRules: '-keep public class com.horcrux.svg.** {*;}',
           allowBackup: false
         }
@@ -146,6 +165,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         userTrackingPermission: 'This identifier will be used to deliver personalized ads to you.'
       }
     ],
-    ['expo-splash-screen', SPLASH]
+    ['expo-splash-screen', SPLASH],
+    ...(isEasBuild ? [withEasGradleWorkerLimit] : [])
   ]
 })

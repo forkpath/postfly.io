@@ -440,6 +440,8 @@ eas build --profile preview --platform ios
 eas build --profile preview --platform android
 ```
 
+EAS 云端的 Android 包只含 `arm64-v8a` 和 `armeabi-v7a` 两个 ABI（真机够用，x86 模拟器装不了），并把 Gradle 并行任务数限制为 2：默认的构建机只有 16 GB 内存，四个 ABI 一起编译 C++ 时会被系统杀进程。配置在 `app.config.ts` 的 `isEasBuild` 处，本地 `expo run:android` 不受影响。
+
 ### 6.3 走查用的测试包（TestFlight 与 Google Play 内部测试）
 
 `staging` 配置打出的包连的是测试环境（`https://yambalucy.com`），通过商店的内部测试渠道安装到真机，不需要逐台登记设备。
