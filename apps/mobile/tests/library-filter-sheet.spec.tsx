@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { LibraryFilterState } from '~/modules/product/library-filter'
 
-import { render, screen, userEvent } from '@testing-library/react-native'
+import { render, screen, userEvent, within } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { EMPTY_LIBRARY_FILTER } from '~/modules/product/library-filter'
@@ -101,5 +102,34 @@ describe('@m1.4 Library filter sheet', () => {
     )
     expect(screen.queryByTestId('library-filter-clear')).toBeNull()
     expect(screen.getByText('library.tags.empty')).toBeTruthy()
+  })
+
+  // The frame every short task uses (D-063): nothing of it may sit under the status bar or the
+  // home indicator, on any device.
+  it('starts below the status bar and keeps its last button above the home indicator', async () => {
+    const { onClose, user } = await open()
+
+    const sheet = screen.getByTestId('library-filter-sheet')
+    const { paddingTop } = StyleSheet.flatten(sheet.parent?.props.style ?? {}) as { paddingTop?: number }
+    expect(paddingTop).toBeGreaterThan(METRICS.insets.top)
+    const { paddingBottom } = StyleSheet.flatten(sheet.props.style) as { paddingBottom?: number }
+    expect(paddingBottom).toBeGreaterThan(METRICS.insets.bottom)
+
+    // The title and "Done" are inside the panel, not in a bar above it.
+    expect(within(sheet).getByRole('heading', { name: 'library.filters.title' })).toBeOnTheScreen()
+    expect(within(sheet).getByTestId('library-filter-done')).toBeOnTheScreen()
+
+    // The same action again at the bottom, within reach of a thumb.
+    await user.press(within(sheet).getByTestId('library-filter-done-bottom'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(within(sheet).getByTestId('library-filter-done-bottom')).toHaveTextContent('library.filters.show')
+  })
+
+  it('closes when the dimmed area outside it is tapped', async () => {
+    const { onClose, user } = await open()
+
+    // The panel is modal for a screen reader, which closes it with Done; the dimmed area is for touch.
+    await user.press(screen.getByTestId('library-filter-sheet-scrim', { includeHiddenElements: true }))
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

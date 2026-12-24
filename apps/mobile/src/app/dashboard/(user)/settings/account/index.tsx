@@ -10,7 +10,6 @@ import { pathsConfig } from '~/config/paths'
 import { SettingsTile } from '~/modules/common/settings-tile'
 import { ScrollView } from '~/modules/common/styled'
 import { DeleteAccount } from '~/modules/user/settings/account/delete-account'
-import { Logout } from '~/modules/user/settings/account/logout'
 
 const sections = [
   [
@@ -36,54 +35,7 @@ const sections = [
           <Text>{t('email')}</Text>
         </SettingsTile>
       )
-    },
-    () => {
-      const { t } = useTranslation(['common', 'auth'])
-      return (
-        <SettingsTile
-          icon={Icons.Workflow}
-          onPress={() => router.navigate(pathsConfig.dashboard.user.settings.account.accounts)}
-        >
-          <Text>{t('account.accounts.title')}</Text>
-        </SettingsTile>
-      )
-    },
-    () => {
-      const { t } = useTranslation('auth')
-      return (
-        <SettingsTile
-          icon={Icons.Lock}
-          onPress={() => router.navigate(pathsConfig.dashboard.user.settings.account.password)}
-        >
-          <Text>{t('password')}</Text>
-        </SettingsTile>
-      )
-    },
-    () => {
-      const { t } = useTranslation('auth')
-      return (
-        <SettingsTile
-          icon={Icons.ShieldCheck}
-          onPress={() => router.navigate(pathsConfig.dashboard.user.settings.account.twoFactor)}
-        >
-          <Text>{t('account.twoFactor.title')}</Text>
-        </SettingsTile>
-      )
     }
-  ],
-  [
-    () => {
-      const { t } = useTranslation('auth')
-      return (
-        <SettingsTile
-          icon={Icons.MonitorSmartphone}
-          onPress={() => router.navigate(pathsConfig.dashboard.user.settings.account.sessions)}
-        >
-          <Text>{t('account.sessions.title')}</Text>
-        </SettingsTile>
-      )
-    },
-    Logout
   ],
   [DeleteAccount]
 ]

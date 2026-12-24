@@ -1,6 +1,6 @@
 import { render, screen, userEvent } from '@testing-library/react-native'
 
-import { ONBOARDING_DURATION, ONBOARDING_LOOPS, ONBOARDING_PAGES } from '~/modules/onboarding/pages'
+import { ONBOARDING_PAGES } from '~/modules/onboarding/pages'
 import { WelcomeScreen } from '~/modules/onboarding/welcome-screen'
 
 const mockNavigate = jest.fn()
@@ -50,16 +50,12 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { View: Native.View },
     cancelAnimation: jest.fn(),
-    Easing: { bezier: () => settled },
-    Extrapolation: { CLAMP: 'clamp' },
-    interpolate: (value: number, [start, end]: number[], [from, to]: number[]) =>
-      from + (to - from) * Math.min(1, Math.max(0, (value - start) / (end - start))),
+    Easing: { bezier: () => settled, linear: settled },
     useAnimatedStyle: (style: () => object) => style(),
     useReducedMotion: () => false,
     useSharedValue: (value: number) => ({ value }),
     withDelay: (_delay: number, value: number) => value,
     withRepeat: settled,
-    withSequence: (...values: number[]) => values[0],
     withTiming: settled
   }
 })
@@ -102,13 +98,5 @@ describe('welcome screen', () => {
 
     await user.press(screen.getByTestId('welcome-login'))
     expect(mockNavigate).toHaveBeenLastCalledWith('/auth/login')
-  })
-
-  it('plays the brand page once and repeats the feature pages', () => {
-    expect(ONBOARDING_LOOPS).toEqual({ brand: false, save: true, organize: true, create: true, publish: true })
-    for (const page of ONBOARDING_PAGES) {
-      expect(ONBOARDING_DURATION[page]).toBeGreaterThanOrEqual(1000)
-      expect(ONBOARDING_DURATION[page]).toBeLessThanOrEqual(2000)
-    }
   })
 })

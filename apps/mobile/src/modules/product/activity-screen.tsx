@@ -45,7 +45,7 @@ export function ActivityScreen() {
       }
     )
   )
-  // 这一页是推在标签页上面的：返回回到来的地方；从推送直接打开时没有上一页，回 Home。
+  // 这一页是推在标签页上面的：返回回到来的地方；从推送直接打开时没有上一页，回第一个标签页。
   const back = () => (router.canGoBack() ? router.back() : router.replace(pathsConfig.dashboard.user.index))
   const items = jobs.data?.items ?? []
 

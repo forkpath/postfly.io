@@ -2562,6 +2562,7 @@ export type I18nTranslations = {
             "publish": string;
             "capture": string;
             "label": string;
+            "me": string;
         };
         "topbar": {
             "search": string;
@@ -2723,6 +2724,7 @@ export type I18nTranslations = {
                 "title": string;
                 "count_one": string;
                 "count_other": string;
+                "show": string;
             };
             "upload": string;
             "uploading": string;
@@ -3197,6 +3199,12 @@ export type I18nTranslations = {
             };
             "fallbackTitle": string;
             "rejectedOnPhone": string;
+        };
+        "me": {
+            "workspace": string;
+            "workspaceSettings": string;
+            "preferences": string;
+            "version": string;
         };
     };
     "validation": {

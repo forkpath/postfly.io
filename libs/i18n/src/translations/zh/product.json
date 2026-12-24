@@ -6,7 +6,8 @@
     "radar": "动态",
     "publish": "发布",
     "capture": "采集",
-    "label": "主导航"
+    "label": "主导航",
+    "me": "我的"
   },
   "topbar": {
     "search": "搜索或跳转…",
@@ -167,7 +168,8 @@
     "filters": {
       "title": "筛选",
       "count_one": "{{count}} 项筛选",
-      "count_other": "{{count}} 项筛选"
+      "count_other": "{{count}} 项筛选",
+      "show": "查看结果"
     },
     "upload": "上传",
     "uploading": "正在上传 {{name}}",
@@ -642,5 +644,11 @@
     },
     "fallbackTitle": "文档",
     "rejectedOnPhone": "连接被拒绝。请返回后重新打开这篇文档。"
+  },
+  "me": {
+    "workspace": "工作区",
+    "workspaceSettings": "工作区设置",
+    "preferences": "偏好设置",
+    "version": "版本 {{version}}"
   }
 }

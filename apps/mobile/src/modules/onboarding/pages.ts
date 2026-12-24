@@ -6,22 +6,29 @@ export const ONBOARDING_PAGES = ['brand', 'save', 'organize', 'create', 'publish
 
 export type OnboardingPage = (typeof ONBOARDING_PAGES)[number]
 
-/** How long one pass of a page's animation takes, in milliseconds. */
+/**
+ * How long one pass takes, in milliseconds. The brand page plays its entrance once; the others are
+ * loops whose last frame is their first, so a pass flows into the next without a pause or a cut.
+ */
 export const ONBOARDING_DURATION: Record<OnboardingPage, number> = {
   brand: 1200,
-  save: 1600,
-  organize: 1400,
-  create: 1600,
-  publish: 1800
+  save: 2400,
+  organize: 3200,
+  create: 3000,
+  publish: 2700
 }
 
-/** The brand page plays once and rests; the others repeat after a short hold on the last frame. */
-export const ONBOARDING_LOOPS: Record<OnboardingPage, boolean> = {
-  brand: false,
-  save: true,
-  organize: true,
-  create: true,
-  publish: true
-}
+/** After its entrance, the brand page's rings slowly grow and shrink, one breath this long. */
+export const ONBOARDING_BREATH = 4000
 
-export const ONBOARDING_HOLD = 1100
+/**
+ * Where each animation stands still when the device asks for reduced motion: the moment of the
+ * loop that shows the most (things saved, the grid in order, the text rewritten, a channel lit).
+ */
+export const ONBOARDING_REST: Record<OnboardingPage, number> = {
+  brand: 1,
+  save: 0.56,
+  organize: 0.5,
+  create: 0.55,
+  publish: 0.2
+}

@@ -36,7 +36,8 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
       - inputText: correct-horse-battery
 - pressKey: Enter
 # iOS offers to save the password shortly after sign-in. While its sheet is up, the screen behind
-# it cannot be read, so dismiss it first: it has appeared both before and after Home was drawn.
+# it cannot be read, so dismiss it first: it has appeared both before and after the first tab was
+# drawn.
 - runFlow:
     when:
       platform: iOS
@@ -48,32 +49,34 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
       - tapOn:
           text: 'Not Now'
           optional: true
+# The app opens on Radar, the first tab.
 - extendedWaitUntil:
     visible:
-      id: home-view-all
+      id: radar-empty
     timeout: 30000
 - runFlow:
     when:
       visible: 'Not now|Never|No thanks'
     commands:
       - tapOn: 'Not now|Never|No thanks'
+- takeScreenshot: radar
 
-# Home shows what was added last; Activity opens from it and comes back.
-- extendedWaitUntil:
-    visible: '.*Harbor at dawn.*'
-    timeout: 30000
+# Me holds the workspace, preferences and account. Activity opens from it and comes back.
 - tapOn:
-    id: home-activity
+    id: tab-me
+- assertVisible:
+    id: me-profile
+- takeScreenshot: me
+- tapOn:
+    id: me-activity
 - extendedWaitUntil:
     visible:
       id: activity-empty
     timeout: 30000
 - tapOn:
     id: navigation-back
-- extendedWaitUntil:
-    visible:
-      id: home-view-all
-    timeout: 30000
+- assertVisible:
+    id: me-profile
 
 # Browse: the Library lists what the workspace holds.
 - tapOn:
@@ -135,10 +138,13 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
 - assertVisible: '.*Harbor at dawn.*'
 
 # Filter by project, then narrow by time range.
+# Filters open as a sheet whose header is inside the sheet, below the status bar, so "Done" can
+# always be tapped; the same action is at the bottom too.
 - tapOn:
     id: library-filters
 - assertVisible:
     id: library-filter-sheet
+- takeScreenshot: library-filters
 - tapOn:
     id: library-project-Podcast
 - tapOn:
@@ -151,7 +157,7 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
 - tapOn:
     id: library-range-last30d
 - tapOn:
-    id: library-filter-done
+    id: library-filter-done-bottom
 - assertNotVisible: '.*Old trailer.*'
 - assertVisible: '.*Episode 12 raw.*'
 - takeScreenshot: library-filtered
