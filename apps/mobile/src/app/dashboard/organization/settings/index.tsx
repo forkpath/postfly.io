@@ -27,7 +27,7 @@ const sections = () =>
       {
         title: 'account',
         icon: Icons.UserRound,
-        onPress: () => router.navigate(pathsConfig.dashboard.user.settings.index),
+        onPress: () => router.navigate(pathsConfig.dashboard.user.me),
         visible: true
       }
     ],

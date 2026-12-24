@@ -26,7 +26,7 @@ const mutations = {
       mutationFn: (params: Parameters<typeof authClient.deleteUser>[0]) =>
         authClient.deleteUser(params, {
           headers: {
-            'x-url': Linking.createURL(pathsConfig.dashboard.user.settings.index)
+            'x-url': Linking.createURL(pathsConfig.dashboard.user.me)
           }
         })
     })

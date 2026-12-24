@@ -1,12 +1,12 @@
 import type { ReactElement } from 'react'
-import type { Asset, Job } from '@libs/asset-contract'
+import type { Job } from '@libs/asset-contract'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 
 import { ActivityScreen } from '~/modules/product/activity-screen'
-import { HOME_RECENT_LIMIT, HomeScreen } from '~/modules/product/home-screen'
+import { LibraryContinue } from '~/modules/product/library-continue'
 import { isInProgress, JOBS_LIMIT } from '~/modules/product/use-jobs'
 
 const mockAssets = jest.fn()
@@ -95,23 +95,6 @@ jest.mock('~/modules/product/product-provider', () => ({
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const now = '2026-12-19T10:00:00.000Z'
 
-function asset(n: number, overrides: Partial<Asset> = {}): Asset {
-  return {
-    id: id(n),
-    type: 'image',
-    status: 'ready',
-    title: `Harbor ${n}`,
-    mime: 'image/jpeg',
-    sizeBytes: 2048,
-    width: 800,
-    height: 600,
-    durationMs: null,
-    thumbnailUrl: null,
-    source: 'upload',
-    createdAt: now,
-    ...overrides
-  } as Asset
-}
 function job(n: number, overrides: Partial<Job> = {}): Job {
   return {
     id: id(100 + n),
@@ -156,31 +139,20 @@ beforeEach(() => {
   mockJobs.mockResolvedValue({ items: [], nextCursor: null })
 })
 
-describe('@m1.4 D6 Home on the phone', () => {
-  it('lists the latest assets and says nothing is running', async () => {
-    mockAssets.mockResolvedValue({ items: [asset(1), asset(2, { type: 'doc' })], nextCursor: null })
+// Home was merged into the Library (D-063): what it showed under "In progress" is now a strip at
+// the top of the Library, present only while something is being worked on.
+describe('@m1.4 D6 What is in progress, at the top of the Library', () => {
+  it('takes no room while nothing is running: a finished job is history and belongs to Activity', async () => {
     mockJobs.mockResolvedValue({ items: [job(1)], nextCursor: null })
-    const user = await show(<HomeScreen />)
+    await show(<LibraryContinue />)
 
-    expect(await screen.findByText('Harbor 1')).toBeOnTheScreen()
-    expect(screen.getByText('Harbor 2')).toBeOnTheScreen()
-    expect(screen.getByTestId('home-nothing-running')).toHaveTextContent('home.nothingRunning')
-    // A finished job is history: it belongs to Activity, not to "In progress".
+    await waitFor(() => expect(mockJobs).toHaveBeenCalledWith({ organizationId: 'org-1', limit: JOBS_LIMIT }))
+    expect(screen.queryByTestId('library-continue')).toBeNull()
     expect(screen.queryByText('Clip 1')).toBeNull()
-    expect(mockAssets).toHaveBeenCalledWith({ organizationId: 'org-1', limit: HOME_RECENT_LIMIT })
-    expect(mockJobs).toHaveBeenCalledWith({ organizationId: 'org-1', limit: JOBS_LIMIT })
-
-    await user.press(screen.getByText('Harbor 1'))
-    expect(mockNavigate).toHaveBeenCalledWith(`/dashboard/asset/${id(1)}`)
-    await user.press(screen.getByTestId('home-view-all'))
-    expect(mockNavigate).toHaveBeenCalledWith('/dashboard/library')
-    await user.press(screen.getByTestId('home-activity'))
-    expect(mockNavigate).toHaveBeenCalledWith('/dashboard/activity')
   })
 
-  it('shows uploads from this phone and unfinished jobs under In progress (A4)', async () => {
+  it('shows uploads from this phone and unfinished jobs, and opens Activity (A4)', async () => {
     mockUploads = [{ key: 'u1', name: 'IMG_1.jpg', state: 'uploading', percent: 40 }]
-    mockAssets.mockResolvedValue({ items: [asset(1)], nextCursor: null })
     mockJobs.mockResolvedValue({
       items: [
         job(1, { status: 'running', progress: 30, finishedAt: null, type: 'ingest.url', assetTitle: null }),
@@ -189,39 +161,27 @@ describe('@m1.4 D6 Home on the phone', () => {
       ],
       nextCursor: null
     })
-    await show(<HomeScreen />)
+    const user = await show(<LibraryContinue />)
 
-    const section = within(await screen.findByTestId('home-in-progress'))
+    const section = within(await screen.findByTestId('library-continue'))
+    expect(section.getByText('home.inProgress')).toBeOnTheScreen()
     expect(section.getByTestId('upload-uploading')).toHaveTextContent(/library\.uploadProgress \{"percent":40\}/)
     await waitFor(() => expect(section.getByTestId('job-running')).toBeOnTheScreen())
     expect(section.getByTestId('job-running')).toHaveTextContent(/activity\.sharedLink/)
     expect(section.getByTestId('job-running')).toHaveTextContent(/library\.uploadProgress \{"percent":30\}/)
     expect(section.getByTestId('job-queued')).toHaveTextContent(/Clip 2/)
     expect(section.queryByTestId('job-succeeded')).toBeNull()
-    expect(screen.queryByTestId('home-nothing-running')).toBeNull()
+
+    await user.press(section.getByTestId('library-activity'))
+    expect(mockNavigate).toHaveBeenCalledWith('/dashboard/activity')
   })
 
-  it('is an empty state in a workspace with nothing in it', async () => {
-    await show(<HomeScreen />)
-    expect(await screen.findByTestId('home-empty')).toBeOnTheScreen()
-    expect(screen.queryByTestId('home-screen')).toBeNull()
-  })
-
-  it('keeps the page when the workspace is empty but a file is uploading', async () => {
+  it('appears for an upload alone, before the workspace has processed anything', async () => {
     mockUploads = [{ key: 'u1', name: 'IMG_1.jpg', state: 'queued', percent: 0 }]
-    await show(<HomeScreen />)
+    await show(<LibraryContinue />)
 
     expect(await screen.findByTestId('upload-queued')).toBeOnTheScreen()
-    expect(screen.queryByTestId('home-empty')).toBeNull()
-  })
-
-  it('says so when the lists cannot be loaded', async () => {
-    mockAssets.mockRejectedValue(new Error('offline'))
-    mockJobs.mockRejectedValue(new Error('offline'))
-    await show(<HomeScreen />)
-
-    expect(await screen.findByTestId('home-recent-error')).toHaveTextContent('home.loadFailed')
-    await waitFor(() => expect(screen.getByTestId('home-nothing-running')).toHaveTextContent('home.loadFailed'))
+    expect(screen.getByTestId('library-continue')).toBeOnTheScreen()
   })
 })
 
@@ -299,7 +259,7 @@ describe('@m1.4 D6 Activity on the phone', () => {
     expect(await screen.findByTestId('activity-error')).toHaveTextContent(/activity\.loadFailed/)
   })
 
-  it('goes back to where the person came from, or Home when opened from a push', async () => {
+  it('goes back to where the person came from, or to the first tab when opened from a push', async () => {
     const user = await show(<ActivityScreen />)
     await user.press(screen.getByTestId('navigation-back'))
     expect(mockBack).toHaveBeenCalledTimes(1)

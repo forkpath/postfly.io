@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
-import { Alert, FlatList, Pressable, RefreshControl, View } from 'react-native'
+import { FlatList, Pressable, RefreshControl, View } from 'react-native'
 
 import { contentKeys, contentQueries, contentRequests } from '@libs/api-client'
 import { useDebounceCallback } from '@libs/common'
@@ -10,14 +10,14 @@ import { cn } from '@libs/ui-core'
 import { Button, Icons, Input, Skeleton, Text } from '@libs/ui-native'
 
 import { api } from '~/lib/api'
+import { UserOrganizationInvitationsBanner } from '~/modules/organization/invitations/user/user-organization-invitations'
 
 import { AssetRow } from './asset-row'
 import { ProductEmpty } from './empty'
+import { LibraryContinue } from './library-continue'
 import { EMPTY_LIBRARY_FILTER, isFiltered, sheetFilterCount, toAssetFilter } from './library-filter'
 import { LibraryFilterSheet } from './library-filter-sheet'
 import { useProduct } from './product-provider'
-import { UploadList } from './upload-list'
-import { useDeviceUpload } from './use-device-upload'
 
 const FILTERS = ['all', 'video', 'image', 'audio', 'doc'] as const
 /** 停止输入这么久之后才搜索，免得每敲一个字发一次请求。 */
@@ -30,7 +30,6 @@ const PROCESSING_REFETCH_MS = 2000
 export function LibraryScreen() {
   const { t } = useTranslation('product')
   const { organizationId } = useProduct()
-  const { pick, picking } = useDeviceUpload()
   const [filter, setFilter] = useState(EMPTY_LIBRARY_FILTER)
   // The box shows every keystroke; the list follows once typing pauses.
   const [typed, setTyped] = useState('')
@@ -86,24 +85,8 @@ export function LibraryScreen() {
         }
         ListHeaderComponent={
           <View className="gap-4 px-6 pt-2 pb-2">
-            <View className="flex-row items-center justify-between">
-              <Text className="font-sans-medium text-2xl">{t('library.title')}</Text>
-              <Button
-                testID="library-upload"
-                size="sm"
-                disabled={picking !== null}
-                onPress={() =>
-                  Alert.alert(t('library.upload'), undefined, [
-                    { text: t('capture.pick'), onPress: () => void pick('photos') },
-                    { text: t('capture.pickFiles'), onPress: () => void pick('files') },
-                    { text: t('capture.cancel'), style: 'cancel' }
-                  ])
-                }
-              >
-                <Icons.Upload size={16} className="text-primary-foreground" />
-                <Text>{t('library.upload')}</Text>
-              </Button>
-            </View>
+            <UserOrganizationInvitationsBanner />
+            <LibraryContinue />
             <View className="flex-row items-center gap-2">
               <Input
                 testID="library-search"
@@ -157,7 +140,6 @@ export function LibraryScreen() {
                 </Pressable>
               )}
             />
-            <UploadList />
           </View>
         }
         ListEmptyComponent={

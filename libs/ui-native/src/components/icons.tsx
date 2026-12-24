@@ -32,6 +32,7 @@ import {
   KeyRound,
   Languages,
   LayoutGrid,
+  ListChecks,
   ListFilter,
   Loader,
   Loader2,
@@ -153,7 +154,8 @@ const icons = {
   Video,
   Hash,
   Sparkles,
-  Tag
+  Tag,
+  ListChecks
 }
 
 const Icons = {} as {

@@ -6,7 +6,8 @@
     "radar": "Radar",
     "publish": "Publish",
     "capture": "Capture",
-    "label": "Main navigation"
+    "label": "Main navigation",
+    "me": "Me"
   },
   "topbar": {
     "search": "Search or jump to…",
@@ -167,7 +168,8 @@
     "filters": {
       "title": "Filters",
       "count_one": "{{count}} filter",
-      "count_other": "{{count}} filters"
+      "count_other": "{{count}} filters",
+      "show": "Show results"
     },
     "upload": "Upload",
     "uploading": "Uploading {{name}}",
@@ -642,5 +644,11 @@
     },
     "fallbackTitle": "Document",
     "rejectedOnPhone": "The connection was refused. Go back and open the document again."
+  },
+  "me": {
+    "workspace": "Workspace",
+    "workspaceSettings": "Workspace settings",
+    "preferences": "Preferences",
+    "version": "Version {{version}}"
   }
 }
