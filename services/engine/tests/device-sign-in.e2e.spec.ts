@@ -143,6 +143,6 @@ describe('@m1.3 Extension sign-in by device code over production HTTP and Postgr
     await waitInterval(claimed.interval)
     expect(await refusal(await poll(claimed.device_code))).toBe('authorization_pending')
     await waitInterval(claimed.interval)
-    expect(await refusal(await poll(claimed.device_code, 'some-other-client'))).toBe('invalid_grant')
+    expect(await refusal(await poll(claimed.device_code, 'some-other-client'))).toBe('invalid_client')
   }, 30_000)
 })
