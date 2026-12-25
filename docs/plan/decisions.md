@@ -995,3 +995,11 @@
 - **选择**：`EAS_BUILD_PROFILE` 为 `development` 时只编译 `arm64-v8a`，Gradle 并行任务数为 1。其他配置不变。
 - **代价与风险**：开发版构建会更慢；装不到 32 位 ARM 的旧手机和 x86 模拟器上（本地 `expo run:android` 不受影响）。这个改动只能由真实的 EAS 构建验证，合并时还没有验证。如果仍然失败，下一步是付费的大号构建机（`resourceClass: large`）或在本机构建。
 - **如果要改**：`apps/mobile/app.config.ts` 顶部。
+
+## D-065 CI 的 iOS 检查改从 Azul 取 Java 21，不再依赖 Adoptium 的接口
+
+- **背景**：2026-12-25 PR #117 的 `mobile (ios, macos-26)` 连续三次失败（其中一次是用户自己重跑的），都停在 `actions/setup-java`：Adoptium 的接口返回 403，页面写着「Adoptium API temporarily offline」，两个多小时没有恢复。失败发生在任何项目代码运行之前，和 PR 的改动无关，但它挡住了合并。
+- **原因**：Linux 构建机镜像自带 Temurin 21，Android 检查不需要下载；macOS 镜像没有 JDK 21，iOS 检查每次都要通过 Adoptium 的接口解析并下载（此前成功的 iOS 检查也是如此），所以这个接口一下线，所有 iOS 检查都会失败。
+- **选择**：只在 macOS 上把 JDK 发行版从 `temurin` 换成 `zulu`（Azul 的 OpenJDK 构建），Java 主版本仍是 21；Linux 不变。没有跳过或放宽任何检查。我向用户提了「等恢复后重跑」和「改 CI」两个方案，用户还没有答复时，协调会话建议先按后者做；这是一个随时可以改回的技术决定，按此前「先自行判断并记录」的约定处理，用户如果另有选择以用户为准。
+- **代价与风险**：iOS 检查改为依赖 Azul 的下载服务，它同样可能下线，只是不再和 Adoptium 绑在一起。Maestro 和 iOS 构建只需要一个 Java 21 运行环境，两个发行版都是 OpenJDK 21，预期没有行为差别；以本 PR 的 iOS 检查通过为准。自托管的 macOS 构建机第一次会多下载一份 JDK。
+- **如果要改**：`.github/workflows/ci.yml` 的 `mobile` 任务里 `actions/setup-java` 一步。
