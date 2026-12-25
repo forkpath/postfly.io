@@ -987,3 +987,11 @@
 - **测试**：`apps/mobile/tests/onboarding-loop.spec.ts`（每个循环首尾画面一致、相邻两帧不跳变、发布页任何时刻恰有渠道亮着）、`tabs.spec.tsx`（标签顺序、Radar 首位）、`me-screen.spec.tsx`（分组与每一行去向）、`tab-header.spec.tsx` 与 `library-filter-sheet.spec.tsx`（不同安全区下标题和按钮都在安全区之内）、`home-activity.spec.tsx`（Library 顶部的「进行中」）；模拟器流程 `apps/mobile/.maestro/library.yaml` 改为登录后看到 Radar、从 Me 进 Activity 并返回、筛选面板里点顶部和底部的完成。
 - **代价与风险**：M1 里 Radar 和 Publish 还是「即将推出」的占位页，所以现在打开 App 第一眼是占位页，直到 M3、M4 做出内容。动画和新页面我只在单元测试和本地打包里验证过，没有在真机上看过；Android 上面板的沉浸式状态栏表现需要真机确认。只画了 iOS 浅色稿，深色和 Android 按同一套 token 实现。
 - **如果要改**：标签顺序 `apps/mobile/src/app/dashboard/(user)/_layout.tsx`；Me `apps/mobile/src/modules/user/me-screen.tsx`；骨架 `apps/mobile/src/modules/common/layout/scaffold.tsx`；动画关键帧 `apps/mobile/src/modules/onboarding/loop.ts`，时长 `pages.ts`。
+
+## D-064 Android 开发版在 EAS 上只编译 arm64，并且一次只跑一个任务
+
+- **背景**：用户想用开发版（`eas build --profile development --platform android`）在真机上快速看界面改动，连续两次构建失败（4e25ba3d、d664d97a），报「Gradle build daemon disappeared unexpectedly」。
+- **原因（读构建日志判断，没有构建机的内存记录可以直接证明）**：日志停在 Skia、worklets、reanimated 的 C++ 调试编译并行进行的时候，随后 Gradle 进程消失，没有任何编译错误。构建机是 4 核 15.6 GB。同一份代码的 `preview`（发布构建）在 #110 的设置下是成功的（21003e39）。调试构建的 C++ 不优化并带调试信息，占用内存明显更多，和此前 clang 被系统结束（1cec2874）是同一类问题。
+- **选择**：`EAS_BUILD_PROFILE` 为 `development` 时只编译 `arm64-v8a`，Gradle 并行任务数为 1。其他配置不变。
+- **代价与风险**：开发版构建会更慢；装不到 32 位 ARM 的旧手机和 x86 模拟器上（本地 `expo run:android` 不受影响）。这个改动只能由真实的 EAS 构建验证，合并时还没有验证。如果仍然失败，下一步是付费的大号构建机（`resourceClass: large`）或在本机构建。
+- **如果要改**：`apps/mobile/app.config.ts` 顶部。

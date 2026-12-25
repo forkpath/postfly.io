@@ -9,9 +9,14 @@ const isE2E = process.env.POSTFLY_MOBILE_E2E === 'true'
 // EAS 的 Android 构建机只有 4 核 16 GB。四个 ABI 的 C++（Skia、worklets 等）与
 // Kotlin 编译并行时内存不够，clang 会被系统杀掉（构建 1cec2874）。云端构建只出
 // 真机用的两个 ARM ABI，并把 Gradle 并行任务数限制为 2；本地构建不受影响。
+//
+// 开发版（development 配置）是调试构建，C++ 不优化并带调试信息，占用内存更多：同样的
+// 设置下 Gradle 进程本身被系统结束（构建 4e25ba3d、d664d97a，D-064）。开发版只装在自己
+// 的真机上，所以只出 arm64，并且一次只跑一个任务。
 const isEasBuild = process.env.EAS_BUILD === 'true'
-const EAS_ANDROID_ARCHS = ['arm64-v8a', 'armeabi-v7a']
-const EAS_GRADLE_MAX_WORKERS = '2'
+const isEasDevelopmentBuild = isEasBuild && process.env.EAS_BUILD_PROFILE === 'development'
+const EAS_ANDROID_ARCHS = isEasDevelopmentBuild ? ['arm64-v8a'] : ['arm64-v8a', 'armeabi-v7a']
+const EAS_GRADLE_MAX_WORKERS = isEasDevelopmentBuild ? '1' : '2'
 
 const withEasGradleWorkerLimit: ConfigPlugin = expoConfig =>
   withGradleProperties(expoConfig, gradleConfig => {
