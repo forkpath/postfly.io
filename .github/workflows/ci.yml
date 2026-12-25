@@ -437,9 +437,13 @@ jobs:
           test "$ANDROID_HOME" = /usr/local/lib/android/sdk
           sudo find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d ! -name '27.1.12297006' -exec rm -rf {} +
           df -h . /tmp
+      # Java 21 for the Android build and for Maestro. The Linux image ships Temurin 21, so
+      # nothing is downloaded there. The macOS image has no JDK 21, and resolving Temurin goes
+      # through the Adoptium API, whose outage blocked every iOS job for hours (D-065); macOS
+      # takes the same Java version from Azul instead.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          distribution: ${{ runner.os == 'macOS' && 'zulu' || 'temurin' }}
           java-version: '21'
       # Native tools validate cached entries against their actual inputs. Do not
       # cache an APK/app, simulator state, credentials, or a test result.
