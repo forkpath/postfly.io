@@ -58,7 +58,6 @@ catalogs:
     '@rn-primitives/tabs': 1.4.0
     '@rn-primitives/types': 1.4.0
     '@sentry/react-native': 8.28.1
-    '@shopify/react-native-skia': 2.14.0
     babel-preset-expo: 58.0.28
     expo: 58.1.1
     expo-application: 58.1.2
@@ -126,7 +125,6 @@ onlyBuiltDependencies:
   - '@prisma/client'
   - '@prisma/engines'
   - '@sentry/cli'
-  - '@shopify/react-native-skia'
   - '@swc/core'
   - better-sqlite3
   - core-js

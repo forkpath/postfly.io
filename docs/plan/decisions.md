@@ -1003,3 +1003,11 @@
 - **选择**：只在 macOS 上把 JDK 发行版从 `temurin` 换成 `zulu`（Azul 的 OpenJDK 构建），Java 主版本仍是 21；Linux 不变。没有跳过或放宽任何检查。我向用户提了「等恢复后重跑」和「改 CI」两个方案，用户还没有答复时，协调会话建议先按后者做；这是一个随时可以改回的技术决定，按此前「先自行判断并记录」的约定处理，用户如果另有选择以用户为准。
 - **代价与风险**：iOS 检查改为依赖 Azul 的下载服务，它同样可能下线，只是不再和 Adoptium 绑在一起。Maestro 和 iOS 构建只需要一个 Java 21 运行环境，两个发行版都是 OpenJDK 21，预期没有行为差别；以本 PR 的 iOS 检查通过为准。自托管的 macOS 构建机第一次会多下载一份 JDK。
 - **如果要改**：`.github/workflows/ci.yml` 的 `mobile` 任务里 `actions/setup-java` 一步。
+
+## D-066 移动端移除没有使用的 Skia 和图表库
+
+- **背景**：D-064 合并后，用户 2026-12-27 从 dev（`dcba440`）再次构建 Android 开发版，仍然失败（构建 cd803df6），报错和之前一样是「Gradle build daemon disappeared unexpectedly」。
+- **原因（读构建日志判断，没有构建机的内存记录可以直接证明）**：日志显示 D-064 已经生效（只有 `arm64-v8a` 的任务，worklets 和 reanimated 的 C++ 已经依次编译完成），构建停在唯一还在运行的 `:shopify_react-native-skia:buildCMakeDebug[arm64-v8a]`，随后 Gradle 进程消失。也就是 Skia 的调试编译单独就超出了 4 核 15.6 GB 构建机的内存（Gradle 自身还占 4 GB 堆）。
+- **选择**：从 `apps/mobile` 移除 `@shopify/react-native-skia` 和 `victory-native`。两者是脚手架带来的（提交 `99edf53`），App 和共享库里没有任何一处引用它们；`victory-native` 是唯一需要 Skia 的包。没有选择付费的大号构建机或放弃云端构建，因为为一个没有使用的库付这个代价不合理。D-064 的设置保留。
+- **代价与风险**：以后要在移动端画图表或用 Skia 做图片编辑（M2 的图片处理可能用到）时需要把它加回来，届时开发版的云端构建要先解决内存问题（大号构建机，或只在本地构建开发版）。安装包会变小。这个改动同样只能由真实的 EAS 构建验证，合并时还没有验证。
+- **如果要改**：`apps/mobile/package.json`、`pnpm-workspace.yaml` 的 `catalogs.native` 和 `onlyBuiltDependencies`。
