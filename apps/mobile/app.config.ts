@@ -13,6 +13,9 @@ const isE2E = process.env.POSTFLY_MOBILE_E2E === 'true'
 // 开发版（development 配置）是调试构建，C++ 不优化并带调试信息，占用内存更多：同样的
 // 设置下 Gradle 进程本身被系统结束（构建 4e25ba3d、d664d97a，D-064）。开发版只装在自己
 // 的真机上，所以只出 arm64，并且一次只跑一个任务。
+//
+// 即使这样，Skia 的调试编译仍然单独把内存用尽（构建 cd803df6，D-066）。Skia 和依赖它的
+// 图表库在 App 里没有任何代码使用，已从依赖中移除；以后要加回来，先解决开发版的构建内存。
 const isEasBuild = process.env.EAS_BUILD === 'true'
 const isEasDevelopmentBuild = isEasBuild && process.env.EAS_BUILD_PROFILE === 'development'
 const EAS_ANDROID_ARCHS = isEasDevelopmentBuild ? ['arm64-v8a'] : ['arm64-v8a', 'armeabi-v7a']

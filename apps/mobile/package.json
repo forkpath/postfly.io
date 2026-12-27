@@ -37,7 +37,6 @@
     "@rn-primitives/tooltip": "^1.2.0",
     "@rn-primitives/types": "catalog:native",
     "@sentry/react-native": "catalog:native",
-    "@shopify/react-native-skia": "catalog:native",
     "@tanstack/react-query": "catalog:",
     "class-variance-authority": "^0.7.1",
     "culori": "^4.0.2",
@@ -95,7 +94,6 @@
     "react-qr-code": "^2.0.18",
     "tailwind-merge": "^3.4.0",
     "uniwind": "catalog:native",
-    "victory-native": "^41.20.1",
     "zeego": "catalog:native",
     "zod": "catalog:",
     "zustand": "^5.0.10"
