@@ -1011,3 +1011,11 @@
 - **选择**：从 `apps/mobile` 移除 `@shopify/react-native-skia` 和 `victory-native`。两者是脚手架带来的（提交 `99edf53`），App 和共享库里没有任何一处引用它们；`victory-native` 是唯一需要 Skia 的包。没有选择付费的大号构建机或放弃云端构建，因为为一个没有使用的库付这个代价不合理。D-064 的设置保留。
 - **代价与风险**：以后要在移动端画图表或用 Skia 做图片编辑（M2 的图片处理可能用到）时需要把它加回来，届时开发版的云端构建要先解决内存问题（大号构建机，或只在本地构建开发版）。安装包会变小。这个改动同样只能由真实的 EAS 构建验证，合并时还没有验证。
 - **如果要改**：`apps/mobile/package.json`、`pnpm-workspace.yaml` 的 `catalogs.native` 和 `onlyBuiltDependencies`。
+
+## D-067 开发版在配置了远端地址时不再强行连接电脑的 8000 端口
+
+- **背景**：用户 2026-12-29 装好 Android 开发版，按我给的步骤把 `.env` 指向 staging 后扫码，App 停在白屏。
+- **原因（读代码得出，提交时还没有在设备上复现）**：`apps/mobile/src/lib/api/base-url.ts` 在开发构建里完全不看 `EXPO_PUBLIC_API_BASE_URL`，一律连接 Metro 所在主机的 8000 端口。电脑上没有起后端（或手机经隧道、VPN 连接）时，启动时的会话请求得不到应答，根布局和首页都在等它，于是一直空白。我给用户的步骤和这段代码矛盾，是我的疏漏：此前移动端只在 CI 的 Release 构建里跑过，开发构建从来没有人跑过。
+- **选择**：只有配置的地址是 `localhost` / `127.0.0.1`（手机上它指向手机自己）时才换成 Metro 主机并保留端口；配置成其他地址时原样使用。Release 构建不变。
+- **代价与风险**：本机起后端的用法不变。会话请求本身仍然没有超时：后端地址不可达时开发版依然会白屏而不是报错，这一点没有在本次处理。
+- **如果要改**：`apps/mobile/src/lib/api/base-url.ts`，测试 `apps/mobile/tests/base-url.spec.ts`。
