@@ -355,7 +355,8 @@ Debug 构建允许 HTTP 明文访问开发机；Release 构建不允许，需使
 
 #### 真机访问本地后端
 
-- 手机与 Mac 连接同一局域网。开发构建中 App 自动使用 Metro 所在主机 IP 的 `8000` 端口（Engine），无需修改 `EXPO_PUBLIC_API_BASE_URL`。
+- 手机与 Mac 连接同一局域网。`EXPO_PUBLIC_API_BASE_URL` 留空或填 `http://localhost:8000` 时，开发构建会把 `localhost` 换成 Metro 所在主机的 IP（手机上的 `localhost` 是手机自己），这样本机起的 Engine 不用改配置就能连上。
+- 不想在本机起后端时，把 `apps/mobile/.env` 里的 `EXPO_PUBLIC_API_BASE_URL` 和 `EXPO_PUBLIC_SITE_URL` 填成 `https://yambalucy.com`，开发构建就直接连 staging。改 `.env` 后要重启 `npx expo start --dev-client --clear`。
 - macOS 防火墙需允许 Node 接收传入连接；iOS 首次启动会请求“本地网络”权限，必须允许。
 - Release 构建不连接 Metro，使用 `EXPO_PUBLIC_API_BASE_URL`，应填写手机可访问的地址。
 
