@@ -23,12 +23,14 @@
       "extends": "base",
       "environment": "development",
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "channel": "development"
     },
     "preview": {
       "extends": "base",
       "environment": "preview",
       "distribution": "internal",
+      "channel": "staging",
       "env": {
         "APP_ENV": "staging",
         "EXPO_PUBLIC_API_BASE_URL": "https://yambalucy.com",
@@ -51,6 +53,7 @@
       "extends": "base",
       "environment": "production",
       "autoIncrement": true,
+      "channel": "production",
       "env": {
         "APP_ENV": "production",
         "EXPO_PUBLIC_API_BASE_URL": "https://postfly.io",

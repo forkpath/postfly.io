@@ -78,6 +78,54 @@ name: '@m1.4 A6 Sign in, browse the Library, search and filter'
 - assertVisible:
     id: me-profile
 
+# The card opens the profile, where the photo and name are changed, and back returns to Me.
+# (These pages used to be hidden tabs, which the router redirected to Radar.)
+- tapOn:
+    id: me-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-screen
+    timeout: 15000
+- assertVisible:
+    id: profile-name
+- takeScreenshot: profile
+- tapOn:
+    id: navigation-back
+- assertVisible:
+    id: me-profile
+
+# Workspace settings open over the tabs and have a way back.
+- tapOn:
+    id: me-workspace-settings
+- extendedWaitUntil:
+    visible:
+      id: workspace-settings
+    timeout: 15000
+- takeScreenshot: workspace-settings
+- tapOn:
+    id: navigation-back
+- assertVisible:
+    id: me-profile
+
+# A security page further down the list opens too.
+- scrollUntilVisible:
+    element:
+      id: me-password
+    direction: DOWN
+- tapOn:
+    id: me-password
+- extendedWaitUntil:
+    visible:
+      id: navigation-back
+    timeout: 15000
+- assertNotVisible:
+    id: radar-empty
+- takeScreenshot: password
+- tapOn:
+    id: navigation-back
+- assertVisible:
+    id: me-password
+
 # Browse: the Library lists what the workspace holds.
 - tapOn:
     id: tab-library

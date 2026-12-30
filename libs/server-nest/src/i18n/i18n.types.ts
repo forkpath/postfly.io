@@ -3205,6 +3205,19 @@ export type I18nTranslations = {
             "workspaceSettings": string;
             "preferences": string;
             "version": string;
+            "planBilling": string;
+            "update": {
+                "upToDate": string;
+                "upToDateBody": string;
+                "available": string;
+                "availableBody": string;
+                "install": string;
+                "later": string;
+                "unavailable": string;
+                "unavailableBody": string;
+                "failed": string;
+                "failedBody": string;
+            };
         };
     };
     "validation": {

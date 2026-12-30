@@ -24,7 +24,7 @@ export default function Members() {
   })
 
   return (
-    <SafeAreaView className="bg-background flex-1 gap-4 p-6" edges={['top', 'left', 'right']}>
+    <SafeAreaView className="bg-background flex-1 gap-4 p-6" edges={['left', 'right', 'bottom']}>
       <Tabs value={tab} onValueChange={setTab} className="flex-1">
         <TabsList className="w-full">
           <TabsTrigger value="members" className="grow">

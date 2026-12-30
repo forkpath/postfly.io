@@ -649,6 +649,19 @@
     "workspace": "工作区",
     "workspaceSettings": "工作区设置",
     "preferences": "偏好设置",
-    "version": "版本 {{version}}"
+    "version": "版本 {{version}}",
+    "planBilling": "套餐与账单",
+    "update": {
+      "upToDate": "已是最新版本",
+      "upToDateBody": "Postfly {{version}} 已是最新版本。",
+      "available": "发现新版本",
+      "availableBody": "新版本已就绪，现在安装吗？Postfly 会重新启动。",
+      "install": "安装并重启",
+      "later": "稍后",
+      "unavailable": "当前安装包不支持应用内更新",
+      "unavailableBody": "这个安装包不接收应用内更新，请安装最新的安装包。",
+      "failed": "检查更新失败",
+      "failedBody": "请检查网络后重试。"
+    }
   }
 }

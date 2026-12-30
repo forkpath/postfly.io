@@ -62,10 +62,12 @@ describe('bottom tabs (D-063)', () => {
     expect(pathsConfig.dashboard.user.radar).toBe(pathsConfig.dashboard.user.index)
   })
 
-  it('keeps the settings pages off the tab bar and returns from them to the tab they were opened from', async () => {
+  it('registers nothing but the five tabs: settings pages are pushed over the tabs, not hidden among them', async () => {
     await render(<UserLayout />)
 
-    expect(mockScreens.find(tab => tab.name === 'settings')?.options.href).toBeNull()
+    // A hidden tab cannot be opened in Expo Router 58: its address redirects to the first tab (D-068).
+    expect(mockScreens.map(tab => tab.name)).toEqual(['index', 'library', 'capture', 'publish', 'me'])
+    expect(mockScreens.some(tab => tab.options.href === null)).toBe(false)
     expect(mockTabsProps.backBehavior).toBe('history')
   })
 

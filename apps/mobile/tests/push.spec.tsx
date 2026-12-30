@@ -1,6 +1,6 @@
 import { act, render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native'
 
-import NotificationsScreen from '~/app/dashboard/(user)/settings/general/notifications'
+import NotificationsScreen from '~/app/dashboard/settings/general/notifications'
 import { disablePush, enablePush, pushStatus, pushTarget } from '~/modules/product/push'
 import { pushDestination, usePush } from '~/modules/product/use-push'
 

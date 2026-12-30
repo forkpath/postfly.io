@@ -649,6 +649,19 @@
     "workspace": "Workspace",
     "workspaceSettings": "Workspace settings",
     "preferences": "Preferences",
-    "version": "Version {{version}}"
+    "version": "Version {{version}}",
+    "planBilling": "Plan & billing",
+    "update": {
+      "upToDate": "You're up to date",
+      "upToDateBody": "Postfly {{version}} is the latest version.",
+      "available": "Update available",
+      "availableBody": "A new version is ready. Install it now? Postfly will restart.",
+      "install": "Install and restart",
+      "later": "Later",
+      "unavailable": "Updates aren't available in this build",
+      "unavailableBody": "This build doesn't receive in-app updates. Install the latest build to update.",
+      "failed": "Couldn't check for updates",
+      "failedBody": "Check your connection and try again."
+    }
   }
 }

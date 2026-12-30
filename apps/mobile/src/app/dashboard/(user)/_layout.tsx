@@ -19,6 +19,7 @@ export const unstable_settings = {
 /**
  * 底部标签栏，顺序即产品 IA：Radar · Library · Capture · Publish · Me（D-063）。
  * `index` 是 Radar：打开 App 默认进入它。工作区切换、任务进度和各项设置都在 Me 里，标签页顶部只有标题。
+ * 设置的子页面不在这里：它们推入到标签页之上（见 `dashboard/settings`，D-068）。
  */
 const TABS = [
   { name: 'index', label: 'radar', icon: Icons.Radar },
@@ -33,7 +34,7 @@ export default function UserLayout() {
 
   return (
     <Tabs
-      // 从 Me 进入设置子页面后，系统返回键回到 Me，而不是第一个标签。
+      // 系统返回键回到上一个看过的标签，而不是总回第一个。
       backBehavior="history"
       screenOptions={{
         header: ({ options }) => (
@@ -72,8 +73,6 @@ export default function UserLayout() {
           }}
         />
       ))}
-      {/* 设置的各个子页面从 Me 进入，不占标签位。 */}
-      <Tabs.Screen name="settings" options={{ href: null, headerShown: false }} />
     </Tabs>
   )
 }

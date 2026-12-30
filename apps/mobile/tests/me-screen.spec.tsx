@@ -1,4 +1,5 @@
 import { render, screen, userEvent, within } from '@testing-library/react-native'
+import { Alert } from 'react-native'
 
 import { MeScreen } from '~/modules/user/me-screen'
 
@@ -31,7 +32,12 @@ jest.mock('expo-constants', () => ({
 }))
 jest.mock('expo-linking', () => ({ openURL: jest.fn() }))
 jest.mock('expo-store-review', () => ({ hasAction: jest.fn(), requestReview: jest.fn() }))
-jest.mock('expo-updates', () => ({ checkForUpdateAsync: jest.fn(), useUpdates: () => ({ isChecking: false }) }))
+const mockCheck = jest.fn()
+const mockRestart = jest.fn()
+jest.mock('~/modules/common/check-for-updates', () => ({
+  checkForUpdate: () => mockCheck(),
+  restartToUpdate: () => mockRestart()
+}))
 jest.mock('~/config/app', () => ({ appConfig: { url: 'https://example.test' } }))
 jest.mock('~/lib/auth', () => ({
   authClient: { useSession: () => ({ data: { user: { name: 'Mina Park', email: 'mina@example.test', image: null } } }) }
@@ -58,7 +64,7 @@ jest.mock('~/modules/user/settings/account/logout', () => {
 
 const group = (id: string) => within(screen.getByTestId(`me-group-${id}`))
 
-describe('Me tab (D-063)', () => {
+describe('Me tab (D-063, regrouped in D-068)', () => {
   beforeEach(() => jest.clearAllMocks())
 
   it('groups what used to sit in the top bar and in Settings by what it is about', async () => {
@@ -67,10 +73,14 @@ describe('Me tab (D-063)', () => {
     expect(screen.getByTestId('me-profile')).toHaveTextContent(/Mina Park/)
     expect(screen.getByTestId('me-profile')).toHaveTextContent(/mina@example\.test/)
 
+    // The workspace group holds workspace things only: tasks and the plan are not workspace settings.
     expect(group('workspace').getByTestId('workspace-switcher')).toBeOnTheScreen()
-    expect(group('workspace').getByTestId('me-activity')).toBeOnTheScreen()
+    expect(group('workspace').getByTestId('me-workspace-settings')).toBeOnTheScreen()
     expect(group('workspace').getByTestId('me-members')).toBeOnTheScreen()
-    expect(group('workspace').getByTestId('me-billing')).toBeOnTheScreen()
+    expect(group('workspace').queryByTestId('me-activity')).toBeNull()
+    expect(group('workspace').queryByTestId('me-billing')).toBeNull()
+    expect(screen.getByTestId('me-activity')).toBeOnTheScreen()
+    expect(group('billing').getByTestId('me-billing')).toBeOnTheScreen()
 
     expect(group('preferences').getByTestId('appearance')).toBeOnTheScreen()
     expect(group('preferences').getByTestId('language')).toBeOnTheScreen()
@@ -90,7 +100,7 @@ describe('Me tab (D-063)', () => {
 
     const signOut = screen.getByTestId('me-sign-out')
     expect(within(signOut).getByTestId('sign-out')).toBeOnTheScreen()
-    for (const id of ['workspace', 'preferences', 'security', 'about']) {
+    for (const id of ['workspace', 'billing', 'preferences', 'security', 'about']) {
       expect(within(screen.getByTestId(`me-group-${id}`)).queryByTestId('sign-out')).toBeNull()
     }
   })
@@ -111,5 +121,31 @@ describe('Me tab (D-063)', () => {
 
     await userEvent.setup().press(screen.getByTestId(row))
     expect(mockNavigate).toHaveBeenCalledWith(path)
+  })
+
+  it.each([
+    ['current', 'product:me.update.upToDate', 'product:me.update.upToDateBody {"version":"1.2.3"}'],
+    ['unavailable', 'product:me.update.unavailable', 'product:me.update.unavailableBody'],
+    ['failed', 'product:me.update.failed', 'product:me.update.failedBody']
+  ])('says what checking for updates found: %s', async (result, title, body) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    mockCheck.mockResolvedValue(result)
+    await render(<MeScreen />)
+
+    await userEvent.setup().press(screen.getByTestId('me-check-updates'))
+    expect(alert).toHaveBeenCalledWith(title, body)
+  })
+
+  it('offers to restart when an update was downloaded, and restarts only on confirmation', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    mockCheck.mockResolvedValue('ready')
+    await render(<MeScreen />)
+
+    await userEvent.setup().press(screen.getByTestId('me-check-updates'))
+    const [title, , buttons] = alert.mock.calls[0] ?? []
+    expect(title).toBe('product:me.update.available')
+    expect(mockRestart).not.toHaveBeenCalled()
+    buttons?.find(button => button.text === 'product:me.update.install')?.onPress?.()
+    expect(mockRestart).toHaveBeenCalledTimes(1)
   })
 })
