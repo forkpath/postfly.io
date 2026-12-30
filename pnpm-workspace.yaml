@@ -229,7 +229,8 @@ overrides:
   'svgo@>=4.0.0 <4.1.0': 4.1.0
   # electron-builder 26 (latest included) still declares tar ^7.5.7; every 7.x is affected and only 8.x
   # is fixed. tar 8 keeps the CommonJS entry and the extract({ file, cwd, strip }) call app-builder-lib uses.
-  'tar@>=7.0.0 <8.0.2': 8.1.0
+  # 8.1.5 or later for GHSA-q6pp-gp3x-fc7h and GHSA-qxp6-2fh7-hvwj (published 2026-12-29).
+  'tar@>=7.0.0 <8.1.5': 8.1.12
   'tmp@<0.2.7': 0.2.7
   'undici@>=7.0.0 <7.30.2': 7.30.2
   'undici@>=8.0.0 <8.12.4': 8.12.4
