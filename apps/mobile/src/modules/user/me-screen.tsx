@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 
+import { useState } from 'react'
+
 import Constants from 'expo-constants'
 import * as Linking from 'expo-linking'
 import { router } from 'expo-router'
 import * as StoreReview from 'expo-store-review'
-import { checkForUpdateAsync, useUpdates } from 'expo-updates'
-import { Pressable, Share, View } from 'react-native'
+import { Alert, Pressable, Share, View } from 'react-native'
 
 import { useTranslation } from '@libs/i18n'
 import { Avatar, AvatarFallback, AvatarImage, Icons, Text } from '@libs/ui-native'
@@ -13,6 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage, Icons, Text } from '@libs/ui-nativ
 import { appConfig } from '~/config/app'
 import { pathsConfig } from '~/config/paths'
 import { authClient } from '~/lib/auth'
+import { checkForUpdate, restartToUpdate } from '~/modules/common/check-for-updates'
 import { SettingsTile } from '~/modules/common/settings-tile'
 import { ScrollView } from '~/modules/common/styled'
 import { AccountSwitcher } from '~/modules/organization/account-switcher'
@@ -36,7 +38,7 @@ const Group = ({ id, title, children }: { id: string; title: string; children: R
   </View>
 )
 
-/** Who is signed in. Opens the profile: name, email and deleting the account. */
+/** Who is signed in. Opens the profile: photo, name, email and deleting the account. */
 const Profile = () => {
   const { data } = authClient.useSession()
   const user = data?.user
@@ -67,14 +69,50 @@ const Profile = () => {
   )
 }
 
+/** Checks for an in-app update and always says what it found (D-068). */
+const CheckForUpdates = () => {
+  const { t } = useTranslation(['common', 'product'])
+  const [checking, setChecking] = useState(false)
+  const version = Constants.expoConfig?.version ?? ''
+
+  const check = async () => {
+    setChecking(true)
+    const result = await checkForUpdate()
+    setChecking(false)
+
+    if (result === 'ready') {
+      Alert.alert(t('product:me.update.available'), t('product:me.update.availableBody'), [
+        { text: t('product:me.update.later'), style: 'cancel' },
+        { text: t('product:me.update.install'), onPress: () => void restartToUpdate() }
+      ])
+      return
+    }
+    if (result === 'current') {
+      Alert.alert(t('product:me.update.upToDate'), t('product:me.update.upToDateBody', { version }))
+      return
+    }
+    if (result === 'unavailable') {
+      Alert.alert(t('product:me.update.unavailable'), t('product:me.update.unavailableBody'))
+      return
+    }
+    Alert.alert(t('product:me.update.failed'), t('product:me.update.failedBody'))
+  }
+
+  return (
+    <SettingsTile icon={Icons.RefreshCw} onPress={() => void check()} loading={checking} disabled={checking}>
+      <Text testID="me-check-updates">{t('checkForUpdates')}</Text>
+    </SettingsTile>
+  )
+}
+
 /**
- * The Me tab (D-063): everything about the person and the workspace they work in, which used to
- * sit in a bar above every tab and in a settings page behind a gear. Rows are grouped by what they
- * are about, and signing out stands alone at the end.
+ * The Me tab (D-063, regrouped in D-068): the person, their work in progress, the workspace they
+ * work in, its plan, their preferences and their sign-in security. A row sits in the group it is
+ * about: running tasks are not a workspace setting and neither is the plan, so each stands on its
+ * own. Signing out stands alone at the end.
  */
 export function MeScreen() {
   const { t } = useTranslation(['common', 'auth', 'product'])
-  const { isChecking } = useUpdates()
   const go = (href: string) => () => router.navigate(href)
   const { settings } = pathsConfig.dashboard.user
 
@@ -85,21 +123,26 @@ export function MeScreen() {
       contentContainerClassName="gap-7 pt-2 pb-10"
       showsVerticalScrollIndicator={false}
     >
-      <Profile />
+      <View className="gap-3">
+        <Profile />
+        <SettingsTile icon={Icons.ListChecks} onPress={go(pathsConfig.dashboard.user.activity)}>
+          <Text testID="me-activity">{t('product:topbar.activity')}</Text>
+        </SettingsTile>
+      </View>
 
       <Group id="workspace" title={t('product:me.workspace')}>
         <View className="px-4 pb-1">
           <AccountSwitcher />
         </View>
-        <SettingsTile icon={Icons.ListChecks} onPress={go(pathsConfig.dashboard.user.activity)}>
-          <Text testID="me-activity">{t('product:topbar.activity')}</Text>
+        <SettingsTile icon={Icons.Building} onPress={go(pathsConfig.dashboard.organization.settings.index)}>
+          <Text testID="me-workspace-settings">{t('product:me.workspaceSettings')}</Text>
         </SettingsTile>
         <SettingsTile icon={Icons.UsersRound} onPress={go(pathsConfig.dashboard.organization.members)}>
           <Text testID="me-members">{t('members')}</Text>
         </SettingsTile>
-        <SettingsTile icon={Icons.Building} onPress={go(pathsConfig.dashboard.organization.settings.index)}>
-          <Text testID="me-workspace-settings">{t('product:me.workspaceSettings')}</Text>
-        </SettingsTile>
+      </Group>
+
+      <Group id="billing" title={t('product:me.planBilling')}>
         <SettingsTile icon={Icons.Wallet} onPress={go(settings.billing)}>
           <Text testID="me-billing">{t('billing')}</Text>
         </SettingsTile>
@@ -129,9 +172,7 @@ export function MeScreen() {
       </Group>
 
       <Group id="about" title={t('about')}>
-        <SettingsTile icon={Icons.RefreshCw} onPress={checkForUpdateAsync} loading={isChecking} disabled={isChecking}>
-          <Text>{t('checkForUpdates')}</Text>
-        </SettingsTile>
+        <CheckForUpdates />
         <SettingsTile icon={Icons.ThumbsUp} onPress={rate}>
           <Text>{t('rate')}</Text>
         </SettingsTile>

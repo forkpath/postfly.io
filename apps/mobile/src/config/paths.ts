@@ -48,11 +48,7 @@ const pathsConfig = {
       index: ORGANIZATION_DASHBOARD_PREFIX,
       settings: {
         index: `${ORGANIZATION_DASHBOARD_PREFIX}/settings`,
-        organization: {
-          index: `${ORGANIZATION_DASHBOARD_PREFIX}/settings/organization`,
-          name: `${ORGANIZATION_DASHBOARD_PREFIX}/settings/organization/name`
-        },
-        billing: `${ORGANIZATION_DASHBOARD_PREFIX}/settings/billing`
+        name: `${ORGANIZATION_DASHBOARD_PREFIX}/settings/name`
       },
       members: `${ORGANIZATION_DASHBOARD_PREFIX}/members`
     }

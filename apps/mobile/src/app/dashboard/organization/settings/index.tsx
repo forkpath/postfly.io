@@ -1,93 +1,51 @@
-import Constants from 'expo-constants'
-import * as Linking from 'expo-linking'
 import { router } from 'expo-router'
-import * as StoreReview from 'expo-store-review'
-import { Share, View } from 'react-native'
+import { View } from 'react-native'
 
+import { toMemberRole } from '@libs/auth-contract'
 import { useTranslation } from '@libs/i18n'
 import { Icons, Text } from '@libs/ui-native'
 
-import { appConfig } from '~/config/app'
 import { pathsConfig } from '~/config/paths'
+import { authClient } from '~/lib/auth'
 import { SettingsTile } from '~/modules/common/settings-tile'
-import { SafeAreaView, ScrollView } from '~/modules/common/styled'
+import { ScrollView } from '~/modules/common/styled'
+import { DeleteOrganization } from '~/modules/organization/settings/delete-organization'
+import { LeaveOrganization } from '~/modules/organization/settings/leave-organization'
 import { OrganizationInfo } from '~/modules/organization/settings/organization-info'
 
-const sections = () =>
-  [
-    [
-      {
-        title: 'organization',
-        icon: Icons.Building,
-        onPress: () => router.navigate(pathsConfig.dashboard.organization.settings.organization.index),
-        visible: true
-      }
-    ],
-    [
-      {
-        title: 'account',
-        icon: Icons.UserRound,
-        onPress: () => router.navigate(pathsConfig.dashboard.user.me),
-        visible: true
-      }
-    ],
-    [
-      {
-        title: 'rate',
-        icon: Icons.ThumbsUp,
-        onPress: async () => {
-          const available = await StoreReview.hasAction()
-
-          if (available) {
-            return await StoreReview.requestReview()
-          }
-
-          return Share.share({
-            title: Constants.expoConfig?.name,
-            message: appConfig.url
-          })
-        },
-        visible: true
-      },
-      {
-        title: 'share',
-        icon: Icons.Share2,
-        onPress: () =>
-          Share.share({
-            title: Constants.expoConfig?.name,
-            message: appConfig.url
-          }),
-        visible: true
-      },
-      {
-        title: 'privacy',
-        icon: Icons.Lock,
-        onPress: () => Linking.openURL(`${appConfig.url}/legal/privacy-policy`),
-        visible: true
-      }
-    ]
-  ] as const
-
-export default function Settings() {
+/** 工作区设置：图标、名称，以及离开或删除这个工作区。只放工作区自己的事（D-068）。 */
+export default function WorkspaceSettings() {
   const { t } = useTranslation('common')
+  const { data: activeMember } = authClient.useActiveMember()
+
+  const hasUpdatePermission = authClient.organization.checkRolePermission({
+    permissions: {
+      organization: ['update']
+    },
+    role: toMemberRole(activeMember?.role)
+  })
 
   return (
-    <SafeAreaView className="bg-background flex-1">
-      <ScrollView className="bg-background flex-1" contentContainerClassName="gap-8 py-6" bounces={false}>
-        <OrganizationInfo />
+    <ScrollView
+      testID="workspace-settings"
+      className="bg-background flex-1"
+      contentContainerClassName="gap-8 py-6"
+      bounces={false}
+    >
+      <OrganizationInfo />
 
-        <View className="gap-6">
-          {sections().map((section, index) => (
-            <View key={index}>
-              {section.map(item => (
-                <SettingsTile {...item} key={item.title}>
-                  <Text>{t(item.title)}</Text>
-                </SettingsTile>
-              ))}
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+      <View className="gap-6">
+        {hasUpdatePermission && (
+          <SettingsTile
+            icon={Icons.IdCard}
+            onPress={() => router.navigate(pathsConfig.dashboard.organization.settings.name)}
+          >
+            <Text testID="workspace-name">{t('name')}</Text>
+          </SettingsTile>
+        )}
+        <LeaveOrganization />
+        <DeleteOrganization />
+      </View>
+    </ScrollView>
   )
 }

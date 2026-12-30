@@ -1,71 +1,40 @@
-import { Tabs } from 'expo-router'
-import { Easing } from 'react-native'
+import { Stack } from 'expo-router'
 
 import { useTranslation } from '@libs/i18n'
-import { cn } from '@libs/ui-core'
-import { Icons } from '@libs/ui-native'
 
-import { TabBarLabel } from '~/modules/common/styled'
+import { pathsConfig } from '~/config/paths'
+import { backOr } from '~/modules/common/layout/back'
+import { BaseHeader } from '~/modules/common/layout/header'
 
-// Expo Router 58 removed the navigator `initialRouteName` prop; keep `index` as the back anchor.
-export const unstable_settings = {
-  anchor: 'index'
-}
+/**
+ * 工作区的页面：设置、改名、成员。和账号页面一样从 Me 推入，返回键回到打开它的那一页（D-068）。
+ * 以前这里是一组独立的标签页，进来后既没有返回键，也回不到产品的标签页。
+ */
+const TITLES = {
+  'settings/index': ['product', 'me.workspaceSettings'],
+  'settings/name': ['common', 'name'],
+  members: ['common', 'members']
+} as const
+
+const isTitled = (route: string): route is keyof typeof TITLES => route in TITLES
 
 export default function OrganizationLayout() {
-  const { t } = useTranslation('common')
+  const { t } = useTranslation(['common', 'product'])
+  const { organization, user } = pathsConfig.dashboard
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarStyle: {
-          paddingTop: 4
+    <Stack
+      screenOptions={({ route }) => ({
+        header: () => {
+          const [ns, key] = isTitled(route.name) ? TITLES[route.name] : (['common', 'settings'] as const)
+          const parent = route.name === 'settings/name' ? organization.settings.index : user.me
+          return <BaseHeader title={t(`${ns}:${key}`)} onBack={backOr(parent)} />
         },
         animation: 'fade',
-        transitionSpec: {
-          animation: 'timing',
-          config: {
-            duration: 200,
-            easing: Easing.inOut(Easing.ease)
-          }
-        }
-      }}
+        animationDuration: 200
+      })}
     >
-      <Tabs.Screen name="index" options={{ href: null, headerShown: false }} />
-
-      <Tabs.Screen
-        name="settings"
-        options={{
-          headerShown: false,
-          title: t('settings'),
-          tabBarIcon: ({ focused }) => (
-            <Icons.Settings
-              size={24}
-              className={cn('text-muted-foreground', {
-                'text-primary': focused
-              })}
-            />
-          ),
-          tabBarLabel: TabBarLabel
-        }}
-      />
-
-      <Tabs.Screen
-        name="members"
-        options={{
-          headerShown: false,
-          title: t('members'),
-          tabBarIcon: ({ focused }) => (
-            <Icons.UsersRound
-              size={24}
-              className={cn('text-muted-foreground', {
-                'text-primary': focused
-              })}
-            />
-          ),
-          tabBarLabel: TabBarLabel
-        }}
-      />
-    </Tabs>
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+    </Stack>
   )
 }
