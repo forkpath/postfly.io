@@ -10,6 +10,6 @@
     ]
   },
   "devDependencies": {
-    "auth": "1.7.31"
+    "auth": "1.7.32"
   }
 }
