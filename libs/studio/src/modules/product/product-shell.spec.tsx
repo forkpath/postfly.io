@@ -211,7 +211,7 @@ describe('product shell chrome', () => {
     )
     const compact = await screen.findByTestId('header-search-compact')
     expect(compact.getAttribute('aria-label')).toBe('product:topbar.search')
-    expect(screen.getByTestId('header-search').className).toContain('hidden')
+    expect(screen.queryByTestId('header-search')).toBeNull()
     await waitFor(() => expect((compact as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(compact)
     expect(screen.getByTestId('palette')).toBeTruthy()

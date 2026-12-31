@@ -69,7 +69,14 @@ test.describe('product shell', () => {
     await page.reload()
     await expect(sidebar).toHaveAttribute('data-collapsed', 'true')
 
-    // Search sits in the header and opens the command palette.
+    // Search sits on the header's centre line, whatever stands on either side of it, and opens the command palette.
+    const centre = (element: Element) => {
+      const box = element.getBoundingClientRect()
+      return box.left + box.width / 2
+    }
+    const offCentre =
+      (await page.getByTestId('header-search').evaluate(centre)) - (await page.locator('header').evaluate(centre))
+    expect(Math.abs(offCentre)).toBeLessThanOrEqual(1)
     await page.getByTestId('header-search').click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
