@@ -9,8 +9,10 @@ import { Updates } from './updates'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('@libs/ui-web', () => ({
-  Button: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => (
-    <button onClick={onClick}>{children}</button>
+  Button: ({ children, onClick, ...rest }: { children: ReactNode; onClick?: () => void; 'data-testid'?: string }) => (
+    <button onClick={onClick} data-testid={rest['data-testid']}>
+      {children}
+    </button>
   ),
   Dialog: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DialogContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -49,6 +51,9 @@ describe('update panel actions', () => {
       expect(Boolean(screen.queryByText(`desktopUpdates.${name}`))).toBe(name === action)
     }
     if (status === 'downloading') expect(screen.getByText('42%')).toBeTruthy()
+    // The floating way back to the dialog shows only while an update waits on the user or is on its way.
+    const pending = ['available', 'downloading', 'downloaded'].includes(status) || error === 'download-failed'
+    expect(Boolean(screen.queryByTestId('updates-open'))).toBe(pending)
   })
 
   it('requires explicit download/install and removes subscriptions on unmount', async () => {

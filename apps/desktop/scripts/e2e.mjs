@@ -20,6 +20,9 @@ const userData = await mkdtemp(path.join(os.tmpdir(), 'postfly-e2e-'))
 let app
 let peer
 
+/** React has rendered something into the page, whichever screen it is. */
+const mounted = page => page.waitForFunction(() => Boolean(document.getElementById('app')?.childElementCount))
+
 async function launch() {
   app = await electron.launch({
     ...(unpackaged
@@ -89,12 +92,11 @@ try {
 
   // ── 未登录：外壳、更新面板、preload 与窗口 IPC ──
   await page.reload()
-  await page.getByTestId('updates-open').waitFor()
+  await mounted(page)
   await page.waitForURL(/#\/auth\/login/)
   assert.match(page.url(), /^app:\/\/postfly\/index\.html#/)
-  await page.reload()
-  await page.getByTestId('updates-open').click()
-  await page.getByTestId('updates-status').waitFor()
+  // 没有待处理的更新时，界面上不放常驻的更新按钮（D-071）。
+  assert.equal(await page.getByTestId('updates-open').count(), 0)
   const state = await page.evaluate(() => window.electronAPI.updates.getState())
   assert.equal(state.status, 'unconfigured')
   assert.equal(await page.evaluate(() => typeof window.require), 'undefined')
@@ -179,6 +181,16 @@ try {
   await until(() => page.evaluate(() => [...document.images].some(image => image.naturalWidth > 0)))
   await page.screenshot({ path: path.join(reports, 'home.png') })
 
+  // ── D-071 检查更新在「设置 → 关于」里：版本号和更新状态都读得到 ──
+  await page.getByTestId('account-button').click()
+  await page.getByTestId('settings-nav-about').click()
+  await page.getByTestId('desktop-version').waitFor()
+  await page.getByTestId('desktop-version-status').waitFor()
+  await page.getByTestId('desktop-version-check').waitFor()
+  await page.screenshot({ path: path.join(reports, 'settings-about.png') })
+  await page.keyboard.press('Escape')
+  await page.getByTestId('settings-dialog').waitFor({ state: 'hidden' })
+
   // ── @m1.1 P-2.1 上传：分片直传存储（跨源），完成后出现在 Home ──
   const title = `desktop-upload-${Date.now()}`
   await page
@@ -253,8 +265,7 @@ try {
   // ── 服务端连不上：外壳仍可用 ──
   stub.state.offline = true
   await page.reload()
-  await page.getByTestId('updates-open').click()
-  await page.getByTestId('updates-status').waitFor()
+  await mounted(page)
   console.log(
     'Desktop UI, preload, window IPC, browser sign-in, sign-in, Home, upload, Library and document editing passed'
   )

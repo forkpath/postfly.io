@@ -115,7 +115,7 @@ try {
   // 这里没有服务端：外壳和更新面板不依赖登录，接口请求失败不影响它们。
   const page = await application.firstWindow({ timeout: 30000 })
   await page.reload()
-  await page.getByTestId('updates-open').waitFor()
+  await page.waitForFunction(() => Boolean(document.getElementById('app')?.childElementCount))
   const action = name => page.evaluate(name => window.electronAPI.updates[name](), name)
   failure = '404'
   assert.equal((await action('check')).status, 'error')

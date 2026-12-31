@@ -53,13 +53,18 @@ export function Updates() {
   }
   const download = state?.status === 'available' || (state?.status === 'error' && state.error === 'download-failed')
   const check = state && ['idle', 'not-available', 'error'].includes(state.status) && !download
+  // The way back to the dialog exists only while an update is waiting on the user or on its way
+  // (D-071). With nothing to act on, checking for updates lives in Settings → About.
+  const pending = download || state?.status === 'downloading' || state?.status === 'downloaded'
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="fixed right-4 bottom-4 z-40" data-testid="updates-open">
-          {t('desktopUpdates.title')}
-        </Button>
-      </DialogTrigger>
+      {pending && (
+        <DialogTrigger asChild>
+          <Button variant="outline" size="sm" className="fixed right-4 bottom-4 z-40" data-testid="updates-open">
+            {t('desktopUpdates.title')}
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('desktopUpdates.title')}</DialogTitle>
