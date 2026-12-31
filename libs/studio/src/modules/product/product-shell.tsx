@@ -397,8 +397,11 @@ export interface ProductPageProps {
   readonly children: ReactNode
 }
 
-/** The header's way into the command palette: a field on wide windows, an icon where room is short. */
-function HeaderSearch({ compact }: { compact: boolean }) {
+/**
+ * The header's way into the command palette. `field` is the wide search box, `icon` the button that
+ * stands in for it where room is short: under `lg`, or always (`iconAlways`) on pages whose heading fills the bar.
+ */
+function HeaderSearch({ part, iconAlways = false }: { part: 'field' | 'icon'; iconAlways?: boolean }) {
   const { t } = useTranslation(['product'])
   const chrome = useContext(ShellChromeContext)
   const shortcut = usePaletteShortcut()
@@ -409,31 +412,30 @@ function HeaderSearch({ compact }: { compact: boolean }) {
     onClick: chrome.openSearch,
     'aria-keyshortcuts': 'Meta+K Control+K'
   }
-  return (
-    <>
+  if (part === 'field') {
+    return (
       <button
         {...common}
         data-testid="header-search"
-        className={cn(
-          'glass-thin text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-10 w-full max-w-110 items-center gap-2 rounded-[14px] px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-2',
-          compact ? 'hidden' : 'max-lg:hidden'
-        )}
+        className="glass-thin text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-10 w-full max-w-110 shrink items-center gap-2 rounded-[14px] px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-2 max-lg:hidden"
       >
         <Icons.Search className="size-4" />
         <span className="flex-1 truncate text-left">{t('product:topbar.search')}</span>
         <kbd className="bg-muted rounded-md px-1.5 py-0.5 font-sans text-xs">{shortcut}</kbd>
       </button>
-      <Button
-        {...common}
-        variant="ghost"
-        size="icon"
-        data-testid="header-search-compact"
-        aria-label={t('product:topbar.search')}
-        className={cn('shrink-0', compact ? undefined : 'lg:hidden')}
-      >
-        <Icons.Search />
-      </Button>
-    </>
+    )
+  }
+  return (
+    <Button
+      {...common}
+      variant="ghost"
+      size="icon"
+      data-testid="header-search-compact"
+      aria-label={t('product:topbar.search')}
+      className={cn('shrink-0', iconAlways ? undefined : 'lg:hidden')}
+    >
+      <Icons.Search />
+    </Button>
   )
 }
 
@@ -471,21 +473,36 @@ export function ProductPage({ title, heading, subtitle, actions, children }: Pro
   return (
     <>
       <header className="glass flex h-15 shrink-0 items-center gap-3 rounded-[20px] px-5 max-md:px-4">
-        <SidebarToggle />
-        {heading ?? <h1 className="text-foreground text-lg font-semibold">{title}</h1>}
-        {subtitle ? <span className="text-muted-foreground text-sm">{subtitle}</span> : null}
-        {/* A custom heading fills the bar itself. */}
         {heading ? (
-          <HeaderSearch compact />
+          <>
+            {/* A custom heading fills the bar itself, so search stays an icon. */}
+            <SidebarToggle />
+            {heading}
+            {subtitle ? <span className="text-muted-foreground text-sm">{subtitle}</span> : null}
+            <HeaderSearch part="icon" iconAlways />
+            {actions}
+            <ActivityButton />
+            <NotificationsButton />
+            <UploadMenu />
+          </>
         ) : (
-          <div className="flex min-w-0 flex-1 justify-center max-lg:justify-end">
-            <HeaderSearch compact={false} />
-          </div>
+          <>
+            {/* Equal sides keep the search field on the bar's centre line whatever the title and actions are. */}
+            <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
+              <SidebarToggle />
+              <h1 className="text-foreground truncate text-lg font-semibold">{title}</h1>
+              {subtitle ? <span className="text-muted-foreground shrink-0 text-sm">{subtitle}</span> : null}
+            </div>
+            <HeaderSearch part="field" />
+            <div className="flex flex-1 basis-0 items-center justify-end gap-3 max-lg:flex-none">
+              <HeaderSearch part="icon" />
+              {actions}
+              <ActivityButton />
+              <NotificationsButton />
+              <UploadMenu />
+            </div>
+          </>
         )}
-        {actions}
-        <ActivityButton />
-        <NotificationsButton />
-        <UploadMenu />
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto rounded-[20px]">{children}</main>
     </>
