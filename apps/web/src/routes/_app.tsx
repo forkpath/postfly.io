@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { createFileRoute, Outlet, redirect, useLocation, useNavigate } from '@tanstack/react-router'
 
 import { ApiClientProvider } from '@libs/api-client'
-import { hasAdminPermission, hasOrgAdminPermission, MemberRole } from '@libs/auth-contract'
+import { hasAdminPermission } from '@libs/auth-contract'
 import { useTranslation } from '@libs/i18n'
 import {
   activeProductSection,
@@ -13,7 +13,6 @@ import {
   authClient,
   flattenNavConfig,
   getAdminNavConfig,
-  getCrmNavConfig,
   getDefaultSubRoute,
   ImpersonatingBanner,
   pathsConfig,
@@ -73,40 +72,21 @@ function AppLayout() {
   const isProductRoute = useLocation({ select: location => activeProductSection(location.pathname) !== null })
   const { t } = useTranslation(['common', 'dashboard'])
   // beforeLoad 返回的静态数据，确保首次渲染时可用
-  const { user, activeMember: contextActiveMember } = Route.useRouteContext()
+  const { user } = Route.useRouteContext()
   // 响应式 session，当用户信息变化时自动更新
   const { data: session } = authClient.useSession()
-  // beforeLoad 每次导航都会重新获取 activeMember，是最可靠的数据源
-  // 避免使用 useActiveMember() hook，因为 hook 内部缓存在跨页面导航时可能包含陈旧数据
-  const activeMember = contextActiveMember
 
   // 优先使用实时 session 数据，回退到 beforeLoad 的初始数据
   const currentUser = (session?.user ?? user) as User
   // 全局管理员权限（user.role）
   const isAdmin = hasAdminPermission(currentUser)
-  // 当前活跃组织的管理权限（member.role 为 admin 或 owner）
-  const isOrgAdminOrOwner = hasOrgAdminPermission(activeMember?.role as MemberRole)
 
-  // 获取各模块的导航配置（单一数据源）
-  const crmNavConfig = useMemo(() => getCrmNavConfig(t as Parameters<typeof getCrmNavConfig>[0]), [t])
+  // 管理后台的导航配置（单一数据源）
   const adminNavConfig = useMemo(() => getAdminNavConfig(t as Parameters<typeof getAdminNavConfig>[0]), [t])
 
   // 根据用户权限构建一级菜单
   // subItems 从各模块的 navConfig 自动生成，确保数据源唯一
   const menu: AppShellMenuItem[] = [
-    ...(isOrgAdminOrOwner
-      ? [
-          {
-            label: 'home',
-            href: pathsConfig.crm.index,
-            icon: <Icons.Home className="size-6" />,
-            // 默认子路由：从配置中获取
-            defaultSubRoute: getDefaultSubRoute(crmNavConfig),
-            // subItems：从配置中扁平化获取
-            subItems: flattenNavConfig(crmNavConfig)
-          }
-        ]
-      : []),
     // 管理员菜单
     ...(isAdmin
       ? [
@@ -138,8 +118,8 @@ function AppLayout() {
     }
   }, [navigate, session])
 
-  // 产品页面（Home / Library / Studio / Radar / Publish）用玻璃侧栏外壳；
-  // 账号设置与管理后台沿用原来的两级导航外壳。
+  // 产品页面（Home / Library / Studio / Radar / Publish）用玻璃侧栏外壳，账号与工作区设置是其中的弹窗；
+  // 只有管理后台沿用原来的两级导航外壳。
   if (isProductRoute) {
     return (
       <ApiClientProvider options={{ baseURL: '/api/v1' }}>

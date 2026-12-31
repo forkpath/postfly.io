@@ -2,8 +2,6 @@ const ADMIN_PREFIX = '/admin'
 const AI_PREFIX = '/ai'
 const AUTH_PREFIX = '/auth'
 const BLOG_PREFIX = '/blog'
-const CRM_PREFIX = '/crm'
-const USER_PREFIX = '/user'
 const WORKSPACE_PREFIX = '/workspace'
 const LEGAL_PREFIX = '/legal'
 
@@ -24,30 +22,6 @@ const pathsConfig = {
   ai: {
     index: AI_PREFIX,
     chat: (id: string) => `${AI_PREFIX}/chat/${id}`
-  },
-  crm: {
-    index: CRM_PREFIX, // 用来放置crm仪表盘
-    ai: `${CRM_PREFIX}/ai`,
-    order: {
-      index: `${CRM_PREFIX}/order`,
-      order: (id: string) => `${CRM_PREFIX}/order/${id}`
-    },
-    customer: {
-      index: `${CRM_PREFIX}/customer`,
-      customer: (id: string) => `${CRM_PREFIX}/customer/${id}`
-    },
-    product: {
-      index: `${CRM_PREFIX}/product`,
-      product: (id: string) => `${CRM_PREFIX}/product/${id}`
-    },
-    invoice: {
-      index: `${CRM_PREFIX}/invoice`,
-      invoice: (id: string) => `${CRM_PREFIX}/invoice/${id}`
-    },
-    payment: {
-      index: `${CRM_PREFIX}/payment`,
-      payment: (id: string) => `${CRM_PREFIX}/payment/${id}`
-    }
   },
   admin: {
     index: ADMIN_PREFIX,
@@ -81,10 +55,14 @@ const pathsConfig = {
     },
     legal: (slug: string) => `${LEGAL_PREFIX}/${slug}`
   },
-  user: {
-    profile: `${USER_PREFIX}/profile`,
-    security: `${USER_PREFIX}/security`,
-    billing: `${USER_PREFIX}/billing`
+  /**
+   * Pages of the Settings dialog, as addresses: the app's home with the dialog open on that page
+   * (D-069). Emails, sign-in providers and the payment provider send people back to these.
+   */
+  settings: {
+    profile: '/home?settings=profile',
+    security: '/home?settings=security',
+    billing: '/home?settings=billing'
   },
   workspace: {
     index: WORKSPACE_PREFIX,
@@ -92,14 +70,4 @@ const pathsConfig = {
   }
 } as const
 
-export {
-  pathsConfig,
-  ADMIN_PREFIX,
-  CRM_PREFIX,
-  USER_PREFIX,
-  WORKSPACE_PREFIX,
-  BLOG_PREFIX,
-  AUTH_PREFIX,
-  API_PREFIX,
-  LEGAL_PREFIX
-}
+export { pathsConfig, ADMIN_PREFIX, WORKSPACE_PREFIX, BLOG_PREFIX, AUTH_PREFIX, API_PREFIX, LEGAL_PREFIX }

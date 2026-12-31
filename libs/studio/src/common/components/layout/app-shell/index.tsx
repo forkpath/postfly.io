@@ -4,17 +4,26 @@ import type { AppShellProps } from './types'
 import { memo, useState } from 'react'
 import { useLocation } from '@tanstack/react-router'
 
-import { Sidebar, SidebarHeader, SidebarProvider } from '@libs/ui-web'
+import { useTranslation } from '@libs/i18n'
+import {
+  Icons,
+  Sidebar,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider
+} from '@libs/ui-web'
 
+import { pathsConfig } from '../../../../config/paths'
 import { AccountSwitcher } from '../../../../modules/organization/account-switcher'
+import { GoLink } from '../../go-link'
 import { AppHeader } from './app-header'
-import { useNavigationStore } from './navigation-store'
 import { PrimaryNavigation } from './primary-navigation'
 import { useSecondaryNav } from './secondary-nav-context'
 import { useHoverNavigation } from './use-hover-navigation'
-import { isNavigationPathActive, useNavigationRoute, USER_NAV_PATHS } from './use-navigation-route'
-import { UserNavigationMenu } from './user-navigation-menu'
-import { UserSecondaryNav } from './user-secondary-nav'
+import { isNavigationPathActive, useNavigationRoute } from './use-navigation-route'
 
 export type { AppShellSubItem, AppShellMenuItem } from './types'
 export type { SecondaryNavItem, SecondaryNavConfig, CustomSecondaryNavValue } from './secondary-nav-context'
@@ -26,7 +35,7 @@ export { SecondaryNavRenderer } from './secondary-nav-renderer'
 const AppShellInner = memo<AppShellProps>(({ user, menu, children, headerActions }) => {
   const { pathname } = useLocation()
   const secondaryNav = useSecondaryNav()
-  const userNavExpanded = useNavigationStore(state => state.userNavExpanded)
+  const { t } = useTranslation('product')
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null)
   const [sidebarVisible, setSidebarVisible] = useState(true)
   const hover = useHoverNavigation()
@@ -35,10 +44,7 @@ const AppShellInner = memo<AppShellProps>(({ user, menu, children, headerActions
   const activeMenuItem = menu.find(item => isNavigationPathActive(pathname, item.href))
   const hasSecondaryNav = Boolean(secondaryNav?.desktopContent || activeMenuItem?.subItems?.length)
   const moduleNavContentReady = Boolean(secondaryNav?.desktopContent)
-  const userRouteActive = USER_NAV_PATHS.some(prefix => isNavigationPathActive(pathname, prefix))
-  // Retain the user panel until the destination module mounts its secondary navigation.
-  const showUserSecondaryNav = userNavExpanded && (userRouteActive || !hasSecondaryNav || !moduleNavContentReady)
-  const showModuleSecondaryNav = hasSecondaryNav && moduleNavContentReady && !showUserSecondaryNav
+  const showModuleSecondaryNav = hasSecondaryNav && moduleNavContentReady
   const navigationProps = { sidebarVisible, expandedMenu, setExpandedMenu, hover }
 
   return (
@@ -48,18 +54,23 @@ const AppShellInner = memo<AppShellProps>(({ user, menu, children, headerActions
           <AccountSwitcher user={user} />
         </SidebarHeader>
         <PrimaryNavigation menu={menu} {...navigationProps} />
-        <UserNavigationMenu user={user} {...navigationProps} />
+        {/* Account settings live in the product's Settings dialog (D-069); from here the way out is back to the app. */}
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip={t('settings.backToApp')}>
+                <GoLink href={pathsConfig.app.home} data-testid="back-to-app">
+                  <Icons.ArrowLeft />
+                  <span>{t('settings.backToApp')}</span>
+                </GoLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
       </Sidebar>
       {/* ========== 二级导航区域 ========== */}
       {sidebarVisible && (
         <>
-          {/* 用户二级导航 */}
-          {showUserSecondaryNav && (
-            <div className="bg-muted sticky top-0 flex h-dvh w-65 flex-col border-r max-md:hidden">
-              <UserSecondaryNav user={user} />
-            </div>
-          )}
-
           {/* 模块二级导航（showModuleSecondaryNav 已确保 desktopContent 非空） */}
           {showModuleSecondaryNav && (
             <div className="bg-muted sticky top-0 flex h-dvh w-65 flex-col border-r max-md:hidden">
@@ -71,14 +82,13 @@ const AppShellInner = memo<AppShellProps>(({ user, menu, children, headerActions
 
       {/* ========== 主内容区域 ========== */}
       <div className="flex flex-1 flex-col">
-        {/* 顶部 Header（不再包含用户头像） */}
         <AppHeader
           onToggleSidebar={() => {
             hover.close()
             setSidebarVisible(prev => !prev)
           }}
           actions={headerActions}
-          showSidebarToggle={hasSecondaryNav || showUserSecondaryNav}
+          showSidebarToggle={hasSecondaryNav}
         />
 
         {/* 页面主内容 */}

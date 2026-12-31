@@ -86,7 +86,7 @@ test.describe('@m1.3 C-1.6 extension sign-in approval on the web', () => {
       })
       .not.toMatch(REFUSAL)
 
-    await page.goto('/user/security')
+    await page.goto('/home?settings=security')
     const badge = page.getByTestId('session-extension')
     await expect(badge).toHaveCount(1)
     await page.screenshot({ path: test.info().outputPath('sessions-with-extension.png') })
@@ -98,7 +98,7 @@ test.describe('@m1.3 C-1.6 extension sign-in approval on the web', () => {
     expect(await sessionOf(playwright.request, token)).toBeNull()
     // The browser's own session is untouched.
     await page.reload()
-    await expect(page).toHaveURL(/\/user\/security$/)
+    await expect(page).toHaveURL(/\/home$/)
     await extension.dispose()
   })
 

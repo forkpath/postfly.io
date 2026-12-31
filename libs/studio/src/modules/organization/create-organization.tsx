@@ -78,7 +78,7 @@ export const CreateOrganizationModal = ({ trigger, open: openProp, onOpenChange 
       setOpen(false)
       form.reset()
       if (data?.slug) {
-        window.location.href = pathsConfig.crm.index
+        window.location.href = pathsConfig.app.home
       }
     }
   })

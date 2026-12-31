@@ -12,7 +12,7 @@ const auth = vi.hoisted(() => ({ getSession: vi.fn(), list: vi.fn(), getActiveMe
 // redirects and TanStack navigation lifecycle run unchanged.
 vi.mock('@libs/studio', () => ({
   authClient: { getSession: auth.getSession, organization: auth },
-  pathsConfig: { app: { home: '/home' }, auth: { login: '/auth/login' }, user: { profile: '/user/profile' } },
+  pathsConfig: { app: { home: '/home' }, auth: { login: '/auth/login' } },
   activeProductSection: (pathname: string) => (pathname === '/home' ? 'home' : null)
 }))
 vi.mock('@libs/i18n', () => ({ useTranslation: vi.fn() }))
@@ -38,7 +38,6 @@ function testRouter(path: string) {
     path: 'admin',
     beforeLoad: context => adminGuard(context as unknown as NonNullable<Parameters<typeof adminGuard>[0]>)
   })
-  const profile = createRoute({ getParentRoute: () => app, path: 'user/profile' })
   const home = createRoute({ getParentRoute: () => app, path: 'home' })
   const authentication = createRoute({
     getParentRoute: () => root,
@@ -47,7 +46,7 @@ function testRouter(path: string) {
   })
   const login = createRoute({ getParentRoute: () => authentication, path: 'login' })
   return createRouter({
-    routeTree: root.addChildren([app.addChildren([admin, profile, home]), authentication.addChildren([login])]),
+    routeTree: root.addChildren([app.addChildren([admin, home]), authentication.addChildren([login])]),
     history: createMemoryHistory({ initialEntries: [path] }),
     defaultPendingMinMs: 0
   })
@@ -72,7 +71,7 @@ describe('production route access rules', () => {
   it('does not confuse organization ownership with platform admin permission', async () => {
     const router = testRouter('/admin')
     await router.load()
-    expect(router.state.location.pathname).toBe('/user/profile')
+    expect(router.state.location.pathname).toBe('/home')
     expect(router.state.matches.every(match => match.status === 'success')).toBe(true)
   })
 
@@ -92,7 +91,7 @@ describe('production route access rules', () => {
   it('leaves personal pages available when there is no active organization member', async () => {
     auth.list.mockResolvedValue(null)
     auth.getActiveMember.mockRejectedValue(new Error('No active organization'))
-    const router = testRouter('/user/profile')
+    const router = testRouter('/home')
     await router.load()
     expect(router.state.matches[router.state.matches.length - 1]?.context).toMatchObject({
       organizations: [],

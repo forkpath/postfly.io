@@ -663,5 +663,108 @@
       "failed": "Couldn't check for updates",
       "failedBody": "Check your connection and try again."
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Your account, this workspace and the app.",
+    "backToApp": "Back to Postfly",
+    "groups": {
+      "account": "Account",
+      "workspace": "Workspace",
+      "workspaceNamed": "Workspace · {{name}}"
+    },
+    "nav": {
+      "profile": "Profile",
+      "preferences": "Preferences",
+      "security": "Security",
+      "workspace": "General",
+      "members": "Members",
+      "billing": "Plan & billing",
+      "about": "About",
+      "admin": "Admin console"
+    },
+    "panes": {
+      "profile": {
+        "title": "Profile",
+        "description": "Your photo, name and sign-in email."
+      },
+      "preferences": {
+        "title": "Preferences",
+        "description": "How Postfly looks and which language it uses on this device."
+      },
+      "security": {
+        "title": "Security",
+        "description": "How you sign in, and where you're signed in."
+      },
+      "workspace": {
+        "title": "General",
+        "description": "The name of this workspace, and leaving or deleting it."
+      },
+      "members": {
+        "title": "Members",
+        "description": "Who can see and work on everything in this workspace."
+      },
+      "billing": {
+        "title": "Plan & billing",
+        "description": "This workspace's plan, payments and invoices."
+      },
+      "about": {
+        "title": "About",
+        "description": "Version, help and contact."
+      }
+    },
+    "appearance": {
+      "title": "Appearance",
+      "description": "Choose light or dark, or follow your system.",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "workspace": {
+      "name": "Workspace name",
+      "nameDescription": "Shown in the sidebar and in invitations.",
+      "adminOnly": "Only owners and admins can change this.",
+      "save": "Save",
+      "saved": "Workspace name updated",
+      "failed": "That didn't work. Try again.",
+      "none": "No workspace is open.",
+      "leave": "Leave workspace",
+      "leaveDescription": "You'll lose access to everything in this workspace until someone invites you again.",
+      "leaveConfirm": "Leave {{name}}? You'll lose access to its library and documents.",
+      "delete": "Delete workspace",
+      "deleteDescription": "Deletes this workspace and everything in it for every member. This can't be undone.",
+      "deleteConfirm": "Delete {{name}} and everything in it for every member? This can't be undone."
+    },
+    "members": {
+      "invite": "Invite people",
+      "inviteDescription": "They get an email with a link to join this workspace.",
+      "email": "Email address",
+      "role": "Role",
+      "send": "Send invite",
+      "sent": "Invitation sent",
+      "failed": "That didn't work. Try again.",
+      "count_one": "{{count}} member",
+      "count_other": "{{count}} members",
+      "you": "you",
+      "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "member": "Member"
+      },
+      "remove": "Remove {{name}}",
+      "removeAction": "Remove",
+      "removeConfirm": "{{name}} will lose access to {{workspace}}.",
+      "removed": "Member removed",
+      "pending": "Pending invitations",
+      "cancel": "Cancel invite",
+      "cancelled": "Invitation cancelled"
+    },
+    "about": {
+      "tagline": "Save anything. Post everywhere.",
+      "web": "You're always on the latest version on the web.",
+      "website": "Website",
+      "help": "Help & FAQ",
+      "contact": "Contact us"
+    }
   }
 }

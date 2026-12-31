@@ -663,5 +663,108 @@
       "failed": "检查更新失败",
       "failedBody": "请检查网络后重试。"
     }
+  },
+  "settings": {
+    "title": "设置",
+    "description": "你的账户、当前工作区和应用。",
+    "backToApp": "返回 Postfly",
+    "groups": {
+      "account": "账户",
+      "workspace": "工作区",
+      "workspaceNamed": "工作区 · {{name}}"
+    },
+    "nav": {
+      "profile": "个人资料",
+      "preferences": "偏好设置",
+      "security": "安全",
+      "workspace": "常规",
+      "members": "成员",
+      "billing": "套餐与账单",
+      "about": "关于",
+      "admin": "管理后台"
+    },
+    "panes": {
+      "profile": {
+        "title": "个人资料",
+        "description": "你的头像、名称和登录邮箱。"
+      },
+      "preferences": {
+        "title": "偏好设置",
+        "description": "Postfly 在这台设备上的外观和语言。"
+      },
+      "security": {
+        "title": "安全",
+        "description": "你的登录方式，以及已登录的设备。"
+      },
+      "workspace": {
+        "title": "常规",
+        "description": "工作区的名称，以及退出或删除工作区。"
+      },
+      "members": {
+        "title": "成员",
+        "description": "可以查看并处理这个工作区全部内容的人。"
+      },
+      "billing": {
+        "title": "套餐与账单",
+        "description": "这个工作区的套餐、付款和发票。"
+      },
+      "about": {
+        "title": "关于",
+        "description": "版本、帮助和联系方式。"
+      }
+    },
+    "appearance": {
+      "title": "外观",
+      "description": "选择浅色或深色，或跟随系统。",
+      "light": "浅色",
+      "dark": "深色",
+      "system": "跟随系统"
+    },
+    "workspace": {
+      "name": "工作区名称",
+      "nameDescription": "显示在侧边栏和邀请邮件中。",
+      "adminOnly": "只有所有者和管理员可以修改。",
+      "save": "保存",
+      "saved": "工作区名称已更新",
+      "failed": "操作没有成功，请重试。",
+      "none": "当前没有打开的工作区。",
+      "leave": "退出工作区",
+      "leaveDescription": "退出后你将无法访问这个工作区的任何内容，除非再次被邀请。",
+      "leaveConfirm": "要退出 {{name}} 吗？你将无法再访问其中的资产和文档。",
+      "delete": "删除工作区",
+      "deleteDescription": "为所有成员删除这个工作区及其中的全部内容，无法撤销。",
+      "deleteConfirm": "要为所有成员删除 {{name}} 及其中的全部内容吗？此操作无法撤销。"
+    },
+    "members": {
+      "invite": "邀请成员",
+      "inviteDescription": "对方会收到一封带有加入链接的邮件。",
+      "email": "邮箱地址",
+      "role": "角色",
+      "send": "发送邀请",
+      "sent": "邀请已发送",
+      "failed": "操作没有成功，请重试。",
+      "count_one": "{{count}} 位成员",
+      "count_other": "{{count}} 位成员",
+      "you": "你",
+      "roles": {
+        "owner": "所有者",
+        "admin": "管理员",
+        "member": "成员"
+      },
+      "remove": "移除 {{name}}",
+      "removeAction": "移除",
+      "removeConfirm": "{{name}} 将无法再访问 {{workspace}}。",
+      "removed": "成员已移除",
+      "pending": "待接受的邀请",
+      "cancel": "取消邀请",
+      "cancelled": "邀请已取消"
+    },
+    "about": {
+      "tagline": "随手收藏，处处发布。",
+      "web": "网页版始终是最新版本。",
+      "website": "官网",
+      "help": "帮助与常见问题",
+      "contact": "联系我们"
+    }
   }
 }

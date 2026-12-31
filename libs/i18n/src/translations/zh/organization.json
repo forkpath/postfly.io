@@ -1,26 +1,26 @@
 {
   "create": {
-    "title": "创建组织",
-    "description": "创建一个新组织来管理你的团队和项目。",
-    "cta": "创建组织",
-    "info": "组织名称应独特且具有描述性。"
+    "title": "创建工作区",
+    "description": "创建一个新工作区来管理你的团队和项目。",
+    "cta": "创建工作区",
+    "info": "工作区名称应独特且具有描述性。"
   },
   "join": {
-    "title": "加入组织",
-    "description": "加入组织以与团队协作、高效管理项目并访问共享资源。"
+    "title": "加入工作区",
+    "description": "加入工作区以与团队协作、高效管理项目并访问共享资源。"
   },
   "settings": {
     "title": "设置",
     "header": {
-      "title": "组织设置",
-      "description": "管理组织设置与偏好。"
+      "title": "工作区设置",
+      "description": "管理工作区设置与偏好。"
     }
   },
   "invitations": {
     "title": "邀请",
     "disclaimer": {
-      "title": "你已被邀请加入某个组织",
-      "description": "登录或创建账号以接受邀请并加入组织。"
+      "title": "你已被邀请加入某个工作区",
+      "description": "登录或创建账号以接受邀请并加入工作区。"
     },
     "resend": {
       "success": "邀请已重新发送！"
@@ -36,18 +36,18 @@
     },
     "expired": {
       "title": "邀请不存在或已过期",
-      "description": "你查找的邀请已过期或不存在。请联系组织拥有者重新发送邀请。",
+      "description": "你查找的邀请已过期或不存在。请联系工作区拥有者重新发送邀请。",
       "cta": "返回仪表盘"
     },
     "emailMismatch": {
       "title": "你当前登录的是另一个账号",
-      "description": "你使用的邮箱与邀请邮箱不匹配。请以 <bold>{{email}}</bold> 登录或联系组织拥有者更新邀请。",
+      "description": "你使用的邮箱与邀请邮箱不匹配。请以 <bold>{{email}}</bold> 登录或联系工作区拥有者更新邀请。",
       "cta": "以 {{email}} 登录",
       "skip": "跳转到仪表盘"
     },
     "invitation": {
       "title": "加入 {{organizationName}}",
-      "description": "<bold>{{inviterEmail}}</bold> 邀请你加入 <bold>{{organizationName}}</bold>（TurboStarter）。",
+      "description": "<bold>{{inviterEmail}}</bold> 邀请你加入 <bold>{{organizationName}}</bold>（Postfly）。",
       "skip": "跳转到仪表盘"
     },
     "user": {
@@ -65,8 +65,8 @@
   "members": {
     "title": "成员",
     "header": {
-      "title": "组织成员",
-      "description": "管理组织成员、邀请与角色。"
+      "title": "工作区成员",
+      "description": "管理工作区成员、邀请与角色。"
     },
     "invite": {
       "title": "邀请成员",
@@ -76,9 +76,9 @@
       "success_one": "成员邀请成功！",
       "success_other": "成员邀请成功！",
       "email": {
-        "subject": "你被邀请加入一个组织",
-        "preview": "加入 {{inviter}} 的 TurboStarter",
-        "body": "<bold>{{inviter}}</bold> 邀请你加入 <bold>{{organization}}</bold>（TurboStarter）。",
+        "subject": "你被邀请加入一个工作区",
+        "preview": "加入 {{inviter}} 的 Postfly",
+        "body": "<bold>{{inviter}}</bold> 邀请你加入 <bold>{{organization}}</bold>（Postfly）。",
         "or": "或将此链接复制到浏览器：",
         "cta": "加入 {{organization}}",
         "disclaimer": "如果你并不期待这封邀请邮件，可忽略即可。"
@@ -98,58 +98,58 @@
   },
   "name": {
     "edit": {
-      "description": "请输入组织名称，或你希望显示的名称。",
-      "success": "组织名称更新成功！",
+      "description": "请输入工作区名称，或你希望显示的名称。",
+      "success": "工作区名称更新成功！",
       "info": "请最多使用 32 个字符。",
-      "missingPermission": "你需要更多权限才能管理组织名称。"
+      "missingPermission": "你需要更多权限才能管理工作区名称。"
     }
   },
   "logo": {
-    "description": "这是你的组织标志。\n点击标志可上传自定义图片。",
+    "description": "这是你的工作区标志。\n点击标志可上传自定义图片。",
     "info": "虽然不是必需，但强烈建议添加标志。",
-    "missingPermission": "你需要更多权限才能管理组织标志。",
+    "missingPermission": "你需要更多权限才能管理工作区标志。",
     "update": {
-      "success": "组织标志更新成功！"
+      "success": "工作区标志更新成功！"
     },
     "remove": {
-      "success": "组织标志移除成功！"
+      "success": "工作区标志移除成功！"
     }
   },
   "leave": {
-    "title": "离开组织",
-    "description": "撤销你对该组织的访问权限。你在组织中的资源将被保留。",
-    "cta": "离开组织",
-    "disclaimer": "确定要离开该组织吗？\n\n你将无法再访问其资源，并需要重新被邀请才能加入。\n\n是否继续？",
-    "success": "你已成功离开该组织！",
+    "title": "离开工作区",
+    "description": "撤销你对该工作区的访问权限。你在工作区中的资源将被保留。",
+    "cta": "离开工作区",
+    "disclaimer": "确定要离开该工作区吗？\n\n你将无法再访问其资源，并需要重新被邀请才能加入。\n\n是否继续？",
+    "success": "你已成功离开该工作区！",
     "cannotLeaveAsOnlyOwner": "若要离开，请确保至少还有一名成员为 Owner 角色。"
   },
   "delete": {
-    "title": "删除组织",
-    "description": "永久删除该组织及其内容。此操作不可逆，请谨慎继续。",
-    "cta": "删除组织",
-    "disclaimer": "你即将删除该组织。\n\n删除后，所有组织数据（包括成员与团队）将被永久删除且无法恢复。\n\n是否继续？",
-    "success": "组织删除成功！",
-    "missingPermission": "你需要更多权限才能删除该组织。"
+    "title": "删除工作区",
+    "description": "永久删除该工作区及其内容。此操作不可逆，请谨慎继续。",
+    "cta": "删除工作区",
+    "disclaimer": "你即将删除该工作区。\n\n删除后，所有工作区数据（包括成员与团队）将被永久删除且无法恢复。\n\n是否继续？",
+    "success": "工作区删除成功！",
+    "missingPermission": "你需要更多权限才能删除该工作区。"
   },
   "error": {
     "slugAlreadyTaken": "该标识已被占用。",
-    "cannotCreateNew": "无法创建新组织。",
-    "maximumNumberOfOrganizations": "已达到组织数量上限。",
-    "alreadyExists": "已存在同名组织。",
-    "notFound": "未找到该组织。",
-    "userNotMember": "你不是该组织成员。",
-    "cannotUpdate": "无法更新该组织。",
-    "cannotDelete": "无法删除该组织。",
-    "noActive": "未找到激活的组织。",
-    "userAlreadyMember": "你已是该组织成员。",
+    "cannotCreateNew": "无法创建新工作区。",
+    "maximumNumberOfOrganizations": "已达到工作区数量上限。",
+    "alreadyExists": "已存在同名工作区。",
+    "notFound": "未找到该工作区。",
+    "userNotMember": "你不是该工作区成员。",
+    "cannotUpdate": "无法更新该工作区。",
+    "cannotDelete": "无法删除该工作区。",
+    "noActive": "未找到激活的工作区。",
+    "userAlreadyMember": "你已是该工作区成员。",
     "memberNotFound": "未找到该成员。",
     "roleNotFound": "未找到该角色。",
-    "cannotLeaveAsOnlyOwner": "你不能作为唯一 Owner 离开组织。",
-    "cannotLeaveWithoutOwner": "没有 Owner 时无法离开组织。",
+    "cannotLeaveAsOnlyOwner": "你不能作为唯一 Owner 离开工作区。",
+    "cannotLeaveWithoutOwner": "没有 Owner 时无法离开工作区。",
     "cannotDeleteMember": "无法删除该成员。",
     "cannotUpdateMember": "无法更新该成员。",
-    "membershipLimitReached": "已达到组织成员数量上限。",
-    "cannotAccess": "无法访问该组织。",
+    "membershipLimitReached": "已达到工作区成员数量上限。",
+    "cannotAccess": "无法访问该工作区。",
     "slugNotAvailable": "该标识不可用。",
     "team": {
       "cannotCreateNew": "无法创建新团队。",
@@ -157,32 +157,32 @@
       "notFound": "未找到该团队。",
       "maximumNumberOfTeams": "已达到团队数量上限。",
       "unableToRemoveLastTeam": "无法移除最后一个团队。",
-      "cannotCreate": "无法在该组织中创建团队。",
-      "cannotDelete": "无法删除该组织中的团队。",
-      "cannotUpdate": "无法更新该组织中的团队。",
+      "cannotCreate": "无法在该工作区中创建团队。",
+      "cannotDelete": "无法删除该工作区中的团队。",
+      "cannotUpdate": "无法更新该工作区中的团队。",
       "cannotAccessMembers": "无法访问该团队成员。",
       "memberLimitReached": "已达到团队成员数量上限。",
       "userNotMember": "你不是该团队成员。",
       "noActive": "未找到激活的团队。",
       "cannotCreateNewMember": "无法创建新成员。",
       "cannotRemoveMember": "无法移除该成员。",
-      "cannotAccess": "无法访问该组织。"
+      "cannotAccess": "无法访问该工作区。"
     },
     "invitation": {
-      "cannotInviteUsers": "无法邀请用户加入该组织。",
+      "cannotInviteUsers": "无法邀请用户加入该工作区。",
       "userAlreadyInvited": "该用户已被邀请。",
       "notFound": "未找到该邀请。",
       "notRecipient": "你不是该邀请的接收者。",
       "cannotCancel": "无法取消该邀请。",
-      "inviterNoLongerMember": "邀请人已不再是该组织成员。",
+      "inviterNoLongerMember": "邀请人已不再是该工作区成员。",
       "cannotInviteUserWithRole": "无法以该角色邀请用户。",
       "emailVerificationRequired": "接受或拒绝邀请前需完成邮箱验证。",
       "failedToRetrieve": "无法获取邀请信息。",
-      "limitReached": "已达到组织邀请数量上限。"
+      "limitReached": "已达到工作区邀请数量上限。"
     },
     "ac": {
       "missingAcInstance": "缺少 AC 实例。",
-      "mustBeInOrganizationToCreateRole": "必须在组织内才能创建角色。",
+      "mustBeInOrganizationToCreateRole": "必须在工作区内才能创建角色。",
       "cannotCreateRole": "无法创建角色。",
       "cannotUpdateRole": "无法更新角色。",
       "cannotDeleteRole": "无法删除角色。",

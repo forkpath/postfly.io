@@ -173,7 +173,7 @@ export const Accounts = () => {
                     onClick={() =>
                       connect.mutate({
                         provider,
-                        callbackURL: pathsConfig.user.security,
+                        callbackURL: pathsConfig.settings.security,
                         errorCallbackURL: pathsConfig.auth.error
                       })
                     }

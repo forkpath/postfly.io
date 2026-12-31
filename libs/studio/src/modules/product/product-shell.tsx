@@ -6,27 +6,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 
 import { resolveWorkspace } from '@libs/api-client'
-import { hasAdminPermission } from '@libs/auth-contract'
 import { useTranslation } from '@libs/i18n'
 import { cn } from '@libs/ui-core'
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  Icons
-} from '@libs/ui-web'
+import { Avatar, AvatarFallback, AvatarImage, Button, Icons } from '@libs/ui-web'
 
 import { GoLink } from '../../common/components/go-link'
 import { pathsConfig } from '../../config/paths'
 import { authClient } from '../../lib/auth/client'
-import { useTheme } from '../../lib/privider/theme'
+import { SettingsDialog, SettingsProvider, useSettings } from '../settings'
 import { ActivityButton } from './activity'
 import { CommandPalette } from './command/command-palette'
 import { useFeatureFlags } from './flags'
@@ -70,8 +57,10 @@ const workspaceClient = {
 
 export interface ProductShellProps {
   readonly user: User
-  /** 账号设置与管理后台的入口；没有这些页面的端（Desktop）传 false。 */
-  readonly accountLinks?: boolean
+  /** Which app this is. The desktop app leaves out what only works in a browser (plan, admin console). */
+  readonly platform?: 'web' | 'desktop'
+  /** What the About page shows for the version; the desktop app passes its version and update check. */
+  readonly aboutVersion?: ReactNode
   readonly children: ReactNode
 }
 
@@ -79,7 +68,7 @@ export interface ProductShellProps {
  * 产品外壳（Web / Desktop 共用）：玻璃侧栏 + 内容区。
  * 进入时先确定工作区，再渲染页面；页面用 ProductPage 提供顶栏。
  */
-export function ProductShell({ user, accountLinks = true, children }: ProductShellProps) {
+export function ProductShell({ user, platform = 'web', aboutVersion, children }: ProductShellProps) {
   const { t } = useTranslation(['product'])
   const name = user.name?.trim()
   // 启动时拉取功能开关，页面里的 useFeatureFlag 直接读缓存。
@@ -110,46 +99,45 @@ export function ProductShell({ user, accountLinks = true, children }: ProductShe
   }, [ready])
 
   return (
-    <div className="flex h-dvh w-full gap-3 p-3 max-md:flex-col max-md:gap-2 max-md:p-2">
-      <ProductSidebar
-        user={user}
-        accountLinks={accountLinks}
-        onSearch={ready ? () => setPaletteOpen(true) : undefined}
-      />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 max-md:gap-2">
-        {workspace.data ? (
-          <WorkspaceContext.Provider value={workspace.data.organizationId}>
-            <ProductUserContext.Provider value={user}>
-              <LibraryIntentProvider>
-                <UploadsProvider organizationId={workspace.data.organizationId}>
-                  <DropZone>{children}</DropZone>
-                  <UploadTray />
-                  <UploadDialog />
-                </UploadsProvider>
-                <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
-              </LibraryIntentProvider>
-            </ProductUserContext.Provider>
-          </WorkspaceContext.Provider>
-        ) : (
-          <div className="glass flex flex-1 flex-col items-center justify-center gap-4 rounded-[20px]" role="status">
-            {workspace.isError ? (
-              <>
-                <p className="text-muted-foreground text-sm">{t('product:workspace.error')}</p>
-                <Button variant="outline" size="sm" onClick={() => void workspace.refetch()}>
-                  {t('product:workspace.retry')}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Icons.Loader2 className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none" />
-                <p className="text-muted-foreground text-sm">{t('product:workspace.preparing')}</p>
-              </>
-            )}
-          </div>
-        )}
+    <SettingsProvider>
+      <div className="flex h-dvh w-full gap-3 p-3 max-md:flex-col max-md:gap-2 max-md:p-2">
+        <ProductSidebar user={user} onSearch={ready ? () => setPaletteOpen(true) : undefined} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 max-md:gap-2">
+          {workspace.data ? (
+            <WorkspaceContext.Provider value={workspace.data.organizationId}>
+              <ProductUserContext.Provider value={user}>
+                <LibraryIntentProvider>
+                  <UploadsProvider organizationId={workspace.data.organizationId}>
+                    <DropZone>{children}</DropZone>
+                    <UploadTray />
+                    <UploadDialog />
+                  </UploadsProvider>
+                  <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+                </LibraryIntentProvider>
+              </ProductUserContext.Provider>
+            </WorkspaceContext.Provider>
+          ) : (
+            <div className="glass flex flex-1 flex-col items-center justify-center gap-4 rounded-[20px]" role="status">
+              {workspace.isError ? (
+                <>
+                  <p className="text-muted-foreground text-sm">{t('product:workspace.error')}</p>
+                  <Button variant="outline" size="sm" onClick={() => void workspace.refetch()}>
+                    {t('product:workspace.retry')}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Icons.Loader2 className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none" />
+                  <p className="text-muted-foreground text-sm">{t('product:workspace.preparing')}</p>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        <ProductBottomNav />
+        <SettingsDialog user={user} platform={platform} aboutVersion={aboutVersion} />
       </div>
-      <ProductBottomNav />
-    </div>
+    </SettingsProvider>
   )
 }
 
@@ -165,15 +153,7 @@ function usePaletteShortcut(): string {
   return mac ? '⌘K' : 'Ctrl K'
 }
 
-function ProductSidebar({
-  user,
-  accountLinks,
-  onSearch
-}: {
-  user: User
-  accountLinks: boolean
-  onSearch?: () => void
-}) {
+function ProductSidebar({ user, onSearch }: { user: User; onSearch?: () => void }) {
   const { t } = useTranslation(['product'])
   const active = useActiveSection()
   const shortcut = usePaletteShortcut()
@@ -212,7 +192,7 @@ function ProductSidebar({
         ))}
       </nav>
       <div className="flex-1" />
-      <AccountMenu user={user} accountLinks={accountLinks} />
+      <AccountButton user={user} />
     </aside>
   )
 }
@@ -220,6 +200,7 @@ function ProductSidebar({
 function ProductBottomNav() {
   const { t } = useTranslation(['product'])
   const active = useActiveSection()
+  const { open } = useSettings()
   return (
     <nav
       aria-label={t('product:nav.label')}
@@ -239,65 +220,45 @@ function ProductBottomNav() {
           <span>{t(`product:nav.${item.section}`)}</span>
         </GoLink>
       ))}
+      {/* Narrow windows have no sidebar, so the account and its settings are reached from here. */}
+      <button
+        type="button"
+        data-testid="account-button-compact"
+        aria-haspopup="dialog"
+        onClick={() => open()}
+        className="text-muted-foreground flex min-w-14 flex-col items-center gap-0.5 rounded-full px-3 py-1.5 text-[11px] font-medium [&>svg]:size-5"
+      >
+        <Icons.UserRound />
+        <span>{t('product:nav.me')}</span>
+      </button>
     </nav>
   )
 }
 
-function AccountMenu({ user, accountLinks }: { user: User; accountLinks: boolean }) {
+/** The signed-in account at the foot of the sidebar. It opens Settings, where signing out lives too (D-069). */
+function AccountButton({ user }: { user: User }) {
   const { t } = useTranslation(['product'])
-  const { toggleMode } = useTheme()
+  const { open } = useSettings()
   const initial = (user.name || user.email || '?').trim().charAt(0).toUpperCase()
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label={t('product:topbar.account')}
-          className="hover:bg-glass-strong focus-visible:ring-ring flex items-center gap-3 rounded-[14px] p-2 text-left outline-none focus-visible:ring-2"
-        >
-          <Avatar className="size-8">
-            {user.image ? <AvatarImage src={user.image} alt="" /> : null}
-            <AvatarFallback>{initial}</AvatarFallback>
-          </Avatar>
-          <span className="min-w-0 flex-1">
-            <span className="text-foreground block truncate text-sm font-medium">{user.name}</span>
-            <span className="text-muted-foreground block truncate text-xs">{user.email}</span>
-          </span>
-          <Icons.ChevronsUpDown className="text-muted-foreground size-4" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-56">
-        <DropdownMenuLabel className="truncate">{user.email}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {accountLinks && (
-          <>
-            <DropdownMenuItem asChild>
-              <GoLink href={pathsConfig.user.profile} className="flex items-center gap-2">
-                <Icons.Settings className="size-4" />
-                {t('product:topbar.settings')}
-              </GoLink>
-            </DropdownMenuItem>
-            {hasAdminPermission(user) && (
-              <DropdownMenuItem asChild>
-                <GoLink href={pathsConfig.admin.index} className="flex items-center gap-2">
-                  <Icons.Shield className="size-4" />
-                  {t('product:topbar.admin')}
-                </GoLink>
-              </DropdownMenuItem>
-            )}
-          </>
-        )}
-        <DropdownMenuItem onSelect={toggleMode}>
-          <Icons.SunMoon className="size-4" />
-          {t('product:topbar.theme')}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void authClient.signOut()}>
-          <Icons.LogOut className="size-4" />
-          {t('product:topbar.signOut')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <button
+      type="button"
+      data-testid="account-button"
+      aria-label={t('product:topbar.settings')}
+      aria-haspopup="dialog"
+      onClick={() => open()}
+      className="hover:bg-glass-strong focus-visible:ring-ring flex items-center gap-3 rounded-[14px] p-2 text-left outline-none focus-visible:ring-2"
+    >
+      <Avatar className="size-8">
+        {user.image ? <AvatarImage src={user.image} alt="" /> : null}
+        <AvatarFallback>{initial}</AvatarFallback>
+      </Avatar>
+      <span className="min-w-0 flex-1">
+        <span className="text-foreground block truncate text-sm font-medium">{user.name}</span>
+        <span className="text-muted-foreground block truncate text-xs">{user.email}</span>
+      </span>
+      <Icons.Settings className="text-muted-foreground size-4" />
+    </button>
   )
 }
 
