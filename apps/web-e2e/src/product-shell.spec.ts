@@ -44,6 +44,42 @@ test.describe('product shell', () => {
     await page.screenshot({ path: test.info().outputPath('product-shell-publish.png') })
   })
 
+  // D-070: the sidebar collapses to a rail and stays that way; search is in the header on every page.
+  test('collapses the sidebar to a rail, remembers it, and searches from the header', async ({ page }) => {
+    await signIn(page.request)
+    await page.goto('/library')
+    const sidebar = page.getByTestId('product-sidebar')
+    const toggle = page.getByTestId('sidebar-toggle')
+    await expect(sidebar).toHaveAttribute('data-collapsed', 'false')
+    const width = (element: Element) => element.getBoundingClientRect().width
+    const main = page.getByRole('main')
+    const wide = await sidebar.evaluate(width)
+    const mainBefore = await main.evaluate(width)
+
+    await toggle.click()
+    await expect(sidebar).toHaveAttribute('data-collapsed', 'true')
+    await expect.poll(() => sidebar.evaluate(width)).toBe(64)
+    expect(await main.evaluate(width)).toBeCloseTo(mainBefore + wide - 64, 0)
+    await expect(sidebar.getByRole('link', { name: 'Studio' })).toBeVisible()
+    await page.screenshot({ path: test.info().outputPath('sidebar-collapsed.png') })
+
+    // The rail still navigates, and the choice survives a reload.
+    await sidebar.getByRole('link', { name: 'Home' }).click()
+    await expect(page).toHaveURL(/\/home$/)
+    await page.reload()
+    await expect(sidebar).toHaveAttribute('data-collapsed', 'true')
+
+    // Search sits in the header and opens the command palette.
+    await page.getByTestId('header-search').click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+
+    await page.keyboard.press('ControlOrMeta+b')
+    await expect(sidebar).toHaveAttribute('data-collapsed', 'false')
+    await page.screenshot({ path: test.info().outputPath('sidebar-expanded.png') })
+  })
+
   // M0-A5：登录后在 Library 上传一张图片，3 秒内列表出现该条目。
   test('uploads an image from Library and lists it within three seconds', async ({ page }) => {
     await signIn(page.request)

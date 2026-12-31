@@ -1,14 +1,23 @@
 import type { ReactNode } from 'react'
 import type { User } from '@libs/auth-contract'
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 
 import { resolveWorkspace } from '@libs/api-client'
 import { useTranslation } from '@libs/i18n'
 import { cn } from '@libs/ui-core'
-import { Avatar, AvatarFallback, AvatarImage, Button, Icons } from '@libs/ui-web'
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  Button,
+  Icons,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@libs/ui-web'
 
 import { GoLink } from '../../common/components/go-link'
 import { pathsConfig } from '../../config/paths'
@@ -39,6 +48,82 @@ export function useProductUser(): User {
   const value = useContext(ProductUserContext)
   if (!value) throw new Error('useProductUser must be used inside ProductShell')
   return value
+}
+
+/** Where the sidebar's width is remembered, per device. */
+export const SIDEBAR_STORAGE_KEY = 'postfly.sidebar'
+/** Below this window width the sidebar starts as a rail, so pages keep their room. */
+export const SIDEBAR_AUTO_COLLAPSE_QUERY = '(max-width: 1099px)'
+
+interface ShellChrome {
+  /** The sidebar shows icons only. */
+  readonly collapsed: boolean
+  readonly toggleSidebar: () => void
+  /** Opens the command palette; absent until the workspace is ready. */
+  readonly openSearch?: () => void
+}
+
+const ShellChromeContext = createContext<ShellChrome | null>(null)
+
+const isEditable = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+
+/**
+ * Whether the sidebar is a rail (D-070). The choice is remembered on this device; a narrow window
+ * starts as a rail whatever was chosen, and toggling there lasts until the window changes size class.
+ * ⌘B / Ctrl+B toggles, except while typing, where the editor uses it for bold.
+ */
+export function useSidebarCollapsed() {
+  const [preferred, setPreferred] = useState(false)
+  const [narrow, setNarrow] = useState(false)
+  const [override, setOverride] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    try {
+      setPreferred(window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'collapsed')
+    } catch {
+      // Storage can be unavailable (private mode); the sidebar then just starts expanded.
+    }
+    const media = window.matchMedia?.(SIDEBAR_AUTO_COLLAPSE_QUERY)
+    if (!media) return
+    const sync = () => {
+      setNarrow(media.matches)
+      setOverride(null)
+    }
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+
+  const collapsed = override ?? (narrow || preferred)
+  const toggle = useCallback(() => {
+    const next = !collapsed
+    if (narrow) {
+      setOverride(next)
+      return
+    }
+    setOverride(null)
+    setPreferred(next)
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? 'collapsed' : 'expanded')
+    } catch {
+      // Not remembered, still toggled.
+    }
+  }, [collapsed, narrow])
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
+      if (event.key.toLowerCase() !== 'b' || isEditable(event.target)) return
+      event.preventDefault()
+      toggle()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toggle])
+
+  return { collapsed, toggle }
 }
 
 const workspaceClient = {
@@ -98,45 +183,60 @@ export function ProductShell({ user, platform = 'web', aboutVersion, children }:
     return () => window.removeEventListener('keydown', onKey)
   }, [ready])
 
+  const sidebar = useSidebarCollapsed()
+  const chrome = useMemo(
+    () => ({
+      collapsed: sidebar.collapsed,
+      toggleSidebar: sidebar.toggle,
+      openSearch: ready ? () => setPaletteOpen(true) : undefined
+    }),
+    [sidebar.collapsed, sidebar.toggle, ready]
+  )
+
   return (
     <SettingsProvider>
-      <div className="flex h-dvh w-full gap-3 p-3 max-md:flex-col max-md:gap-2 max-md:p-2">
-        <ProductSidebar user={user} onSearch={ready ? () => setPaletteOpen(true) : undefined} />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 max-md:gap-2">
-          {workspace.data ? (
-            <WorkspaceContext.Provider value={workspace.data.organizationId}>
-              <ProductUserContext.Provider value={user}>
-                <LibraryIntentProvider>
-                  <UploadsProvider organizationId={workspace.data.organizationId}>
-                    <DropZone>{children}</DropZone>
-                    <UploadTray />
-                    <UploadDialog />
-                  </UploadsProvider>
-                  <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
-                </LibraryIntentProvider>
-              </ProductUserContext.Provider>
-            </WorkspaceContext.Provider>
-          ) : (
-            <div className="glass flex flex-1 flex-col items-center justify-center gap-4 rounded-[20px]" role="status">
-              {workspace.isError ? (
-                <>
-                  <p className="text-muted-foreground text-sm">{t('product:workspace.error')}</p>
-                  <Button variant="outline" size="sm" onClick={() => void workspace.refetch()}>
-                    {t('product:workspace.retry')}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Icons.Loader2 className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none" />
-                  <p className="text-muted-foreground text-sm">{t('product:workspace.preparing')}</p>
-                </>
-              )}
-            </div>
-          )}
+      <ShellChromeContext.Provider value={chrome}>
+        <div className="flex h-dvh w-full gap-3 p-3 max-md:flex-col max-md:gap-2 max-md:p-2">
+          <ProductSidebar user={user} collapsed={sidebar.collapsed} />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 max-md:gap-2">
+            {workspace.data ? (
+              <WorkspaceContext.Provider value={workspace.data.organizationId}>
+                <ProductUserContext.Provider value={user}>
+                  <LibraryIntentProvider>
+                    <UploadsProvider organizationId={workspace.data.organizationId}>
+                      <DropZone>{children}</DropZone>
+                      <UploadTray />
+                      <UploadDialog />
+                    </UploadsProvider>
+                    <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+                  </LibraryIntentProvider>
+                </ProductUserContext.Provider>
+              </WorkspaceContext.Provider>
+            ) : (
+              <div
+                className="glass flex flex-1 flex-col items-center justify-center gap-4 rounded-[20px]"
+                role="status"
+              >
+                {workspace.isError ? (
+                  <>
+                    <p className="text-muted-foreground text-sm">{t('product:workspace.error')}</p>
+                    <Button variant="outline" size="sm" onClick={() => void workspace.refetch()}>
+                      {t('product:workspace.retry')}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Icons.Loader2 className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none" />
+                    <p className="text-muted-foreground text-sm">{t('product:workspace.preparing')}</p>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+          <ProductBottomNav />
+          <SettingsDialog user={user} platform={platform} aboutVersion={aboutVersion} />
         </div>
-        <ProductBottomNav />
-        <SettingsDialog user={user} platform={platform} aboutVersion={aboutVersion} />
-      </div>
+      </ShellChromeContext.Provider>
     </SettingsProvider>
   )
 }
@@ -153,46 +253,62 @@ function usePaletteShortcut(): string {
   return mac ? '⌘K' : 'Ctrl K'
 }
 
-function ProductSidebar({ user, onSearch }: { user: User; onSearch?: () => void }) {
+/**
+ * The sidebar: expanded it names every destination; collapsed it is a rail of icons, each with its
+ * name as a tooltip, so pages get the width back (D-070). Search lives in the page header.
+ */
+function ProductSidebar({ user, collapsed }: { user: User; collapsed: boolean }) {
   const { t } = useTranslation(['product'])
   const active = useActiveSection()
-  const shortcut = usePaletteShortcut()
   return (
-    <aside className="glass flex w-62 shrink-0 flex-col gap-4 rounded-[28px] p-3 max-md:hidden">
-      <GoLink href={pathsConfig.app.home} className="flex items-center gap-2 px-2 pt-2" aria-label="Postfly">
-        <Icons.Logo className="text-primary h-7" />
-        <Icons.LogoText className="text-foreground h-4" />
-      </GoLink>
-      <button
-        type="button"
-        disabled={!onSearch}
-        onClick={onSearch}
-        aria-keyshortcuts="Meta+K Control+K"
-        className="glass-thin text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-10 items-center gap-2 rounded-[14px] px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-2"
+    <aside
+      data-testid="product-sidebar"
+      data-collapsed={collapsed}
+      className={cn(
+        'glass flex shrink-0 flex-col gap-4 rounded-[28px] p-3 transition-[width] duration-200 ease-out motion-reduce:transition-none max-md:hidden',
+        collapsed ? 'w-16 items-center' : 'w-62'
+      )}
+    >
+      <GoLink
+        href={pathsConfig.app.home}
+        className={cn('flex items-center gap-2 pt-2', collapsed ? 'justify-center' : 'px-2')}
+        aria-label="Postfly"
       >
-        <Icons.Search className="size-4" />
-        <span className="flex-1 truncate text-left">{t('product:topbar.search')}</span>
-        <kbd className="bg-muted rounded-md px-1.5 py-0.5 font-sans text-xs">{shortcut}</kbd>
-      </button>
+        <Icons.Logo className="text-primary h-7" />
+        {collapsed ? null : <Icons.LogoText className="text-foreground h-4" />}
+      </GoLink>
       <nav aria-label={t('product:nav.label')} className="flex flex-col gap-1">
-        {PRODUCT_NAV.map(item => (
-          <GoLink
-            key={item.section}
-            href={item.href}
-            aria-current={active === item.section ? 'page' : undefined}
-            className={cn(
-              'text-muted-foreground flex h-10 items-center gap-3 rounded-[14px] px-3 text-sm font-medium transition-colors duration-150 [&>svg]:size-4.5',
-              'hover:text-foreground hover:bg-glass-strong focus-visible:ring-ring outline-none focus-visible:ring-2',
-              active === item.section && 'glass-thin text-foreground'
-            )}
-          >
-            {item.icon}
-            <span>{t(`product:nav.${item.section}`)}</span>
-          </GoLink>
-        ))}
+        {PRODUCT_NAV.map(item => {
+          const label = t(`product:nav.${item.section}`)
+          const link = (
+            <GoLink
+              key={item.section}
+              href={item.href}
+              aria-current={active === item.section ? 'page' : undefined}
+              aria-label={collapsed ? label : undefined}
+              className={cn(
+                'text-muted-foreground flex h-10 items-center gap-3 rounded-[14px] text-sm font-medium transition-colors duration-150 [&>svg]:size-4.5',
+                'hover:text-foreground hover:bg-glass-strong focus-visible:ring-ring outline-none focus-visible:ring-2',
+                collapsed ? 'w-10 justify-center' : 'px-3',
+                active === item.section && 'glass-thin text-foreground'
+              )}
+            >
+              {item.icon}
+              {collapsed ? null : <span>{label}</span>}
+            </GoLink>
+          )
+          return collapsed ? (
+            <Tooltip key={item.section}>
+              <TooltipTrigger asChild>{link}</TooltipTrigger>
+              <TooltipContent side="right">{label}</TooltipContent>
+            </Tooltip>
+          ) : (
+            link
+          )
+        })}
       </nav>
       <div className="flex-1" />
-      <AccountButton user={user} />
+      <AccountButton user={user} collapsed={collapsed} />
     </aside>
   )
 }
@@ -236,7 +352,7 @@ function ProductBottomNav() {
 }
 
 /** The signed-in account at the foot of the sidebar. It opens Settings, where signing out lives too (D-069). */
-function AccountButton({ user }: { user: User }) {
+function AccountButton({ user, collapsed }: { user: User; collapsed: boolean }) {
   const { t } = useTranslation(['product'])
   const { open } = useSettings()
   const initial = (user.name || user.email || '?').trim().charAt(0).toUpperCase()
@@ -247,17 +363,25 @@ function AccountButton({ user }: { user: User }) {
       aria-label={t('product:topbar.settings')}
       aria-haspopup="dialog"
       onClick={() => open()}
-      className="hover:bg-glass-strong focus-visible:ring-ring flex items-center gap-3 rounded-[14px] p-2 text-left outline-none focus-visible:ring-2"
+      title={collapsed ? (user.name ?? user.email) : undefined}
+      className={cn(
+        'hover:bg-glass-strong focus-visible:ring-ring flex items-center gap-3 rounded-[14px] text-left outline-none focus-visible:ring-2',
+        collapsed ? 'p-1' : 'p-2'
+      )}
     >
       <Avatar className="size-8">
         {user.image ? <AvatarImage src={user.image} alt="" /> : null}
         <AvatarFallback>{initial}</AvatarFallback>
       </Avatar>
-      <span className="min-w-0 flex-1">
-        <span className="text-foreground block truncate text-sm font-medium">{user.name}</span>
-        <span className="text-muted-foreground block truncate text-xs">{user.email}</span>
-      </span>
-      <Icons.Settings className="text-muted-foreground size-4" />
+      {collapsed ? null : (
+        <>
+          <span className="min-w-0 flex-1">
+            <span className="text-foreground block truncate text-sm font-medium">{user.name}</span>
+            <span className="text-muted-foreground block truncate text-xs">{user.email}</span>
+          </span>
+          <Icons.Settings className="text-muted-foreground size-4" />
+        </>
+      )}
     </button>
   )
 }
@@ -273,15 +397,91 @@ export interface ProductPageProps {
   readonly children: ReactNode
 }
 
-/** 页面骨架：玻璃顶栏（标题 + Activity、通知、New）和可滚动的内容区。 */
+/** The header's way into the command palette: a field on wide windows, an icon where room is short. */
+function HeaderSearch({ compact }: { compact: boolean }) {
+  const { t } = useTranslation(['product'])
+  const chrome = useContext(ShellChromeContext)
+  const shortcut = usePaletteShortcut()
+  if (!chrome) return null
+  const common = {
+    type: 'button' as const,
+    disabled: !chrome.openSearch,
+    onClick: chrome.openSearch,
+    'aria-keyshortcuts': 'Meta+K Control+K'
+  }
+  return (
+    <>
+      <button
+        {...common}
+        data-testid="header-search"
+        className={cn(
+          'glass-thin text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-10 w-full max-w-110 items-center gap-2 rounded-[14px] px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-2',
+          compact ? 'hidden' : 'max-lg:hidden'
+        )}
+      >
+        <Icons.Search className="size-4" />
+        <span className="flex-1 truncate text-left">{t('product:topbar.search')}</span>
+        <kbd className="bg-muted rounded-md px-1.5 py-0.5 font-sans text-xs">{shortcut}</kbd>
+      </button>
+      <Button
+        {...common}
+        variant="ghost"
+        size="icon"
+        data-testid="header-search-compact"
+        aria-label={t('product:topbar.search')}
+        className={cn('shrink-0', compact ? undefined : 'lg:hidden')}
+      >
+        <Icons.Search />
+      </Button>
+    </>
+  )
+}
+
+function SidebarToggle() {
+  const { t } = useTranslation(['product'])
+  const chrome = useContext(ShellChromeContext)
+  if (!chrome) return null
+  const label = chrome.collapsed ? t('product:topbar.expandSidebar') : t('product:topbar.collapseSidebar')
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          data-testid="sidebar-toggle"
+          aria-label={label}
+          aria-expanded={!chrome.collapsed}
+          aria-keyshortcuts="Meta+B Control+B"
+          onClick={chrome.toggleSidebar}
+          className="-ml-2 shrink-0 max-md:hidden"
+        >
+          <Icons.PanelLeft />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+/**
+ * 页面骨架：玻璃顶栏和可滚动的内容区。顶栏从左到右：侧栏开关、标题、搜索、页面操作、Activity、通知、New。
+ * 搜索在每个页面的同一位置（D-070）；标题区被页面自己占满时（例如文档的面包屑）它缩成一个图标。
+ */
 export function ProductPage({ title, heading, subtitle, actions, children }: ProductPageProps) {
   return (
     <>
       <header className="glass flex h-15 shrink-0 items-center gap-3 rounded-[20px] px-5 max-md:px-4">
+        <SidebarToggle />
         {heading ?? <h1 className="text-foreground text-lg font-semibold">{title}</h1>}
         {subtitle ? <span className="text-muted-foreground text-sm">{subtitle}</span> : null}
         {/* A custom heading fills the bar itself. */}
-        {heading ? null : <div className="flex-1" />}
+        {heading ? (
+          <HeaderSearch compact />
+        ) : (
+          <div className="flex min-w-0 flex-1 justify-center max-lg:justify-end">
+            <HeaderSearch compact={false} />
+          </div>
+        )}
         {actions}
         <ActivityButton />
         <NotificationsButton />

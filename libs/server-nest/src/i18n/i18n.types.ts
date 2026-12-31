@@ -2576,6 +2576,8 @@ export type I18nTranslations = {
             "settings": string;
             "admin": string;
             "signOut": string;
+            "collapseSidebar": string;
+            "expandSidebar": string;
         };
         "activity": {
             "title": string;

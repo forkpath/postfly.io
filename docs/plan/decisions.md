@@ -1051,3 +1051,16 @@
   - 其他文案文件里还有 28 处脚手架品牌名（多为没有使用的页面），这次没有处理。
   - 验证情况见 PR：本地完整环境里用浏览器逐页看过 web 端（宽、窄、深色），桌面端只有单元测试，没有启动桌面应用看过；修改名称、邀请、移除、退出、删除工作区这些操作只在单元测试里验证了调用和权限，没有对真实后端执行。
 - **如果要改**：`libs/studio/src/modules/settings`（入口 `settings-dialog.tsx`，地址和状态 `settings-context.tsx`）、`libs/studio/src/modules/product/product-shell.tsx`（`platform`、`aboutVersion`）、`libs/studio/src/config/paths.ts` 的 `settings`、`apps/web/src/routes/_app/user/$.tsx`、`apps/desktop/src/renderer/components/desktop-version.tsx`；测试 `settings-dialog.spec.tsx`、`workspace-panes.spec.tsx`、`desktop-version.spec.tsx`，端到端 `apps/web-e2e/src/platform-critical-flows.spec.ts`。
+
+## D-070 web 和桌面端的侧边栏可以收起成图标栏，搜索从侧边栏移到顶部栏
+
+- **背景**：用户 2026-12-31 提出两点，并要求先分析是否合理再设计：侧边栏是否应该可折叠，让主区域更大；搜索是否不该放在侧边栏，而应放在全局固定的顶部栏。我的分析是两点都合理，Figma 方案（Web 页「Web · 19 Shell · Sidebar expanded · search in header」「Web · 20 Shell · Sidebar collapsed to rail」）用户当天确认。
+- **原因**：编辑文档、看素材网格时，248px 的侧边栏占掉的宽度最有价值；搜索是全局动作，放在侧边栏里既不显眼，收起侧边栏后也没有位置。
+- **选择**：
+  - 顶部栏最左边加一个收起/展开按钮，快捷键 ⌘B（Windows/Linux 为 Ctrl+B），正在输入文字时不响应，把这组按键留给编辑器的加粗。收起后是 64px 的图标栏：标志、五个模块的图标（悬停显示名称，读屏软件仍能读到名称，当前页仍然高亮）、头像（点击仍打开设置）。宽度变化有 200ms 过渡，系统设置了「减少动态效果」时不做过渡。
+  - 选择按设备记住（浏览器本地存储 `postfly.sidebar`），不跟账号同步：同一个人在大屏和小屏上想要的往往不一样。窗口宽度小于 1100px 时自动收起；这时手动展开只在窗口保持窄的期间有效，不会改掉记住的选择。768px 以下没有侧边栏（底部导航），按钮也不显示。
+  - 搜索放进顶部栏，是已有的命令面板（⌘K）的入口，不是第二套搜索；Library 页面里按名称筛选的输入框不变。宽窗口下是居中的搜索框（最宽 440px）；窄窗口，或页面标题区被占满时（文档编辑页的面包屑），显示为一个图标。
+- **代价与风险**：
+  - 首次渲染时先按展开绘制，再读取记住的选择，选择了收起的人刷新时可能看到一次很短的宽度变化（服务端渲染时读不到本地存储）。
+  - 桌面端共用同一套外壳代码，但这次没有启动桌面应用看过。
+- **如果要改**：`libs/studio/src/modules/product/product-shell.tsx`（`useSidebarCollapsed`、`SidebarToggle`、`HeaderSearch`、`ProductSidebar`）；测试 `libs/studio/src/modules/product/product-shell.spec.tsx`，端到端 `apps/web-e2e/src/product-shell.spec.ts`。
