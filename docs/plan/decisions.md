@@ -1031,3 +1031,23 @@
   - 检查更新一定给出结果：已是最新、发现新版本（下载后询问是否重启）、检查失败、或「这个安装包不支持应用内更新」（开发版，或构建时没有通道）。同时给 `development`、`preview`/`staging`、`production` 构建配置加上更新通道（`development`、`staging`、`production`），之后构建的安装包才有可能收到应用内更新。
 - **代价与风险**：通道只对之后新构建的安装包生效；目前还没有向任何通道发布过更新，所以新安装包点「检查更新」会得到「已是最新」。向 `production` 通道发布更新等同于改动线上 App，仍然需要用户同意。设置页面盖住了底部标签栏（和资产详情页一致）。分组的调整先于 Figma 方案（Mobile 页「Account & settings · v4」）的确认实现，因为用户把它列为明确的问题；如果确认时有不同意见再改。合并时这些页面只经过单元测试和 CI 的端到端流程，没有在真机上逐页点过；四个安全子页本身的功能（改密码、两步验证等）是脚手架已有的实现，这次修的是它们打不开的问题，各页内部是否都正常还需要真机走查。
 - **如果要改**：`apps/mobile/src/app/dashboard/settings`、`apps/mobile/src/app/dashboard/organization`、`apps/mobile/src/modules/user/me-screen.tsx`、`apps/mobile/src/modules/common/check-for-updates.ts`、`apps/mobile/eas.json`；测试 `apps/mobile/tests/settings-navigation.spec.tsx`、`check-for-updates.spec.ts`、`me-screen.spec.tsx`，端到端 `apps/mobile/.maestro/library.yaml`。
+
+## D-069 web 和桌面端的账号与工作区设置合成一个「设置」弹窗，移除脚手架遗留的用户页面和 CRM 菜单
+
+- **背景**：用户 2026-12-30 反馈：移动端「我的」里的能力（工作区、偏好设置、安全、关于）web 和桌面端也应该有；web 上点左下角进入用户中心后整个页面布局都变了，侧边栏出现脚手架遗留的菜单，其中还有一个指向 `/crm` 的入口；用户中心应该由一个弹窗整体承载。弹窗的 Figma 方案（Web 页「Web · 17 / 18 Settings modal」）经过一轮修改后在 2026-12-31 得到确认：左栏分为账户（个人资料、偏好设置、安全）、工作区（常规、成员、套餐与账单）、Postfly（关于）三组，左栏底部是当前账户和退出登录。
+- **原因**：`/user/profile`、`/user/security`、`/user/billing` 是脚手架的页面，用的是管理后台那套两级导航外壳，所以一进去布局就换了；那套外壳的一级菜单里还留着脚手架的 CRM 模块（只有菜单，没有页面）。桌面端干脆没有任何账号设置入口。web 端没有工作区设置和成员管理的界面。
+- **选择**：
+  - 新增 `libs/studio/src/modules/settings`：一个弹窗，web 和桌面端共用，从侧边栏底部的账户按钮打开，盖在当前页面上，不改变地址和布局。窄窗口没有侧边栏，底部导航多一个「Me」入口打开同一个弹窗。
+  - 七个页面：个人资料（头像、名称、邮箱、删除账号）、偏好设置（外观：浅色/深色/跟随系统；语言）、安全（密码、两步验证、通行密钥、关联账号、已登录设备）、工作区常规（名称；所有者可删除，其他成员可退出）、成员（列表、邀请、移除、取消邀请；只有所有者和管理员能操作，管理员不能移除所有者，任何人不能在这里移除自己）、套餐与账单（原 `/user/billing` 的内容）、关于（官网、帮助、联系方式；桌面端显示版本并可检查更新）。已有的卡片组件原样复用，工作区的两个页面是新写的。
+  - 退出登录是动作不是页面，放在左栏底部的账户信息旁边；原来下拉菜单里的「切换主题」并入偏好设置。平台管理员在弹窗里多一个「管理后台」入口（只在 web）。
+  - 地址：`/home?settings=<页面>` 打开应用并直接打开弹窗的对应页面，打开后参数从地址里去掉。邮件确认、第三方登录回调、支付返回都改用这种地址；旧的 `/user/*` 地址重定向过来，已经发出去的链接仍然有效。
+  - 删除：`/user/*` 三个页面、管理后台外壳里的用户导航（两个组件及其状态）、`libs/studio/src/modules/crm` 和 `pathsConfig.crm`、web 外壳里的 CRM 菜单项。管理后台外壳只服务 `/admin`，左下角改为「返回 Postfly」。创建或切换工作区后去 `/home`（原来去 `/crm`）。
+  - 桌面端的差异：不显示「套餐与账单」（付款要跳转到支付页面再回到网页地址，桌面端没有接这条路）、「管理后台」（只有 web 有），安全页不显示「通行密钥」和「关联账号」（桌面端通过浏览器登录，这两项需要在网页里完成）。其余六页与 web 相同。
+  - 用词：产品里统一叫「工作区」。`organization` 文案文件里面向用户的「organization / 组织」改为「workspace / 工作区」，邀请邮件等处残留的脚手架品牌名改为 Postfly（这些文案移动端的工作区页面也在用）。代码、接口和数据库里的 organization 不变。
+- **代价与风险**：
+  - 「套餐与账单」沿用脚手架的套餐配置，和已确定的 Free/Plus/Pro 定价不一致，这是 M2.3 的工作；套餐功能点里没有译文的条目这次改为不显示（原来会把文案的键名直接显示出来）。这一页的卡片样式也和其他页面略有不同。
+  - 窄窗口下弹窗的左栏变成顶部一排可横向滚动的标签，退出登录在这一排的最右端，需要滑动才能看到。
+  - 开发模式下右下角的调试工具图标会盖住窄窗口的「Me」入口，正式构建没有这个图标。
+  - 其他文案文件里还有 28 处脚手架品牌名（多为没有使用的页面），这次没有处理。
+  - 验证情况见 PR：本地完整环境里用浏览器逐页看过 web 端（宽、窄、深色），桌面端只有单元测试，没有启动桌面应用看过；修改名称、邀请、移除、退出、删除工作区这些操作只在单元测试里验证了调用和权限，没有对真实后端执行。
+- **如果要改**：`libs/studio/src/modules/settings`（入口 `settings-dialog.tsx`，地址和状态 `settings-context.tsx`）、`libs/studio/src/modules/product/product-shell.tsx`（`platform`、`aboutVersion`）、`libs/studio/src/config/paths.ts` 的 `settings`、`apps/web/src/routes/_app/user/$.tsx`、`apps/desktop/src/renderer/components/desktop-version.tsx`；测试 `settings-dialog.spec.tsx`、`workspace-panes.spec.tsx`、`desktop-version.spec.tsx`，端到端 `apps/web-e2e/src/platform-critical-flows.spec.ts`。

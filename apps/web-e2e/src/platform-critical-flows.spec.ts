@@ -45,31 +45,57 @@ function requiredEnvironment(value: string | undefined, name: string): string {
 test.describe('authenticated SaaS critical path', () => {
   test.skip(!ownerEmail || !ownerPassword, 'E2E owner credentials are required')
 
-  test('user sidebar preserves navigation and closes after a mobile selection', async ({ page }) => {
+  test('settings open as one dialog over the page, from the account button and from an address', async ({ page }) => {
     await signIn(
       page.request,
       requiredEnvironment(ownerEmail, 'E2E_OWNER_EMAIL'),
       requiredEnvironment(ownerPassword, 'E2E_OWNER_PASSWORD')
     )
-    await page.goto('/user/profile')
-    await expect(page.getByRole('main')).toBeVisible()
-    await page.locator('a[href="/user/billing"]:visible').first().click()
-    await expect(page).toHaveURL(/\/user\/billing$/)
-    await page.getByRole('button', { name: /toggle sidebar/i }).click()
-    const userButton = page.locator('[data-slot="sidebar-footer"] button:visible').first()
-    await userButton.hover()
-    await expect(page.getByRole('menu')).toBeVisible()
-    await page.locator('[role="menu"] a[href="/user/security"]').click()
-    await expect(page).toHaveURL(/\/user\/security$/)
-    await expect(page.getByRole('menu')).toHaveCount(0)
+    await page.goto('/library')
+    await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
+    await page.getByTestId('account-button').click()
+    const dialog = page.getByTestId('settings-dialog')
+    await expect(dialog).toBeVisible()
+    // The page underneath stays where it was: no layout change, no leftover menus.
+    await expect(page).toHaveURL(/\/library$/)
+    await expect(page.locator('a[href^="/crm"]')).toHaveCount(0)
+    await expect(dialog.getByRole('heading', { level: 2, name: 'Profile' })).toBeVisible()
+
+    for (const [section, heading] of [
+      ['preferences', 'Preferences'],
+      ['security', 'Security'],
+      ['workspace', 'General'],
+      ['members', 'Members'],
+      ['billing', 'Plan & billing'],
+      ['about', 'About']
+    ] as const) {
+      await dialog.getByTestId(`settings-nav-${section}`).click()
+      await expect(dialog.getByTestId(`settings-nav-${section}`)).toHaveAttribute('aria-current', 'page')
+      await expect(dialog.getByRole('heading', { level: 2, name: heading })).toBeVisible()
+    }
+    await dialog.getByTestId('settings-nav-members').click()
+    await expect(dialog.getByTestId('settings-members')).toContainText(
+      requiredEnvironment(ownerEmail, 'E2E_OWNER_EMAIL')
+    )
+    await page.screenshot({ path: test.info().outputPath('settings-members.png') })
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+
+    // Old account addresses, and the addresses emails and the payment provider return to, open the dialog.
+    await page.goto('/user/security')
+    await expect(page).toHaveURL(/\/home$/)
+    await expect(dialog.getByRole('heading', { level: 2, name: 'Security' })).toBeVisible()
+    await page.screenshot({ path: test.info().outputPath('settings-security.png') })
+    await page.goto('/home?settings=billing')
+    await expect(dialog.getByRole('heading', { level: 2, name: 'Plan & billing' })).toBeVisible()
+    await expect(page).toHaveURL(/\/home$/)
+
+    // Narrow windows have no sidebar; the account is reached from the bottom bar.
+    await page.keyboard.press('Escape')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.getByRole('button', { name: /toggle sidebar/i }).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
-    await page.locator('[data-slot="sidebar-footer"] button:visible').click()
-    await page.screenshot({ path: test.info().outputPath('user-sidebar-mobile.png') })
-    await page.getByRole('dialog').locator('a[href="/user/profile"]:visible').click()
-    await expect(page).toHaveURL(/\/user\/profile$/)
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.getByTestId('account-button-compact').click()
+    await expect(dialog.getByRole('heading', { level: 2, name: 'Profile' })).toBeVisible()
+    await page.screenshot({ path: test.info().outputPath('settings-narrow.png') })
     await signOut(page.request)
   })
 
@@ -185,8 +211,8 @@ test.describe('authenticated SaaS critical path', () => {
       {
         data: {
           variantId: requiredEnvironment(process.env['E2E_STRIPE_VARIANT_ID'], 'E2E_STRIPE_VARIANT_ID'),
-          successUrl: 'http://localhost:3000/user/billing?checkout=success',
-          cancelUrl: 'http://localhost:3000/user/billing?checkout=cancelled'
+          successUrl: 'http://localhost:3000/home?settings=billing&checkout=success',
+          cancelUrl: 'http://localhost:3000/home?settings=billing&checkout=cancelled'
         }
       }
     )
@@ -216,8 +242,8 @@ test.describe('organization member authorization', () => {
     const checkout = await request.post(`${apiBaseURL}/api/v1/organizations/${organizationId}/billing/checkout`, {
       data: {
         variantId: process.env['E2E_STRIPE_VARIANT_ID'] ?? 'permission-check-only',
-        successUrl: 'http://localhost:3000/user/billing?checkout=success',
-        cancelUrl: 'http://localhost:3000/user/billing?checkout=cancelled'
+        successUrl: 'http://localhost:3000/home?settings=billing&checkout=success',
+        cancelUrl: 'http://localhost:3000/home?settings=billing&checkout=cancelled'
       }
     })
     expect(checkout.status()).toBe(403)

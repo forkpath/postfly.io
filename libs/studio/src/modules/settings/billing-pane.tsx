@@ -1,12 +1,10 @@
 import type { BillingSubscriptionRecord, BillingSummary } from '@libs/billing-contract'
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
 
 import { billingMutations, billingQueries, useApiClient } from '@libs/api-client'
 import { billingConfig, BillingPlan, BillingSubscriptionStatus } from '@libs/billing-contract'
 import { useTranslation } from '@libs/i18n'
-import { PageHeader, PageHeaderDescription, PageHeaderTitle } from '@libs/studio'
 import {
   Badge,
   Button,
@@ -20,12 +18,16 @@ import {
   Skeleton
 } from '@libs/ui-web'
 
-export const Route = createFileRoute('/_app/user/billing')({
-  component: BillingPage
-})
+import { appConfig } from '../../config/app'
+import { pathsConfig } from '../../config/paths'
+import { Pane } from './pane'
 
-function BillingPage() {
-  const { t } = useTranslation('billing')
+/** Where the payment provider sends people back to: the app, with this page of the dialog open again. */
+const returnUrl = () => new URL(pathsConfig.settings.billing, appConfig.url).toString()
+
+/** The workspace's plan, its subscriptions, and the way to the payment provider's portal. */
+export function BillingPane() {
+  const { t } = useTranslation(['billing', 'product'])
   const api = useApiClient()
   const summaryQuery = useQuery(billingQueries.summary(api))
   const summary = summaryQuery.data as BillingSummary | undefined
@@ -40,35 +42,27 @@ function BillingPage() {
   const hasData = subscriptions.length > 0 || orders.length > 0
 
   return (
-    <div className="flex w-full flex-col gap-8">
-      <PageHeader>
-        <div className="flex flex-col gap-1.5">
-          <PageHeaderTitle>{t('title')}</PageHeaderTitle>
-          <PageHeaderDescription>{t('description')}</PageHeaderDescription>
-        </div>
-      </PageHeader>
+    <Pane
+      title={t('product:settings.panes.billing.title')}
+      description={t('product:settings.panes.billing.description')}
+    >
+      {summaryQuery.isLoading && <Skeleton className="h-64" />}
 
-      <div className="grid max-w-2xl gap-6">
-        {summaryQuery.isLoading && <Skeleton className="h-64" />}
+      {!summaryQuery.isLoading && !hasData && <BillingEmpty />}
 
-        {!summaryQuery.isLoading && !hasData && <BillingEmpty />}
+      {!summaryQuery.isLoading && hasData && activeSubscription && <ActivePlanCard subscription={activeSubscription} />}
 
-        {!summaryQuery.isLoading && hasData && activeSubscription && (
-          <ActivePlanCard subscription={activeSubscription} />
-        )}
+      {!summaryQuery.isLoading && hasData && subscriptions.length > 0 && (
+        <SubscriptionsList subscriptions={subscriptions} />
+      )}
 
-        {!summaryQuery.isLoading && hasData && subscriptions.length > 0 && (
-          <SubscriptionsList subscriptions={subscriptions} />
-        )}
-
-        {!summaryQuery.isLoading && hasData && <PortalCard />}
-      </div>
-    </div>
+      {!summaryQuery.isLoading && hasData && <PortalCard />}
+    </Pane>
   )
 }
 
 function BillingEmpty() {
-  const { t } = useTranslation('billing')
+  const { t, i18n } = useTranslation('billing')
   const freePlan = billingConfig.plans.find(p => p.id === BillingPlan.FREE)
 
   if (!freePlan) return null
@@ -91,12 +85,14 @@ function BillingEmpty() {
           {t(freePlan.description, { defaultValue: freePlan.description })}
         </p>
         <div className="grid grid-cols-2 gap-2">
-          {freePlan.features.map(feature => (
-            <div key={feature} className="flex items-center gap-2">
-              <Icons.Check className="text-primary size-4 shrink-0" />
-              <span className="text-sm">{t(feature, { defaultValue: feature })}</span>
-            </div>
-          ))}
+          {freePlan.features
+            .filter(feature => i18n.exists(feature))
+            .map(feature => (
+              <div key={feature} className="flex items-center gap-2">
+                <Icons.Check className="text-primary size-4 shrink-0" />
+                <span className="text-sm">{t(feature, { defaultValue: feature })}</span>
+              </div>
+            ))}
         </div>
       </CardContent>
       <CardFooter>
@@ -107,7 +103,7 @@ function BillingEmpty() {
 }
 
 function ActivePlanCard({ subscription }: { subscription: BillingSubscriptionRecord }) {
-  const { t } = useTranslation('billing')
+  const { t, i18n } = useTranslation('billing')
 
   const activePlan =
     billingConfig.plans.find(plan => plan.variants.some(v => v.id === subscription.variantId)) ?? billingConfig.plans[0]
@@ -138,12 +134,14 @@ function ActivePlanCard({ subscription }: { subscription: BillingSubscriptionRec
               {t(activePlan.description, { defaultValue: activePlan.description })}
             </p>
             <div className="grid grid-cols-2 gap-2">
-              {activePlan.features.map(feature => (
-                <div key={feature} className="flex items-center gap-2">
-                  <Icons.Check className="text-primary size-4 shrink-0" />
-                  <span className="text-sm">{t(feature, { defaultValue: feature })}</span>
-                </div>
-              ))}
+              {activePlan.features
+                .filter(feature => i18n.exists(feature))
+                .map(feature => (
+                  <div key={feature} className="flex items-center gap-2">
+                    <Icons.Check className="text-primary size-4 shrink-0" />
+                    <span className="text-sm">{t(feature, { defaultValue: feature })}</span>
+                  </div>
+                ))}
             </div>
           </>
         )}
@@ -196,7 +194,7 @@ function SubscriptionsList({ subscriptions }: { subscriptions: BillingSubscripti
 function PortalCard() {
   const { t } = useTranslation('billing')
   const api = useApiClient()
-  const currentUrl = typeof window === 'undefined' ? 'http://localhost:3000/user/billing' : window.location.href
+  const currentUrl = returnUrl()
 
   const portalMutation = useMutation({
     ...billingMutations.portal.options(api),
@@ -238,7 +236,7 @@ function PortalCard() {
 function UpgradeButton() {
   const { t } = useTranslation('billing')
   const api = useApiClient()
-  const currentUrl = typeof window === 'undefined' ? 'http://localhost:3000/user/billing' : window.location.href
+  const currentUrl = returnUrl()
 
   const premiumPlan = billingConfig.plans.find(p => p.id === BillingPlan.PREMIUM)
   const defaultVariant = premiumPlan?.variants.find(v => v.stripePriceId)

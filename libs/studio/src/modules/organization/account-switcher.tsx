@@ -57,7 +57,7 @@ export const AccountSwitcher = memo<AccountSwitcherProps>(({ user }) => {
   const switchTo = async (organizationId: string | null) => {
     setOpen(false)
     await authClient.organization.setActive({ organizationId })
-    window.location.href = organizationId ? pathsConfig.crm.index : pathsConfig.user.profile
+    window.location.href = pathsConfig.app.home
   }
 
   return (

@@ -40,15 +40,10 @@ describe('primary navigation destinations', () => {
     expect(router.navigate).not.toHaveBeenCalled()
     expect(result.current.isMenuActive('/admin')).toBe(true)
     expect(result.current.isMenuActive('/ad')).toBe(false)
-    expect(result.current.isUserNavActive()).toBe(false)
   })
 
-  it('opens the user panel and returns to the last user page', () => {
-    useNavigationStore.getState().setLastVisitedRoute('/user', '/user/billing')
+  it('translates known labels and leaves custom ones as written', () => {
     const { result } = renderHook(useNavigationActions)
-    act(() => result.current.navigateToUser(true))
-    expect(useNavigationStore.getState().userNavExpanded).toBe(true)
-    expect(router.navigate).toHaveBeenCalledWith({ to: '/user/billing' })
     expect(result.current.translateLabel('account')).toBe('translated:account')
     expect(result.current.translateLabel('Custom menu')).toBe('Custom menu')
   })

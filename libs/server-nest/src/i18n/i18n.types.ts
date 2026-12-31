@@ -3219,6 +3219,109 @@ export type I18nTranslations = {
                 "failedBody": string;
             };
         };
+        "settings": {
+            "title": string;
+            "description": string;
+            "backToApp": string;
+            "groups": {
+                "account": string;
+                "workspace": string;
+                "workspaceNamed": string;
+            };
+            "nav": {
+                "profile": string;
+                "preferences": string;
+                "security": string;
+                "workspace": string;
+                "members": string;
+                "billing": string;
+                "about": string;
+                "admin": string;
+            };
+            "panes": {
+                "profile": {
+                    "title": string;
+                    "description": string;
+                };
+                "preferences": {
+                    "title": string;
+                    "description": string;
+                };
+                "security": {
+                    "title": string;
+                    "description": string;
+                };
+                "workspace": {
+                    "title": string;
+                    "description": string;
+                };
+                "members": {
+                    "title": string;
+                    "description": string;
+                };
+                "billing": {
+                    "title": string;
+                    "description": string;
+                };
+                "about": {
+                    "title": string;
+                    "description": string;
+                };
+            };
+            "appearance": {
+                "title": string;
+                "description": string;
+                "light": string;
+                "dark": string;
+                "system": string;
+            };
+            "workspace": {
+                "name": string;
+                "nameDescription": string;
+                "adminOnly": string;
+                "save": string;
+                "saved": string;
+                "failed": string;
+                "none": string;
+                "leave": string;
+                "leaveDescription": string;
+                "leaveConfirm": string;
+                "delete": string;
+                "deleteDescription": string;
+                "deleteConfirm": string;
+            };
+            "members": {
+                "invite": string;
+                "inviteDescription": string;
+                "email": string;
+                "role": string;
+                "send": string;
+                "sent": string;
+                "failed": string;
+                "count_one": string;
+                "count_other": string;
+                "you": string;
+                "roles": {
+                    "owner": string;
+                    "admin": string;
+                    "member": string;
+                };
+                "remove": string;
+                "removeAction": string;
+                "removeConfirm": string;
+                "removed": string;
+                "pending": string;
+                "cancel": string;
+                "cancelled": string;
+            };
+            "about": {
+                "tagline": string;
+                "web": string;
+                "website": string;
+                "help": string;
+                "contact": string;
+            };
+        };
     };
     "validation": {
         "error": {
