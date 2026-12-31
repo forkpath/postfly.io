@@ -13,7 +13,7 @@ export function registerSmokeReport(window: BrowserWindow) {
       // Wait for React to mount, not merely for the HTML shell to load.
       await window.webContents.executeJavaScript(`new Promise(resolve => {
         const timer = setInterval(() => {
-          if (document.querySelector('[data-testid="updates-open"]')) {
+          if (document.getElementById('app')?.childElementCount) {
             clearInterval(timer); resolve(true)
           }
         }, 100)
@@ -21,7 +21,7 @@ export function registerSmokeReport(window: BrowserWindow) {
       const facts = (await window.webContents.executeJavaScript(`({
         preload: typeof window.electronAPI?.updates?.getState === 'function',
         nodeIntegration: typeof window.require !== 'undefined',
-        entry: document.querySelector('[data-testid="updates-open"]') !== null
+        entry: Boolean(document.getElementById('app')?.childElementCount)
       })`)) as { preload: boolean; nodeIntegration: boolean; entry: boolean }
       const report = { ...facts, version: app.getVersion(), packaged: app.isPackaged }
       await writeFile(path.join(app.getPath('userData'), 'desktop-smoke.json'), JSON.stringify(report))

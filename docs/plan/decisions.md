@@ -1064,3 +1064,14 @@
   - 首次渲染时先按展开绘制，再读取记住的选择，选择了收起的人刷新时可能看到一次很短的宽度变化（服务端渲染时读不到本地存储）。
   - 桌面端共用同一套外壳代码，但这次没有启动桌面应用看过。
 - **如果要改**：`libs/studio/src/modules/product/product-shell.tsx`（`useSidebarCollapsed`、`SidebarToggle`、`HeaderSearch`、`ProductSidebar`）；测试 `libs/studio/src/modules/product/product-shell.spec.tsx`，端到端 `apps/web-e2e/src/product-shell.spec.ts`。
+
+## D-071 桌面端不再常驻「App updates」按钮，检查更新放在「设置 → 关于」
+
+- **背景**：2026-12-31 在桌面应用里走查 D-069 / D-070 时发现：右下角常驻的「App updates」按钮浮在所有页面上，窗口 920px 宽时压住首页 Storage 卡片的最后一行。这个按钮是「设置」弹窗出现之前唯一的更新入口。我向用户提出去掉它，用户当时不在；协调者判断这个改动容易改回，可以先做。这是我替用户做的决定，待复盘时确认。
+- **选择**：
+  - 没有待处理的更新时不显示这个按钮。手动检查在「设置 → 关于」（D-069 已有：版本号、更新状态、「检查更新」）。
+  - 发现新版本或下载完成时，更新对话框仍然自动弹出。用户点「稍后」之后，只要更新还在等待处理或正在下载（发现新版本、下载中、已下载、下载失败），右下角仍显示这个按钮，作为回到对话框的入口。
+  - 未登录时没有手动检查的入口，只有自动检查（启动 10 秒后一次，之后每六小时一次）和自动弹出的对话框。
+  - 发版冒烟测试和端到端脚本原来用这个按钮判断界面是否渲染出来，改为判断 React 是否已经把内容渲染进页面；端到端脚本新增一步：登录后打开「设置 → 关于」，确认版本号、状态和「检查更新」都在。
+- **代价与风险**：打包后的冒烟测试（`desktop:smoke`）和更新流程测试（`desktop:update-e2e`）只在 CI 的 macOS / Windows 上运行，本地只跑了未打包的界面流程。
+- **如果要改**：`apps/desktop/src/renderer/components/updates.tsx`（`pending`）、`apps/desktop/src/main/smoke.ts`、`apps/desktop/scripts/e2e.mjs`、`apps/desktop/scripts/update-e2e.mjs`；测试 `apps/desktop/src/renderer/components/updates.spec.tsx`。
