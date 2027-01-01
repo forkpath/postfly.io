@@ -198,6 +198,12 @@ try {
     return { left: x, top: y, right: x + width, bottom: y + height, middle: y + height / 2 }
   }
   if (macChrome) {
+    // A small screen (CI runners) opens the window under 1100px wide, where the sidebar starts as a rail.
+    const startedAsRail = (await sidebar.getAttribute('data-collapsed')) === 'true'
+    if (startedAsRail) {
+      await toggle.click()
+      await until(async () => (await sidebar.getAttribute('data-collapsed')) === 'false')
+    }
     const open = {
       toggle: await box(toggle),
       header: await box(header),
@@ -218,8 +224,10 @@ try {
     const title = await box(header.getByRole('heading', { level: 1 }))
     assert.ok(title.left >= rail.toggle.right + 8, 'the title clears the window buttons and the switch')
     await page.screenshot({ path: path.join(reports, 'home-rail.png') })
-    await toggle.click()
-    await until(async () => (await sidebar.getAttribute('data-collapsed')) === 'false')
+    if (!startedAsRail) {
+      await toggle.click()
+      await until(async () => (await sidebar.getAttribute('data-collapsed')) === 'false')
+    }
   } else {
     assert.equal(await header.locator('[data-testid="sidebar-toggle"]').count(), 1)
   }
