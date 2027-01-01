@@ -61,6 +61,10 @@ export const EditPassword = () => {
   const accountList = (accounts as unknown as { providerId: string }[]) ?? []
   const hasPassword = accountList.some(a => a.providerId === 'credential')
 
+  // The sentence carries its own link: the words inside <bold> in the translation lead to the reset page.
+  const [before = '', linked, after = ''] = t('auth:account.password.update.noPassword').split(/<\/?bold>/)
+  const noPassword = { before, linked, after }
+
   const onSubmit = form.handleSubmit(data => {
     changePassword.mutate({
       currentPassword: data.password,
@@ -138,18 +142,16 @@ export const EditPassword = () => {
           ) : (
             <div className="flex w-full items-center justify-center rounded-md border border-dashed p-6">
               <p className="text-center text-sm">
-                {t('auth:account.password.update.noPassword', {
-                  defaultValue: 'No password set. You can set one via the'
-                })}{' '}
-                <Link
-                  to={pathsConfig.auth.forgotPassword}
-                  className="hover:text-primary font-medium underline underline-offset-4"
-                >
-                  {t('auth:forgotPassword', {
-                    defaultValue: 'forgot password'
-                  })}
-                </Link>{' '}
-                {t('common:page', { defaultValue: 'page' })}.
+                {noPassword.before}
+                {noPassword.linked ? (
+                  <Link
+                    to={pathsConfig.auth.forgotPassword}
+                    className="hover:text-primary font-medium underline underline-offset-4"
+                  >
+                    {noPassword.linked}
+                  </Link>
+                ) : null}
+                {noPassword.after}
               </p>
             </div>
           ))}
