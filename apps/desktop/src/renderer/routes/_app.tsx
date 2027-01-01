@@ -33,7 +33,12 @@ function AppLayout() {
   return (
     <ApiClientProvider options={{ baseURL: apiBaseURL, runtime: 'desktop' }}>
       <CollabEndpointProvider value={collabEndpoint}>
-        <ProductShell user={(session?.user ?? user) as User} platform="desktop" aboutVersion={<DesktopVersion />}>
+        <ProductShell
+          user={(session?.user ?? user) as User}
+          platform="desktop"
+          aboutVersion={<DesktopVersion />}
+          windowControls={window.electronAPI?.platform === 'darwin' ? 'macos' : undefined}
+        >
           <Outlet />
         </ProductShell>
       </CollabEndpointProvider>

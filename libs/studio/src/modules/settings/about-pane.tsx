@@ -6,7 +6,6 @@ import { Icons } from '@libs/ui-web'
 import {
   SettingsCard,
   SettingsCardContent,
-  SettingsCardDescription,
   SettingsCardHeader,
   SettingsCardTitle
 } from '../../common/components/layout/settings-card'
@@ -21,7 +20,7 @@ const LINKS = [
 ] as const
 
 /**
- * What Postfly is and where to read more. The web app is always the latest version, so it says
+ * The one place inside the app that names the product: its version and where to read more (D-072). The web app is always the latest version, so it says
  * that instead of showing a number; the desktop app passes its own version and update check.
  */
 export function AboutPane({ version }: { readonly version?: ReactNode }) {
@@ -34,7 +33,6 @@ export function AboutPane({ version }: { readonly version?: ReactNode }) {
       <SettingsCard>
         <SettingsCardHeader>
           <SettingsCardTitle>{appConfig.name}</SettingsCardTitle>
-          <SettingsCardDescription>{t('product:settings.about.tagline')}</SettingsCardDescription>
         </SettingsCardHeader>
         <SettingsCardContent className="pb-6">
           <div data-testid="settings-about-version" className="text-muted-foreground text-sm">
@@ -61,7 +59,6 @@ export function AboutPane({ version }: { readonly version?: ReactNode }) {
           </ul>
         </SettingsCardContent>
       </SettingsCard>
-      <p className="text-muted-foreground text-xs">{`©${new Date().getFullYear()} ${appConfig.name}`}</p>
     </Pane>
   )
 }

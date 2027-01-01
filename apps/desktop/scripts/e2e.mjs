@@ -181,6 +181,49 @@ try {
   await until(() => page.evaluate(() => [...document.images].some(image => image.naturalWidth > 0)))
   await page.screenshot({ path: path.join(reports, 'home.png') })
 
+  // ── D-072 应用内不出现标志和产品名；macOS 上侧栏开关紧挨窗口按钮右侧，展开和收起时位置不变 ──
+  const sidebar = page.getByTestId('product-sidebar')
+  const toggle = page.getByTestId('sidebar-toggle')
+  const header = page.getByTestId('product-header')
+  assert.equal(await sidebar.locator('[aria-label="Postfly"]').count(), 0)
+  assert.doesNotMatch((await sidebar.textContent()) ?? '', /postfly/i)
+  const macChrome = (await toggle.getAttribute('data-beside')) === 'window-buttons'
+  assert.equal(
+    macChrome,
+    process.platform === 'darwin',
+    'only a macOS window puts the switch beside the window buttons'
+  )
+  const box = async locator => {
+    const { x, y, width, height } = await locator.boundingBox()
+    return { left: x, top: y, right: x + width, bottom: y + height, middle: y + height / 2 }
+  }
+  if (macChrome) {
+    const open = {
+      toggle: await box(toggle),
+      header: await box(header),
+      row: await box(page.getByTestId('window-controls-row'))
+    }
+    // 窗口按钮在 x=26 起、中线 42；开关在它们右边同一条中线上，也是页面顶栏的中线。
+    assert.equal(open.toggle.left, 96)
+    assert.equal(open.toggle.middle, 42)
+    assert.equal(open.header.top + 30, 42)
+    assert.ok(open.row.top <= 28 && open.row.bottom >= 56, 'the open sidebar keeps its top row free')
+    await toggle.click()
+    await until(async () => (await sidebar.getAttribute('data-collapsed')) === 'true')
+    await until(async () => (await box(sidebar)).right === 76)
+    const rail = { toggle: await box(toggle), header: await box(header), sidebar: await box(sidebar) }
+    assert.deepEqual(rail.toggle, open.toggle, 'the switch does not move')
+    assert.equal(rail.header.left, 12, 'over the rail the header runs the full width')
+    assert.ok(rail.sidebar.top >= rail.header.bottom, 'the rail starts below the header')
+    const title = await box(header.getByRole('heading', { level: 1 }))
+    assert.ok(title.left >= rail.toggle.right + 8, 'the title clears the window buttons and the switch')
+    await page.screenshot({ path: path.join(reports, 'home-rail.png') })
+    await toggle.click()
+    await until(async () => (await sidebar.getAttribute('data-collapsed')) === 'false')
+  } else {
+    assert.equal(await header.locator('[data-testid="sidebar-toggle"]').count(), 1)
+  }
+
   // ── D-071 检查更新在「设置 → 关于」里：版本号和更新状态都读得到 ──
   await page.getByTestId('account-button').click()
   await page.getByTestId('settings-nav-about').click()

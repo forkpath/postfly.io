@@ -669,11 +669,12 @@
   "settings": {
     "title": "设置",
     "description": "你的账户、当前工作区和应用。",
-    "backToApp": "返回 Postfly",
+    "backToApp": "返回应用",
     "groups": {
       "account": "账户",
       "workspace": "工作区",
-      "workspaceNamed": "工作区 · {{name}}"
+      "workspaceNamed": "工作区 · {{name}}",
+      "app": "应用"
     },
     "nav": {
       "profile": "个人资料",
@@ -762,7 +763,6 @@
       "cancelled": "邀请已取消"
     },
     "about": {
-      "tagline": "随手收藏，处处发布。",
       "web": "网页版始终是最新版本。",
       "website": "官网",
       "help": "帮助与常见问题",

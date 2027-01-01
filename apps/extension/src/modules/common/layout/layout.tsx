@@ -11,7 +11,6 @@ import '~/assets/styles/globals.css'
 import { Providers } from '~/lib/providers/providers'
 import { StorageKey, useStorage } from '~/lib/storage'
 import { ErrorBoundary } from '~/modules/common/error-boundary'
-import { Footer } from '~/modules/common/layout/footer'
 import { Header } from '~/modules/common/layout/header'
 import { Suspense } from '~/modules/common/suspense'
 import { Toaster } from '~/modules/common/toast'
@@ -54,7 +53,6 @@ export const Layout = ({ children, className, loadingFallback, errorFallback }: 
               >
                 <Header />
                 {children}
-                <Footer />
               </div>
             </Suspense>
           </ErrorBoundary>

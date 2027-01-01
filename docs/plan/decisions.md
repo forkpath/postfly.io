@@ -1075,3 +1075,15 @@
   - 发版冒烟测试和端到端脚本原来用这个按钮判断界面是否渲染出来，改为判断 React 是否已经把内容渲染进页面；端到端脚本新增一步：登录后打开「设置 → 关于」，确认版本号、状态和「检查更新」都在。
 - **代价与风险**：打包后的冒烟测试（`desktop:smoke`）和更新流程测试（`desktop:update-e2e`）只在 CI 的 macOS / Windows 上运行，本地只跑了未打包的界面流程。
 - **如果要改**：`apps/desktop/src/renderer/components/updates.tsx`（`pending`）、`apps/desktop/src/main/smoke.ts`、`apps/desktop/scripts/e2e.mjs`、`apps/desktop/scripts/update-e2e.mjs`；测试 `apps/desktop/src/renderer/components/updates.spec.tsx`。
+
+## D-072 应用内不出现标志、产品名和标语；macOS 上侧栏开关放在窗口按钮右侧
+
+- **背景**：2027-01-01 用户在 macOS 桌面应用里看到：登录后左上角的窗口按钮（关闭、最小化、缩放）压住了侧栏顶部的标志。用户提出两点并确认了 Figma 方案（Web & Desktop 页 `129:4403`、`129:4603`、`129:4775`、`129:5017`）：macOS 上把侧栏开关放到窗口按钮右侧，大小和风格与它们一致；任何端进入应用内部之后都不强调品牌，不出现标志、产品名和标语。
+- **选择**：
+  - 侧栏顶部的标志和 postfly 字样去掉（web、桌面），侧栏从导航开始。
+  - macOS 窗口（`windowControls="macos"`）：窗口按钮移到 x=26、中线 42px，也就是页面顶栏的中线；侧栏开关固定在它们右侧（x=96，28px，无底色），展开和收起时位置不变。展开时侧栏顶部留出一行给窗口按钮和开关；收起时顶栏横跨整个窗口，图标栏从顶栏下方开始。web 和 Windows 上开关仍在顶栏最左。
+  - macOS 窗口没有标题栏，之前也没有可拖动区域。现在侧栏顶部那一行和页面顶栏可以拖动窗口，其中的按钮、链接、输入框照常点击；对话框或菜单打开时暂停拖动区域，因为 Electron 的拖动区域不看层叠顺序，会吞掉盖在上面的点击。
+  - 设置弹窗导航里的分组标题由产品名改为「App / 应用」；关于页去掉标语和版权行，只保留产品名和版本号，这是应用内唯一出现产品名的界面，用户报问题时需要它；管理后台去掉版权页脚，「Back to Postfly」改为「Back to the app」；插件去掉 "Built with Postfly" 页脚。
+  - 范围是登录后的应用内部。登录页、引导页、官网、插件未登录时的弹窗保留品牌；句子里出于功能需要出现的产品名保留（系统权限提示、浏览器右键菜单「Save to Postfly」、更新提示）。用户确认了这个范围。
+- **代价与风险**：窗口按钮的位置和大小由 macOS 决定，各版本不同（macOS 26 的按钮比旧版大）；坐标按 macOS 26 估算，没有在真机上量过。拖动区域只能在 macOS 真机上验证。本地验证是在 Linux 上临时强制启用 macOS 布局后跑桌面端到端脚本并看截图。
+- **如果要改**：`libs/studio/src/modules/product/product-shell.tsx`（`windowControls`、`WINDOW_DRAG_CSS`、`SidebarToggle` 的 `beside`、`ProductSidebar`、`ProductPage`）、`apps/desktop/src/main/application.ts`（`trafficLightPosition`）、`apps/desktop/src/renderer/routes/_app.tsx`；测试 `product-shell.spec.tsx`、`about-pane.spec.tsx`、`settings-dialog.spec.tsx`，端到端 `apps/desktop/scripts/e2e.mjs`、`apps/web-e2e/src/product-shell.spec.ts`。

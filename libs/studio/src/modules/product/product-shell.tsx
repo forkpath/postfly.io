@@ -20,7 +20,6 @@ import {
 } from '@libs/ui-web'
 
 import { GoLink } from '../../common/components/go-link'
-import { pathsConfig } from '../../config/paths'
 import { authClient } from '../../lib/auth/client'
 import { SettingsDialog, SettingsProvider, useSettings } from '../settings'
 import { ActivityButton } from './activity'
@@ -61,6 +60,8 @@ interface ShellChrome {
   readonly toggleSidebar: () => void
   /** Opens the command palette; absent until the workspace is ready. */
   readonly openSearch?: () => void
+  /** The window draws macOS's own close / minimise / zoom buttons over the top-left corner (D-072). */
+  readonly macWindow: boolean
 }
 
 const ShellChromeContext = createContext<ShellChrome | null>(null)
@@ -146,14 +147,29 @@ export interface ProductShellProps {
   readonly platform?: 'web' | 'desktop'
   /** What the About page shows for the version; the desktop app passes its version and update check. */
   readonly aboutVersion?: ReactNode
+  /**
+   * `macos` when the window has no title bar and macOS draws its buttons over the page's top-left
+   * corner: the sidebar switch then sits right beside them and the top strip moves the window (D-072).
+   */
+  readonly windowControls?: 'macos'
   readonly children: ReactNode
 }
+
+/**
+ * Chrome that moves the window when dragged. Electron ignores what is stacked above such an area, so
+ * the areas are switched off while a dialog or a menu is open, and controls inside them stay clickable.
+ */
+const WINDOW_DRAG_CSS = `
+.pf-window-drag { -webkit-app-region: drag; }
+.pf-window-drag :is(a, button, input, select, textarea, [role='button'], [contenteditable='true']) { -webkit-app-region: no-drag; }
+body:has([role='dialog'], [role='menu'], [role='listbox'], [data-radix-popper-content-wrapper]) .pf-window-drag { -webkit-app-region: no-drag; }
+`
 
 /**
  * 产品外壳（Web / Desktop 共用）：玻璃侧栏 + 内容区。
  * 进入时先确定工作区，再渲染页面；页面用 ProductPage 提供顶栏。
  */
-export function ProductShell({ user, platform = 'web', aboutVersion, children }: ProductShellProps) {
+export function ProductShell({ user, platform = 'web', aboutVersion, windowControls, children }: ProductShellProps) {
   const { t } = useTranslation(['product'])
   const name = user.name?.trim()
   // 启动时拉取功能开关，页面里的 useFeatureFlag 直接读缓存。
@@ -184,20 +200,31 @@ export function ProductShell({ user, platform = 'web', aboutVersion, children }:
   }, [ready])
 
   const sidebar = useSidebarCollapsed()
+  const macWindow = windowControls === 'macos'
   const chrome = useMemo(
     () => ({
       collapsed: sidebar.collapsed,
       toggleSidebar: sidebar.toggle,
-      openSearch: ready ? () => setPaletteOpen(true) : undefined
+      openSearch: ready ? () => setPaletteOpen(true) : undefined,
+      macWindow
     }),
-    [sidebar.collapsed, sidebar.toggle, ready]
+    [sidebar.collapsed, sidebar.toggle, ready, macWindow]
   )
 
   return (
     <SettingsProvider>
       <ShellChromeContext.Provider value={chrome}>
-        <div className="flex h-dvh w-full gap-3 p-3 max-md:flex-col max-md:gap-2 max-md:p-2">
-          <ProductSidebar user={user} collapsed={sidebar.collapsed} />
+        <div
+          data-window-controls={windowControls}
+          className="flex h-dvh w-full gap-3 p-3 max-md:flex-col max-md:gap-2 max-md:p-2"
+        >
+          {macWindow ? (
+            <>
+              <style>{WINDOW_DRAG_CSS}</style>
+              <SidebarToggle beside="window-buttons" />
+            </>
+          ) : null}
+          <ProductSidebar user={user} collapsed={sidebar.collapsed} macWindow={macWindow} />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 max-md:gap-2">
             {workspace.data ? (
               <WorkspaceContext.Provider value={workspace.data.organizationId}>
@@ -255,9 +282,13 @@ function usePaletteShortcut(): string {
 
 /**
  * The sidebar: expanded it names every destination; collapsed it is a rail of icons, each with its
- * name as a tooltip, so pages get the width back (D-070). Search lives in the page header.
+ * name as a tooltip, so pages get the width back (D-070). Search lives in the page header. It carries
+ * no logo or product name: inside the app the room goes to the work (D-072).
+ *
+ * In a macOS window the expanded sidebar keeps its top row free for the window's buttons and the
+ * sidebar switch; the rail starts below the page header, which then runs the window's full width.
  */
-function ProductSidebar({ user, collapsed }: { user: User; collapsed: boolean }) {
+function ProductSidebar({ user, collapsed, macWindow }: { user: User; collapsed: boolean; macWindow: boolean }) {
   const { t } = useTranslation(['product'])
   const active = useActiveSection()
   return (
@@ -266,17 +297,13 @@ function ProductSidebar({ user, collapsed }: { user: User; collapsed: boolean })
       data-collapsed={collapsed}
       className={cn(
         'glass flex shrink-0 flex-col gap-4 rounded-[28px] p-3 transition-[width] duration-200 ease-out motion-reduce:transition-none max-md:hidden',
-        collapsed ? 'w-16 items-center' : 'w-62'
+        collapsed ? 'w-16 items-center' : 'w-62',
+        macWindow && collapsed && 'mt-18'
       )}
     >
-      <GoLink
-        href={pathsConfig.app.home}
-        className={cn('flex items-center gap-2 pt-2', collapsed ? 'justify-center' : 'px-2')}
-        aria-label="Postfly"
-      >
-        <Icons.Logo className="text-primary h-7" />
-        {collapsed ? null : <Icons.LogoText className="text-foreground h-4" />}
-      </GoLink>
+      {macWindow && !collapsed ? (
+        <div data-testid="window-controls-row" className="pf-window-drag -mb-2 h-9 shrink-0 self-stretch" />
+      ) : null}
       <nav aria-label={t('product:nav.label')} className="flex flex-col gap-1">
         {PRODUCT_NAV.map(item => {
           const label = t(`product:nav.${item.section}`)
@@ -439,7 +466,12 @@ function HeaderSearch({ part, iconAlways = false }: { part: 'field' | 'icon'; ic
   )
 }
 
-function SidebarToggle() {
+/**
+ * The sidebar switch. In the page header it leads the bar. In a macOS window it sits right of the
+ * window's own buttons instead, on their centre line and close to their size, and stays at that
+ * spot whether the sidebar is open or a rail (D-072).
+ */
+function SidebarToggle({ beside = 'title' }: { beside?: 'title' | 'window-buttons' }) {
   const { t } = useTranslation(['product'])
   const chrome = useContext(ShellChromeContext)
   if (!chrome) return null
@@ -451,11 +483,17 @@ function SidebarToggle() {
           variant="ghost"
           size="icon"
           data-testid="sidebar-toggle"
+          data-beside={beside}
           aria-label={label}
           aria-expanded={!chrome.collapsed}
           aria-keyshortcuts="Meta+B Control+B"
           onClick={chrome.toggleSidebar}
-          className="-ml-2 shrink-0 max-md:hidden"
+          className={cn(
+            'shrink-0 max-md:hidden',
+            beside === 'window-buttons'
+              ? 'text-muted-foreground hover:text-foreground fixed top-7 left-24 z-10 size-7 rounded-lg [&_svg]:size-4'
+              : '-ml-2'
+          )}
         >
           <Icons.PanelLeft />
         </Button>
@@ -470,13 +508,25 @@ function SidebarToggle() {
  * 搜索在每个页面的同一位置（D-070）；标题区被页面自己占满时（例如文档的面包屑）它缩成一个图标。
  */
 export function ProductPage({ title, heading, subtitle, actions, children }: ProductPageProps) {
+  const chrome = useContext(ShellChromeContext)
+  const macWindow = chrome?.macWindow ?? false
+  // In a macOS window the switch lives beside the window's buttons, not in this bar.
+  const toggle = macWindow ? null : <SidebarToggle />
   return (
     <>
-      <header className="glass flex h-15 shrink-0 items-center gap-3 rounded-[20px] px-5 max-md:px-4">
+      <header
+        data-testid="product-header"
+        className={cn(
+          'glass flex h-15 shrink-0 items-center gap-3 rounded-[20px] px-5 max-md:px-4',
+          macWindow && 'pf-window-drag',
+          // Over the rail the bar runs the window's full width and clears the window's buttons and the switch.
+          macWindow && chrome?.collapsed && 'md:-ml-19 md:pl-31'
+        )}
+      >
         {heading ? (
           <>
             {/* A custom heading fills the bar itself, so search stays an icon. */}
-            <SidebarToggle />
+            {toggle}
             {heading}
             {subtitle ? <span className="text-muted-foreground text-sm">{subtitle}</span> : null}
             <HeaderSearch part="icon" iconAlways />
@@ -489,7 +539,7 @@ export function ProductPage({ title, heading, subtitle, actions, children }: Pro
           <>
             {/* Equal sides keep the search field on the bar's centre line whatever the title and actions are. */}
             <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
-              <SidebarToggle />
+              {toggle}
               <h1 className="text-foreground truncate text-lg font-semibold">{title}</h1>
               {subtitle ? <span className="text-muted-foreground shrink-0 text-sm">{subtitle}</span> : null}
             </div>

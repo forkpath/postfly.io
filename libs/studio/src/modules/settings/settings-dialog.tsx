@@ -20,7 +20,6 @@ import {
 } from '@libs/ui-web'
 
 import { GoLink } from '../../common/components/go-link'
-import { appConfig } from '../../config/app'
 import { pathsConfig } from '../../config/paths'
 import { authClient } from '../../lib/auth/client'
 import { AboutPane } from './about-pane'
@@ -108,9 +107,7 @@ export function SettingsDialog({ user, platform, aboutVersion }: SettingsDialogP
                 <p className="text-muted-foreground truncate px-2 pt-3 pb-1 text-[11px] font-medium tracking-wider uppercase max-md:hidden">
                   {group.id === 'workspace' && workspaceName
                     ? t('product:settings.groups.workspaceNamed', { name: workspaceName })
-                    : group.id === 'app'
-                      ? appConfig.name
-                      : t(`product:settings.groups.${group.id}`)}
+                    : t(`product:settings.groups.${group.id}`)}
                 </p>
                 {group.items
                   .filter(item => !hidden.has(item.section))

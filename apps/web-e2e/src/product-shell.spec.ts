@@ -51,6 +51,9 @@ test.describe('product shell', () => {
     const sidebar = page.getByTestId('product-sidebar')
     const toggle = page.getByTestId('sidebar-toggle')
     await expect(sidebar).toHaveAttribute('data-collapsed', 'false')
+    // D-072: no logo or product name inside the app; the sidebar starts with the destinations.
+    await expect(sidebar.getByLabel('Postfly')).toHaveCount(0)
+    await expect(sidebar).not.toContainText(/postfly/i)
     const width = (element: Element) => element.getBoundingClientRect().width
     const main = page.getByRole('main')
     const wide = await sidebar.evaluate(width)
