@@ -1,6 +1,6 @@
 import './instrument'
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { app, BrowserWindow, ipcMain, net, protocol, session, shell } from 'electron'
@@ -68,8 +68,19 @@ protocol.registerSchemesAsPrivileged([
   { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
 ])
 
+/**
+ * An installed app takes its icon from the package. A build run straight from the repository has none,
+ * so macOS shows Electron's in the Dock and Windows / Linux show it on the window: use the product's.
+ */
+const DEV_ICON = path.join(__dirname, '../../build-resources/icon.png')
+const devIcon = () => (!app.isPackaged && existsSync(DEV_ICON) ? DEV_ICON : undefined)
+
 const createWindow = () => {
+  const icon = devIcon()
+  if (icon && process.platform === 'darwin') app.dock?.setIcon(icon)
+
   mainWindow = new BrowserWindow({
+    ...(icon && process.platform !== 'darwin' && { icon }),
     width: 1200,
     height: 800,
     minWidth: 900,
