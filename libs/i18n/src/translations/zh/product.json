@@ -194,6 +194,11 @@
     "error": "无法加载资产库。",
     "retry": "重试",
     "loadMore": "加载更多",
+    "columns": {
+      "name": "名称",
+      "project": "项目",
+      "added": "添加时间"
+    },
     "status": {
       "processing": "处理中",
       "failed": "处理失败"

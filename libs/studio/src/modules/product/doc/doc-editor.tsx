@@ -200,7 +200,7 @@ export function DocEditor({ session, user, editable, labels, onEditor, onComment
         <BubbleMenu editor={editor}>
           <div
             role="toolbar"
-            className="glass flex items-center gap-0.5 rounded-full p-1 shadow-lg"
+            className="glass-strong flex items-center gap-0.5 rounded-lg p-1"
             data-testid="doc-bubble-menu"
           >
             {tools.map(tool => (

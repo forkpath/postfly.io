@@ -89,8 +89,8 @@ const createWindow = () => {
     autoHideMenuBar: true,
     ...(process.platform === 'darwin' && {
       titleBarStyle: 'hidden',
-      // On the page header's centre line (42px down), left of the sidebar switch at x=96 (D-072).
-      trafficLightPosition: { x: 26, y: 35 }
+      // The usual corner spot, on the centre line of the 52px header strip (D-073).
+      trafficLightPosition: { x: 18, y: 19 }
     }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

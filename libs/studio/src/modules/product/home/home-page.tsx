@@ -65,8 +65,8 @@ export function HomePage() {
   return (
     <ProductPage title={t('product:nav.home')}>
       {empty ? (
-        <section className="glass flex h-full min-h-80 flex-col items-center justify-center gap-4 rounded-[20px] p-8 text-center">
-          <span className="glass-thin text-primary flex size-14 items-center justify-center rounded-[20px]">
+        <section className="border-border border flex h-full min-h-80 flex-col items-center justify-center gap-4 rounded-lg p-8 text-center">
+          <span className="border-border border text-primary flex size-14 items-center justify-center rounded-lg">
             <Icons.Home className="size-6" />
           </span>
           <h2 className="text-foreground text-xl font-semibold text-balance">{t('product:empty.home.title')}</h2>
@@ -74,7 +74,10 @@ export function HomePage() {
         </section>
       ) : (
         <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <section className="glass flex flex-col gap-4 rounded-[20px] p-5 lg:row-span-2" aria-labelledby="home-recent">
+          <section
+            className="border-border border flex flex-col gap-4 rounded-lg p-5 lg:row-span-2"
+            aria-labelledby="home-recent"
+          >
             <div className="flex items-center gap-2">
               <h2 id="home-recent" className="flex-1 text-base font-semibold">
                 {t('product:home.recent')}
@@ -97,7 +100,7 @@ export function HomePage() {
             )}
           </section>
 
-          <section className="glass flex flex-col gap-3 rounded-[20px] p-5" aria-labelledby="home-progress">
+          <section className="border-border border flex flex-col gap-3 rounded-lg p-5" aria-labelledby="home-progress">
             <h2 id="home-progress" className="text-base font-semibold">
               {t('product:home.inProgress')}
             </h2>
@@ -125,7 +128,7 @@ export function HomePage() {
             )}
           </section>
 
-          <section className="glass flex flex-col gap-3 rounded-[20px] p-5" aria-labelledby="home-storage">
+          <section className="border-border border flex flex-col gap-3 rounded-lg p-5" aria-labelledby="home-storage">
             <h2 id="home-storage" className="text-base font-semibold">
               {t('product:home.storage')}
             </h2>
@@ -151,7 +154,7 @@ function RecentItem({ asset, onOpen }: { asset: Asset; onOpen(id: string): void 
         type="button"
         onClick={() => onOpen(asset.id)}
         aria-label={t('product:library.open', { title: asset.title })}
-        className="glass-thin focus-visible:ring-ring relative flex aspect-[6/5] items-center justify-center overflow-hidden rounded-[16px] outline-none focus-visible:ring-2"
+        className="border-border border focus-visible:ring-ring relative flex aspect-[6/5] items-center justify-center overflow-hidden rounded-md outline-none focus-visible:ring-2"
       >
         <AssetThumbnail asset={asset} />
         {asset.status === 'processing' && (

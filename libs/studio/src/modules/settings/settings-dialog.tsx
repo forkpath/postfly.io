@@ -97,7 +97,7 @@ export function SettingsDialog({ user, platform, aboutVersion }: SettingsDialogP
         <DialogTitle className="sr-only">{t('product:settings.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('product:settings.description')}</DialogDescription>
 
-        <aside className="bg-glass-strong flex w-58 shrink-0 flex-col gap-1 p-3 max-md:w-full max-md:flex-row max-md:items-center max-md:overflow-x-auto max-md:pr-12">
+        <aside className="bg-muted flex w-58 shrink-0 flex-col gap-1 p-3 max-md:w-full max-md:flex-row max-md:items-center max-md:overflow-x-auto max-md:pr-12">
           <p className="text-foreground px-2 pt-2 pb-1 text-lg font-semibold max-md:hidden" aria-hidden>
             {t('product:settings.title')}
           </p>
@@ -119,9 +119,9 @@ export function SettingsDialog({ user, platform, aboutVersion }: SettingsDialogP
                       aria-current={current === item.section ? 'page' : undefined}
                       onClick={() => open(item.section)}
                       className={cn(
-                        'text-muted-foreground flex h-9 shrink-0 items-center gap-2.5 rounded-[10px] px-2.5 text-sm transition-colors duration-150 [&>svg]:size-4',
-                        'hover:text-foreground hover:bg-glass-strong focus-visible:ring-ring outline-none focus-visible:ring-2',
-                        current === item.section && 'glass-thin text-foreground font-medium'
+                        'text-muted-foreground flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors duration-150 [&>svg]:size-4',
+                        'hover:text-foreground hover:bg-accent focus-visible:ring-ring outline-none focus-visible:ring-2',
+                        current === item.section && 'bg-background text-foreground font-medium'
                       )}
                     >
                       {item.icon}
@@ -132,7 +132,7 @@ export function SettingsDialog({ user, platform, aboutVersion }: SettingsDialogP
                   <GoLink
                     href={pathsConfig.admin.index}
                     data-testid="settings-nav-admin"
-                    className="text-muted-foreground hover:text-foreground hover:bg-glass-strong focus-visible:ring-ring flex h-9 shrink-0 items-center gap-2.5 rounded-[10px] px-2.5 text-sm outline-none focus-visible:ring-2 [&>svg]:size-4"
+                    className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none focus-visible:ring-2 [&>svg]:size-4"
                   >
                     <Icons.Shield />
                     <span>{t('product:settings.nav.admin')}</span>
@@ -158,7 +158,7 @@ export function SettingsDialog({ user, platform, aboutVersion }: SettingsDialogP
                   data-testid="settings-sign-out"
                   aria-label={t('product:topbar.signOut')}
                   onClick={() => void authClient.signOut()}
-                  className="border-border text-muted-foreground hover:text-foreground hover:bg-glass-strong focus-visible:ring-ring flex size-8 shrink-0 items-center justify-center rounded-[10px] border outline-none focus-visible:ring-2"
+                  className="border-border text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring flex size-8 shrink-0 items-center justify-center rounded-md border outline-none focus-visible:ring-2"
                 >
                   <Icons.LogOut className="size-4" />
                 </button>

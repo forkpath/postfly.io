@@ -103,7 +103,10 @@ function NameList({
       )}
       <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto">
         {items.map(item => (
-          <li key={item.id} className="glass-thin flex h-10 items-center gap-2 rounded-[12px] pr-1.5 pl-3 text-sm">
+          <li
+            key={item.id}
+            className="border-border border flex h-10 items-center gap-2 rounded-md pr-1.5 pl-3 text-sm"
+          >
             {editing?.id === item.id ? (
               <form onSubmit={rename} className="flex flex-1 gap-2">
                 <Input

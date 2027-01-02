@@ -126,7 +126,7 @@ export function ShareDialog({ doc, open, onOpenChange, listMembers = listWorkspa
         </DialogHeader>
 
         <div className="flex items-center gap-3">
-          <span className="glass-thin flex size-7 items-center justify-center rounded-full">
+          <span className="border-border border flex size-7 items-center justify-center rounded-full">
             <Icons.Users className="size-4" />
           </span>
           <span className="flex-1 text-sm font-medium">{t('product:doc.share.workspace')}</span>

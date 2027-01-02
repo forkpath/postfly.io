@@ -82,7 +82,7 @@ function Preview({ asset, onRefresh }: { asset: AssetDetailData; onRefresh(): vo
     </p>
   )
   return (
-    <div className="glass flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-[20px]">
+    <div className="border-border border flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-lg">
       {asset.type === 'image' && url && (
         <img src={url} alt={asset.title} className="size-full object-contain" data-testid="asset-preview" />
       )}
@@ -178,7 +178,7 @@ export function AssetDetail({ assetId, projects, tags, onClose, onOpen }: AssetD
           </SheetDescription>
         </SheetHeader>
 
-        {detail.isPending && assetId !== null && <Skeleton className="aspect-video rounded-[20px]" />}
+        {detail.isPending && assetId !== null && <Skeleton className="aspect-video rounded-lg" />}
         {detail.isError && (
           <p role="alert" className="text-muted-foreground text-sm">
             {t('product:library.detail.error')}
@@ -199,12 +199,12 @@ export function AssetDetail({ assetId, projects, tags, onClose, onOpen }: AssetD
             )}
 
             {trashed && (
-              <p role="status" className="glass-thin text-muted-foreground rounded-[14px] px-4 py-3 text-sm">
+              <p role="status" className="border-border border text-muted-foreground rounded-md px-4 py-3 text-sm">
                 {t('product:library.trash.notice', { days: TRASH_RETENTION_DAYS })}
               </p>
             )}
             {asset.duplicateOfId && (
-              <div role="status" className="glass-thin flex items-center gap-3 rounded-[14px] px-4 py-3 text-sm">
+              <div role="status" className="border-border border flex items-center gap-3 rounded-md px-4 py-3 text-sm">
                 <Icons.Copy className="text-muted-foreground size-4 shrink-0" />
                 <span className="text-foreground flex-1">{t('product:library.duplicate.notice')}</span>
                 <Button variant="outline" size="sm" onClick={() => onOpen(asset.duplicateOfId as string)}>
@@ -266,7 +266,7 @@ export function AssetDetail({ assetId, projects, tags, onClose, onOpen }: AssetD
                         disabled={trashed}
                         onClick={() => void actions.update({ id: asset.id, tagIds: toggled(asset.tagIds, tag.id) })}
                         className={cn(
-                          'glass text-muted-foreground focus-visible:ring-ring h-7 rounded-full px-3 text-xs font-medium outline-none focus-visible:ring-2 disabled:opacity-50',
+                          'border-border border text-muted-foreground focus-visible:ring-ring h-7 rounded-full px-3 text-xs font-medium outline-none focus-visible:ring-2 disabled:opacity-50',
                           on && 'bg-primary text-primary-foreground'
                         )}
                       >
@@ -312,7 +312,7 @@ export function AssetDetail({ assetId, projects, tags, onClose, onOpen }: AssetD
                   .map(version => (
                     <li
                       key={version.id}
-                      className="glass-thin flex items-center gap-3 rounded-[14px] px-4 py-2 text-sm"
+                      className="border-border border flex items-center gap-3 rounded-md px-4 py-2 text-sm"
                     >
                       <span className="text-foreground flex-1 truncate">
                         {t(`product:library.version.${version.kind}`)}

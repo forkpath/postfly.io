@@ -1087,3 +1087,22 @@
   - 范围是登录后的应用内部。登录页、引导页、官网、插件未登录时的弹窗保留品牌；句子里出于功能需要出现的产品名保留（系统权限提示、浏览器右键菜单「Save to Postfly」、更新提示）。用户确认了这个范围。
 - **代价与风险**：窗口按钮的位置和大小由 macOS 决定，各版本不同（macOS 26 的按钮比旧版大）；坐标按 macOS 26 估算，没有在真机上量过。拖动区域只能在 macOS 真机上验证。本地验证是在 Linux 上临时强制启用 macOS 布局后跑桌面端到端脚本并看截图。
 - **如果要改**：`libs/studio/src/modules/product/product-shell.tsx`（`windowControls`、`WINDOW_DRAG_CSS`、`SidebarToggle` 的 `beside`、`ProductSidebar`、`ProductPage`）、`apps/desktop/src/main/application.ts`（`trafficLightPosition`）、`apps/desktop/src/renderer/routes/_app.tsx`；测试 `product-shell.spec.tsx`、`about-pane.spec.tsx`、`settings-dialog.spec.tsx`，端到端 `apps/desktop/scripts/e2e.mjs`、`apps/web-e2e/src/product-shell.spec.ts`。
+
+## D-073 应用内改为「线条极简」风格：贴边的侧栏和顶栏、细线分区、列表是表格，玻璃只留给浮层
+
+- **背景**：2027-01-02 用户打开新版 web、桌面和移动端后提出：整体风格没有问题，但内容一多就容易失焦。毛玻璃加圆角的容器应该用来区分交互区域，现在每个按钮和图标按钮都是圆角小卡片，Library 列表被切成一张张卡片，看起来很乱；日期这类不该换行的文字换行了。桌面端窗口常常不是全屏，圆角窗口里再套一个圆角的浮动侧栏，两个圆角大小还不一致，窗口按钮也不在 macOS 应用的常见位置。用户给了两条路：桌面端侧栏改成 Claude 桌面应用那样；或者 web 和桌面端整体优化，主题配色不变，更讲究线条和极简，交互上更注重动画。我按第二条路画了 Figma 方案（Web & Desktop 页「Web · 03 Library · List」「Desktop · 03 macOS · Library list」等），这样两端仍然共用一套外壳，用户当天确认，并要求把 Figma 里原有的设计、官网用到的旧设计和设计系统一并同步，旧方案删除。
+- **选择**：
+  - 应用内页面是平的底色，没有墙纸和投影。侧栏、顶栏、工具栏贴着窗口边，相互之间只有 1px 细线，没有圆角。侧栏展开 232px、收起 64px，顶栏高 52px。
+  - macOS 窗口：窗口按钮回到常见位置（x=18，中线 26px，也是顶栏的中线）。侧栏开关在同一条线上：侧栏展开时在侧栏右上角，收起时紧挨窗口按钮右侧。这改掉了 D-072 里「开关位置不变」的做法，因为贴边的侧栏展开时，开关放在侧栏自己的角上才符合 macOS 应用的习惯。
+  - 玻璃和大圆角只用于浮在页面上面的层：命令面板、对话框、菜单、Sheet、批量操作条、上传托盘、拖入提示；图片和视频上的控件用深色玻璃。
+  - 圆角整体收小：`sm` 6、`md` 8、`lg` 12、`xl` 16。按钮、输入框、导航项是 8px；胶囊形只留给徽标、开关、头像和计数。主按钮去掉柔光投影，默认高度从 40px 改为 36px。
+  - Library 工具栏是一条 44px 的细线条带：类型是带下划线的文字标签，项目、标签、时间是文字加下拉箭头，搜索、回收站、布局切换靠右，回收站和布局切换是图标按钮。保存的视图是下面一行文字标签。
+  - Library 列表是一张表：表头（名称、项目、添加时间）加细线分隔的行，行高 56px，标题、说明、日期都单行显示，超长省略。选中的行用浅底色。窗口变窄时先隐藏项目列，再隐藏时间列。
+  - 首页、Studio、通知、活动、设置里原来的玻璃卡片改为细线边框的分组卡片或直接去掉底色。
+  - 登录页、引导页和官网保留墙纸和品牌。官网里展示产品界面的部分随后单独同步。
+- **代价与风险**：
+  - 圆角和按钮尺寸是全局令牌，官网、登录页、插件和管理后台的按钮、输入框也跟着变了（更小的圆角、36px 高）。官网和登录页我只在本地看了官网首页；登录页本地没有后端，没看到。
+  - 移动端读同一份圆角令牌，圆角也会变小；移动端的页面结构这次没有动，采集页和查看器另做。
+  - macOS 上窗口按钮的坐标仍然是按 macOS 26 估算的，需要在真机上看对齐和拖动。本地验证是 Linux 上的桌面端到端脚本（正常布局一次，临时强制 macOS 布局一次）和截图。
+  - 资产查看器、移动端采集页、命名规则是同一批反馈里的另外几项，分开做，不在这次改动里。
+- **如果要改**：令牌 `libs/ui-core/src/styles/globals.css`（`--radius-*`）；基础组件 `libs/ui-web/src/components/ui/{button,input,select,card,tabs,badge,dropdown-menu}.tsx`；外壳 `libs/studio/src/modules/product/product-shell.tsx`（`ProductPage` 的 `flush`）、`apps/desktop/src/main/application.ts`（`trafficLightPosition`）；Library `libs/studio/src/modules/product/library/{library-toolbar,asset-card,library-page}.tsx`；规则说明 `docs/design/design-system.md`；测试 `product-shell.spec.tsx`、`library-page.spec.tsx`，端到端 `apps/desktop/scripts/e2e.mjs`。

@@ -91,7 +91,7 @@ export const AssetCard = memo(function AssetCard(props: AssetItemProps) {
     <article className="group flex flex-col gap-2" data-status={asset.status} data-selected={selected}>
       <div
         className={cn(
-          'glass relative flex aspect-[6/5] items-center justify-center overflow-hidden rounded-[20px]',
+          'bg-muted relative flex aspect-[6/5] items-center justify-center overflow-hidden rounded-lg',
           selected && 'ring-primary ring-2'
         )}
       >
@@ -100,7 +100,7 @@ export const AssetCard = memo(function AssetCard(props: AssetItemProps) {
           type="button"
           onClick={onClick}
           aria-label={t('product:library.open', { title: asset.title })}
-          className="focus-visible:ring-ring absolute inset-0 rounded-[20px] outline-none focus-visible:ring-2"
+          className="focus-visible:ring-ring absolute inset-0 rounded-lg outline-none focus-visible:ring-2"
         />
         <Checkbox
           checked={selected}
@@ -120,8 +120,8 @@ export const AssetCard = memo(function AssetCard(props: AssetItemProps) {
           <StatusBadges asset={asset} />
         </div>
       </div>
-      <div className="px-1">
-        <h3 className="text-foreground truncate text-sm font-medium" title={asset.title}>
+      <div className="min-w-0">
+        <h3 className="text-foreground truncate text-[13px] font-medium" title={asset.title}>
           {asset.title}
         </h3>
         <p className="text-muted-foreground truncate text-xs">
@@ -132,6 +132,16 @@ export const AssetCard = memo(function AssetCard(props: AssetItemProps) {
   )
 })
 
+/** Column widths shared by the list's header and its rows. */
+export const ROW_COLUMNS = {
+  project: 'w-44 shrink-0 max-lg:hidden',
+  added: 'w-32 shrink-0 text-right max-md:hidden'
+}
+
+/**
+ * One line of the list (D-073): a table row on a hairline, not a card. Every cell stays on one line
+ * and ends in an ellipsis when it runs out of room; the full title is the cell's tooltip.
+ */
 export const AssetRow = memo(function AssetRow(props: AssetItemProps & { projectName: string | null }) {
   const { asset, selected, projectName } = props
   const { t, i18n } = useTranslation(['product'])
@@ -139,8 +149,8 @@ export const AssetRow = memo(function AssetRow(props: AssetItemProps & { project
   return (
     <article
       className={cn(
-        'glass relative flex h-16 items-center gap-3 rounded-[16px] px-3',
-        selected && 'ring-primary ring-2'
+        'border-border hover:bg-accent/60 relative flex h-14 items-center gap-3 border-b px-5 transition-colors duration-150 max-md:px-4',
+        selected && 'bg-muted hover:bg-muted'
       )}
       data-status={asset.status}
       data-selected={selected}
@@ -149,32 +159,37 @@ export const AssetRow = memo(function AssetRow(props: AssetItemProps & { project
         type="button"
         onClick={onClick}
         aria-label={t('product:library.open', { title: asset.title })}
-        className="focus-visible:ring-ring absolute inset-0 rounded-[16px] outline-none focus-visible:ring-2"
+        className="focus-visible:ring-ring absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-inset"
       />
       <Checkbox
         checked={selected}
         onClick={onCheck}
         aria-label={t('product:library.select', { title: asset.title })}
-        className="relative size-5 rounded-md"
+        className="relative size-4 rounded-sm"
       />
-      <span className="glass-thin pointer-events-none flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[10px] [&>svg]:size-5">
+      <span className="bg-muted pointer-events-none flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-sm [&>svg]:size-4">
         <AssetThumbnail asset={asset} />
       </span>
-      <div className="pointer-events-none min-w-0 flex-1">
-        <h3 className="text-foreground truncate text-sm font-medium">{asset.title}</h3>
-        <p className="text-muted-foreground truncate text-xs">
+      <div className="pointer-events-none flex min-w-0 flex-1 items-baseline gap-3">
+        <h3 className="text-foreground truncate text-[13px] font-medium" title={asset.title}>
+          {asset.title}
+        </h3>
+        <p className="text-muted-foreground shrink-0 text-xs whitespace-nowrap max-sm:hidden">
           {t(`product:library.type.${asset.type}`)} · {assetMeta(asset)}
         </p>
       </div>
       <div className="pointer-events-none flex items-center gap-1">
         <StatusBadges asset={asset} />
       </div>
-      <span className="text-muted-foreground pointer-events-none w-32 truncate text-sm max-lg:hidden">
+      <span className={cn('text-muted-foreground pointer-events-none truncate text-[13px]', ROW_COLUMNS.project)}>
         {projectName ?? t('product:library.project.none')}
       </span>
       <time
         dateTime={asset.createdAt}
-        className="text-muted-foreground pointer-events-none w-28 text-right text-sm tabular-nums max-md:hidden"
+        className={cn(
+          'text-muted-foreground pointer-events-none text-[13px] whitespace-nowrap tabular-nums',
+          ROW_COLUMNS.added
+        )}
       >
         {new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(new Date(asset.createdAt))}
       </time>

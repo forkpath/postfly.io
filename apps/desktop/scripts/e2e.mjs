@@ -181,7 +181,8 @@ try {
   await until(() => page.evaluate(() => [...document.images].some(image => image.naturalWidth > 0)))
   await page.screenshot({ path: path.join(reports, 'home.png') })
 
-  // ── D-072 应用内不出现标志和产品名；macOS 上侧栏开关紧挨窗口按钮右侧，展开和收起时位置不变 ──
+  // ── D-072 应用内不出现标志和产品名。D-073 外壳贴边：侧栏、顶栏之间只有细线；macOS 上侧栏开关在窗口按钮的中线上，
+  //    侧栏展开时在侧栏右上角，收成图标栏时紧挨窗口按钮 ──
   const sidebar = page.getByTestId('product-sidebar')
   const toggle = page.getByTestId('sidebar-toggle')
   const header = page.getByTestId('product-header')
@@ -207,19 +208,24 @@ try {
     const open = {
       toggle: await box(toggle),
       header: await box(header),
+      sidebar: await box(sidebar),
       row: await box(page.getByTestId('window-controls-row'))
     }
-    // 窗口按钮在 x=26 起、中线 42；开关在它们右边同一条中线上，也是页面顶栏的中线。
-    assert.equal(open.toggle.left, 96)
-    assert.equal(open.toggle.middle, 42)
-    assert.equal(open.header.top + 30, 42)
-    assert.ok(open.row.top <= 28 && open.row.bottom >= 56, 'the open sidebar keeps its top row free')
+    // 顶栏高 52，中线 26：窗口按钮从 x=18 起在这条线上，开关也在这条线上。
+    assert.equal(open.header.top, 0)
+    assert.equal(open.header.bottom, 52)
+    assert.equal(open.toggle.middle, 26)
+    // 侧栏贴窗口左边和上下边，宽 232；展开时开关在它的右上角。
+    assert.deepEqual([open.sidebar.left, open.sidebar.top, open.sidebar.right], [0, 0, 232])
+    assert.equal(open.toggle.right, 224)
+    assert.equal(open.header.left, 232, "the header starts at the sidebar's hairline")
+    assert.ok(open.row.top === 0 && open.row.bottom >= 48, 'the open sidebar keeps its top strip free')
     await toggle.click()
     await until(async () => (await sidebar.getAttribute('data-collapsed')) === 'true')
-    await until(async () => (await box(sidebar)).right === 76)
+    await until(async () => (await box(sidebar)).right === 64 && (await box(toggle)).left === 92)
     const rail = { toggle: await box(toggle), header: await box(header), sidebar: await box(sidebar) }
-    assert.deepEqual(rail.toggle, open.toggle, 'the switch does not move')
-    assert.equal(rail.header.left, 12, 'over the rail the header runs the full width')
+    assert.equal(rail.toggle.middle, 26, "the switch stays on the window buttons' line")
+    assert.equal(rail.header.left, 0, 'over the rail the header runs the full width')
     assert.ok(rail.sidebar.top >= rail.header.bottom, 'the rail starts below the header')
     const title = await box(header.getByRole('heading', { level: 1 }))
     assert.ok(title.left >= rail.toggle.right + 8, 'the title clears the window buttons and the switch')
@@ -230,6 +236,12 @@ try {
     }
   } else {
     assert.equal(await header.locator('[data-testid="sidebar-toggle"]').count(), 1)
+    const flush = { header: await box(header), sidebar: await box(sidebar) }
+    assert.equal(flush.header.top, 0, 'the header sits flush to the top of the window')
+    if ((await sidebar.getAttribute('data-collapsed')) !== null && flush.sidebar.right > 0) {
+      assert.deepEqual([flush.sidebar.left, flush.sidebar.top], [0, 0], 'the sidebar sits flush to the window corner')
+      assert.equal(flush.header.left, flush.sidebar.right, 'only a hairline separates sidebar and header')
+    }
   }
 
   // ── D-071 检查更新在「设置 → 关于」里：版本号和更新状态都读得到 ──
@@ -267,6 +279,32 @@ try {
   await page.waitForURL(/#\/library/)
   await page.getByRole('button', { name: `Open ${title}` }).waitFor()
   await page.screenshot({ path: path.join(reports, 'library.png') })
+
+  // ── D-073 列表是一张表：每行同高、只有细线分隔，标题和日期都不换行 ──
+  await page.getByRole('button', { name: 'List', exact: true }).click()
+  await page.getByTestId('library-list-header').waitFor()
+  const rows = await page
+    .getByTestId('library-list')
+    .locator('article')
+    .evaluateAll(nodes =>
+      nodes.map(node => {
+        const style = getComputedStyle(node)
+        const time = node.querySelector('time')
+        return {
+          height: node.getBoundingClientRect().height,
+          radius: style.borderTopLeftRadius,
+          shadow: style.boxShadow,
+          timeLines: time
+            ? Math.round(time.getBoundingClientRect().height / parseFloat(getComputedStyle(time).lineHeight))
+            : 1
+        }
+      })
+    )
+  assert.ok(rows.length >= 3)
+  for (const row of rows) assert.deepEqual(row, { height: 56, radius: '0px', shadow: 'none', timeLines: 1 })
+  await page.screenshot({ path: path.join(reports, 'library-list.png') })
+  await page.getByRole('button', { name: 'Grid', exact: true }).click()
+  await page.getByTestId('library-grid').waitFor()
 
   // ── @m1.2 P-2.4 Studio：新建文档；界面来自 app://postfly，协作连接直连服务端，与另一端实时同步 ──
   await page.getByRole('link', { name: 'Studio' }).click()

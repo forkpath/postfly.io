@@ -194,6 +194,11 @@
     "error": "We couldn't load your library.",
     "retry": "Try again",
     "loadMore": "Load more",
+    "columns": {
+      "name": "Name",
+      "project": "Project",
+      "added": "Added"
+    },
     "status": {
       "processing": "Processing",
       "failed": "Processing failed"

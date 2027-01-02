@@ -214,10 +214,7 @@ export function ProductShell({ user, platform = 'web', aboutVersion, windowContr
   return (
     <SettingsProvider>
       <ShellChromeContext.Provider value={chrome}>
-        <div
-          data-window-controls={windowControls}
-          className="flex h-dvh w-full gap-3 p-3 max-md:flex-col max-md:gap-2 max-md:p-2"
-        >
+        <div data-window-controls={windowControls} className="bg-background flex h-dvh w-full max-md:flex-col">
           {macWindow ? (
             <>
               <style>{WINDOW_DRAG_CSS}</style>
@@ -225,7 +222,7 @@ export function ProductShell({ user, platform = 'web', aboutVersion, windowContr
             </>
           ) : null}
           <ProductSidebar user={user} collapsed={sidebar.collapsed} macWindow={macWindow} />
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 max-md:gap-2">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {workspace.data ? (
               <WorkspaceContext.Provider value={workspace.data.organizationId}>
                 <ProductUserContext.Provider value={user}>
@@ -240,10 +237,7 @@ export function ProductShell({ user, platform = 'web', aboutVersion, windowContr
                 </ProductUserContext.Provider>
               </WorkspaceContext.Provider>
             ) : (
-              <div
-                className="glass flex flex-1 flex-col items-center justify-center gap-4 rounded-[20px]"
-                role="status"
-              >
+              <div className="flex flex-1 flex-col items-center justify-center gap-4" role="status">
                 {workspace.isError ? (
                   <>
                     <p className="text-muted-foreground text-sm">{t('product:workspace.error')}</p>
@@ -296,15 +290,15 @@ function ProductSidebar({ user, collapsed, macWindow }: { user: User; collapsed:
       data-testid="product-sidebar"
       data-collapsed={collapsed}
       className={cn(
-        'glass flex shrink-0 flex-col gap-4 rounded-[28px] p-3 transition-[width] duration-200 ease-out motion-reduce:transition-none max-md:hidden',
-        collapsed ? 'w-16 items-center' : 'w-62',
-        macWindow && collapsed && 'mt-18'
+        'border-border flex shrink-0 flex-col gap-3 border-r p-2 transition-[width] duration-200 ease-out motion-reduce:transition-none max-md:hidden',
+        collapsed ? 'w-16 items-center' : 'w-58',
+        macWindow && collapsed && 'mt-13'
       )}
     >
       {macWindow && !collapsed ? (
-        <div data-testid="window-controls-row" className="pf-window-drag -mb-2 h-9 shrink-0 self-stretch" />
+        <div data-testid="window-controls-row" className="pf-window-drag -mx-2 -mt-2 -mb-1 h-13 shrink-0" />
       ) : null}
-      <nav aria-label={t('product:nav.label')} className="flex flex-col gap-1">
+      <nav aria-label={t('product:nav.label')} className="flex flex-col gap-0.5">
         {PRODUCT_NAV.map(item => {
           const label = t(`product:nav.${item.section}`)
           const link = (
@@ -314,10 +308,10 @@ function ProductSidebar({ user, collapsed, macWindow }: { user: User; collapsed:
               aria-current={active === item.section ? 'page' : undefined}
               aria-label={collapsed ? label : undefined}
               className={cn(
-                'text-muted-foreground flex h-10 items-center gap-3 rounded-[14px] text-sm font-medium transition-colors duration-150 [&>svg]:size-4.5',
-                'hover:text-foreground hover:bg-glass-strong focus-visible:ring-ring outline-none focus-visible:ring-2',
-                collapsed ? 'w-10 justify-center' : 'px-3',
-                active === item.section && 'glass-thin text-foreground'
+                'text-muted-foreground flex h-8 items-center gap-2.5 rounded-md text-[13px] font-medium transition-colors duration-150 [&>svg]:size-4',
+                'hover:text-foreground hover:bg-accent focus-visible:ring-ring outline-none focus-visible:ring-2',
+                collapsed ? 'w-9 justify-center' : 'px-2.5',
+                active === item.section && 'bg-muted text-foreground'
               )}
             >
               {item.icon}
@@ -347,7 +341,7 @@ function ProductBottomNav() {
   return (
     <nav
       aria-label={t('product:nav.label')}
-      className="glass flex shrink-0 items-center justify-around rounded-full p-1.5 md:hidden"
+      className="border-border flex shrink-0 items-center justify-around border-t px-2 py-1 md:hidden"
     >
       {PRODUCT_NAV.map(item => (
         <GoLink
@@ -355,8 +349,8 @@ function ProductBottomNav() {
           href={item.href}
           aria-current={active === item.section ? 'page' : undefined}
           className={cn(
-            'text-muted-foreground flex min-w-14 flex-col items-center gap-0.5 rounded-full px-3 py-1.5 text-[11px] font-medium [&>svg]:size-5',
-            active === item.section && 'glass-thin text-foreground'
+            'text-muted-foreground flex min-w-14 flex-col items-center gap-0.5 rounded-md px-3 py-1.5 text-[11px] font-medium [&>svg]:size-5',
+            active === item.section && 'text-foreground'
           )}
         >
           {item.icon}
@@ -369,7 +363,7 @@ function ProductBottomNav() {
         data-testid="account-button-compact"
         aria-haspopup="dialog"
         onClick={() => open()}
-        className="text-muted-foreground flex min-w-14 flex-col items-center gap-0.5 rounded-full px-3 py-1.5 text-[11px] font-medium [&>svg]:size-5"
+        className="text-muted-foreground flex min-w-14 flex-col items-center gap-0.5 rounded-md px-3 py-1.5 text-[11px] font-medium [&>svg]:size-5"
       >
         <Icons.UserRound />
         <span>{t('product:nav.me')}</span>
@@ -392,18 +386,18 @@ function AccountButton({ user, collapsed }: { user: User; collapsed: boolean }) 
       onClick={() => open()}
       title={collapsed ? (user.name ?? user.email) : undefined}
       className={cn(
-        'hover:bg-glass-strong focus-visible:ring-ring flex items-center gap-3 rounded-[14px] text-left outline-none focus-visible:ring-2',
-        collapsed ? 'p-1' : 'p-2'
+        'hover:bg-accent focus-visible:ring-ring flex items-center gap-2.5 rounded-md text-left outline-none focus-visible:ring-2',
+        collapsed ? 'p-1' : 'p-1.5'
       )}
     >
-      <Avatar className="size-8">
+      <Avatar className="size-7">
         {user.image ? <AvatarImage src={user.image} alt="" /> : null}
         <AvatarFallback>{initial}</AvatarFallback>
       </Avatar>
       {collapsed ? null : (
         <>
           <span className="min-w-0 flex-1">
-            <span className="text-foreground block truncate text-sm font-medium">{user.name}</span>
+            <span className="text-foreground block truncate text-[13px] font-medium">{user.name}</span>
             <span className="text-muted-foreground block truncate text-xs">{user.email}</span>
           </span>
           <Icons.Settings className="text-muted-foreground size-4" />
@@ -421,6 +415,8 @@ export interface ProductPageProps {
   readonly subtitle?: ReactNode
   /** 顶栏右侧、全局操作之前的页面级操作。 */
   readonly actions?: ReactNode
+  /** The page lays itself out edge to edge (toolbars and tables that run the full width). */
+  readonly flush?: boolean
   readonly children: ReactNode
 }
 
@@ -444,11 +440,11 @@ function HeaderSearch({ part, iconAlways = false }: { part: 'field' | 'icon'; ic
       <button
         {...common}
         data-testid="header-search"
-        className="glass-thin text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-10 w-full max-w-110 shrink items-center gap-2 rounded-[14px] px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-2 max-lg:hidden"
+        className="border-border text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring flex h-8 w-full max-w-100 shrink items-center gap-2 rounded-md border px-2.5 text-[13px] outline-none transition-colors duration-150 focus-visible:ring-2 max-lg:hidden"
       >
         <Icons.Search className="size-4" />
         <span className="flex-1 truncate text-left">{t('product:topbar.search')}</span>
-        <kbd className="bg-muted rounded-md px-1.5 py-0.5 font-sans text-xs">{shortcut}</kbd>
+        <kbd className="text-muted-foreground font-sans text-xs">{shortcut}</kbd>
       </button>
     )
   }
@@ -467,9 +463,9 @@ function HeaderSearch({ part, iconAlways = false }: { part: 'field' | 'icon'; ic
 }
 
 /**
- * The sidebar switch. In the page header it leads the bar. In a macOS window it sits right of the
- * window's own buttons instead, on their centre line and close to their size, and stays at that
- * spot whether the sidebar is open or a rail (D-072).
+ * The sidebar switch. In the page header it leads the bar. In a macOS window it sits on the centre
+ * line of the window's own buttons instead: at the sidebar's top right corner while the sidebar is
+ * open, and right beside the buttons once it is a rail (D-072, moved by D-073).
  */
 function SidebarToggle({ beside = 'title' }: { beside?: 'title' | 'window-buttons' }) {
   const { t } = useTranslation(['product'])
@@ -491,8 +487,11 @@ function SidebarToggle({ beside = 'title' }: { beside?: 'title' | 'window-button
           className={cn(
             'shrink-0 max-md:hidden',
             beside === 'window-buttons'
-              ? 'text-muted-foreground hover:text-foreground fixed top-7 left-24 z-10 size-7 rounded-lg [&_svg]:size-4'
-              : '-ml-2'
+              ? cn(
+                  'text-muted-foreground hover:text-foreground fixed top-3 z-10 size-7 transition-[left] duration-200 ease-out motion-reduce:transition-none [&_svg]:size-4',
+                  chrome.collapsed ? 'left-23' : 'left-49'
+                )
+              : '-ml-1.5 size-8'
           )}
         >
           <Icons.PanelLeft />
@@ -504,10 +503,11 @@ function SidebarToggle({ beside = 'title' }: { beside?: 'title' | 'window-button
 }
 
 /**
- * 页面骨架：玻璃顶栏和可滚动的内容区。顶栏从左到右：侧栏开关、标题、搜索、页面操作、Activity、通知、New。
+ * 页面骨架：贴边的顶栏（底部一条细线）和可滚动的内容区（D-073）。顶栏从左到右：侧栏开关、标题、搜索、页面操作、Activity、通知、New。
+ * 内容区默认带页边距；`flush` 的页面自己排到边（例如资产库的工具栏和表格）。
  * 搜索在每个页面的同一位置（D-070）；标题区被页面自己占满时（例如文档的面包屑）它缩成一个图标。
  */
-export function ProductPage({ title, heading, subtitle, actions, children }: ProductPageProps) {
+export function ProductPage({ title, heading, subtitle, actions, flush = false, children }: ProductPageProps) {
   const chrome = useContext(ShellChromeContext)
   const macWindow = chrome?.macWindow ?? false
   // In a macOS window the switch lives beside the window's buttons, not in this bar.
@@ -517,10 +517,10 @@ export function ProductPage({ title, heading, subtitle, actions, children }: Pro
       <header
         data-testid="product-header"
         className={cn(
-          'glass flex h-15 shrink-0 items-center gap-3 rounded-[20px] px-5 max-md:px-4',
+          'border-border flex h-13 shrink-0 items-center gap-3 border-b px-5 max-md:px-4',
           macWindow && 'pf-window-drag',
           // Over the rail the bar runs the window's full width and clears the window's buttons and the switch.
-          macWindow && chrome?.collapsed && 'md:-ml-19 md:pl-31'
+          macWindow && chrome?.collapsed && 'md:-ml-16 md:pl-33'
         )}
       >
         {heading ? (
@@ -540,8 +540,8 @@ export function ProductPage({ title, heading, subtitle, actions, children }: Pro
             {/* Equal sides keep the search field on the bar's centre line whatever the title and actions are. */}
             <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
               {toggle}
-              <h1 className="text-foreground truncate text-lg font-semibold">{title}</h1>
-              {subtitle ? <span className="text-muted-foreground shrink-0 text-sm">{subtitle}</span> : null}
+              <h1 className="text-foreground truncate text-[15px] font-semibold">{title}</h1>
+              {subtitle ? <span className="text-muted-foreground shrink-0 text-[13px]">{subtitle}</span> : null}
             </div>
             <HeaderSearch part="field" />
             <div className="flex flex-1 basis-0 items-center justify-end gap-3 max-lg:flex-none">
@@ -554,7 +554,12 @@ export function ProductPage({ title, heading, subtitle, actions, children }: Pro
           </>
         )}
       </header>
-      <main className="min-h-0 flex-1 overflow-y-auto rounded-[20px]">{children}</main>
+      <main
+        data-flush={flush || undefined}
+        className={cn('min-h-0 flex-1 overflow-y-auto', !flush && 'p-6 max-md:p-4')}
+      >
+        {children}
+      </main>
     </>
   )
 }

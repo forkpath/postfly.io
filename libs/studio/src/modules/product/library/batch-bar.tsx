@@ -43,7 +43,7 @@ export function BatchBar({ count, trashed, pending, projects, tags, onAction, on
       <div
         role="toolbar"
         aria-label={t('product:library.batch.label')}
-        className="glass-strong shadow-glass-float fixed bottom-6 left-1/2 z-30 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-full p-1.5 pl-4 max-md:bottom-20"
+        className="glass-strong shadow-glass-float fixed bottom-6 left-1/2 z-30 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-xl p-1.5 pl-4 max-md:bottom-20"
       >
         <span className="text-foreground shrink-0 text-sm font-medium" role="status">
           {t('product:library.batch.selected', { count })}
