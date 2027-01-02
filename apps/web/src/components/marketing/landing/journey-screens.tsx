@@ -121,7 +121,7 @@ export function ExtensionScreen({ active }: { active: boolean }) {
           <LogoSVG className="text-primary h-3.5 w-auto" />
           Postfly
         </div>
-        <div className="bg-primary text-primary-foreground relative h-7 overflow-hidden rounded-full text-[11px] font-semibold">
+        <div className="bg-primary text-primary-foreground relative h-7 overflow-hidden rounded-[6px] text-[11px] font-medium">
           <motion.span
             className="absolute inset-0 flex items-center justify-center"
             initial={false}
@@ -191,7 +191,7 @@ export function PhoneScreen({ mode }: { mode: 'idle' | 'catch' | 'ship' }) {
         </Pop>
         <Pop active={mode === 'ship'} delay={0.9} className="glass-strong flex flex-col gap-1.5 rounded-[14px] p-2">
           <span className="text-[10px] font-semibold">{t('journey.mock.kitReady')}</span>
-          <span className="bg-primary text-primary-foreground w-fit rounded-full px-2.5 py-1 text-[9px] font-semibold">
+          <span className="bg-primary text-primary-foreground w-fit rounded-[5px] px-2.5 py-1 text-[9px] font-medium">
             {t('journey.mock.openApp')}
           </span>
         </Pop>
@@ -204,17 +204,18 @@ export function WebScreen({ active }: { active: boolean }) {
   const { t } = useSiteTranslation()
   return (
     <div className="flex h-full">
-      <div className="border-foreground/10 flex w-12 flex-col items-center gap-2.5 border-r py-3">
-        <LogoSVG className="text-primary h-4 w-auto" />
-        {[0, 1, 2, 3].map(index => (
+      <div className="border-foreground/10 bg-background/60 flex w-12 flex-col items-center gap-2 border-r py-3">
+        {[0, 1, 2, 3, 4].map(index => (
           <span
             key={index}
-            className={cn('size-5 rounded-[7px]', index === 0 ? 'bg-primary/25' : 'bg-foreground/10')}
+            className={cn('size-5 rounded-[5px]', index === 1 ? 'bg-foreground/20' : 'bg-foreground/8')}
           />
         ))}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2 p-3">
-        <span className="text-[11px] font-semibold">{t('journey.mock.library')}</span>
+      <div className="bg-background/60 flex min-w-0 flex-1 flex-col gap-2 p-3">
+        <span className="border-foreground/10 -mx-3 -mt-3 border-b px-3 py-2 text-[11px] font-semibold">
+          {t('journey.mock.library')}
+        </span>
         <div className="grid grid-cols-3 gap-1.5">
           <div className="relative">
             <Thumb className="aspect-[4/3]" />
@@ -229,7 +230,11 @@ export function WebScreen({ active }: { active: boolean }) {
           <Thumb className="aspect-[4/3]" />
           <Thumb className="aspect-[4/3]" />
         </div>
-        <Pop active={active} delay={0.8} className="glass-thin mt-auto flex flex-col gap-1.5 rounded-md p-2.5">
+        <Pop
+          active={active}
+          delay={0.8}
+          className="border-foreground/10 mt-auto flex flex-col gap-1.5 rounded-md border p-2.5"
+        >
           <span className="text-primary flex items-center gap-1 text-[10px] font-semibold">
             <Sparkles className="size-3" />
             {t('journey.mock.aiDraft')}
@@ -257,7 +262,7 @@ export function DesktopScreen({ active }: { active: boolean }) {
         </span>
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="glass-thin text-muted-foreground flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-semibold">
+        <span className="bg-foreground/8 text-muted-foreground flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-semibold">
           <WifiOff className="size-2.5" />
           {t('journey.mock.offline')}
         </span>

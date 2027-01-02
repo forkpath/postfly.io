@@ -110,7 +110,7 @@ export function AiBento() {
         <Card icon={PenLine} {...card('writing')} className="md:col-span-2" delay={0.16}>
           <div className="flex flex-wrap gap-2">
             {(['expand', 'summarize', 'tone'] as const).map(action => (
-              <span key={action} className="glass-thin rounded-full px-3 py-1.5 text-xs font-semibold">
+              <span key={action} className="border-border rounded-md border px-3 py-1.5 text-xs font-medium">
                 {t(`ai.cards.writing.${action}`)}
               </span>
             ))}
@@ -122,8 +122,8 @@ export function AiBento() {
               <span
                 key={model}
                 className={cn(
-                  'rounded-full px-4 py-2 text-sm font-semibold',
-                  index === 0 ? 'bg-primary text-primary-foreground' : 'glass-thin'
+                  'rounded-md px-4 py-2 text-sm font-medium',
+                  index === 0 ? 'bg-primary text-primary-foreground' : 'border-border border'
                 )}
               >
                 {model}
