@@ -18,11 +18,6 @@ const shell = vi.hoisted(() => ({ palette: vi.fn(), openSettings: vi.fn(), pathn
 vi.mock('@libs/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('@tanstack/react-router', () => ({ useLocation: () => ({ pathname: shell.pathname }) }))
 vi.mock('@libs/api-client', () => ({ resolveWorkspace: () => Promise.resolve({ organizationId: 'org-1' }) }))
-vi.mock('@libs/ui-web', async importOriginal => {
-  const original = await importOriginal<typeof import('@libs/ui-web')>()
-  const Mark = () => <svg />
-  return { ...original, Icons: { ...original.Icons, Logo: Mark, LogoText: Mark } }
-})
 vi.mock('../../lib/auth/client', () => ({ authClient: { organization: {} } }))
 vi.mock('../../common/components/go-link', () => ({
   GoLink: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -150,11 +145,13 @@ describe('sidebar width', () => {
 
 describe('product shell chrome', () => {
   const user = { id: 'u1', name: 'Mira Chen', email: 'mira@example.com' } as unknown as User
-  function renderShell(page = <ProductPage title="Library">content</ProductPage>) {
+  function renderShell(page = <ProductPage title="Library">content</ProductPage>, windowControls?: 'macos') {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
       <QueryClientProvider client={client}>
-        <ProductShell user={user}>{page}</ProductShell>
+        <ProductShell user={user} windowControls={windowControls}>
+          {page}
+        </ProductShell>
       </QueryClientProvider>
     )
   }
@@ -215,6 +212,58 @@ describe('product shell chrome', () => {
     await waitFor(() => expect((compact as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(compact)
     expect(screen.getByTestId('palette')).toBeTruthy()
+  })
+
+  it('shows no logo or product name in the sidebar, open or as a rail (D-072)', async () => {
+    fakeMedia(false)
+    renderShell()
+    const toggle = await screen.findByTestId('sidebar-toggle')
+    for (const state of ['false', 'true']) {
+      expect(sidebar().getAttribute('data-collapsed')).toBe(state)
+      // The sidebar starts with the destinations: nothing sits above them.
+      expect(sidebar().firstElementChild?.tagName).toBe('NAV')
+      expect(sidebar().textContent).not.toMatch(/postfly/i)
+      expect(sidebar().querySelector('[aria-label="Postfly"]')).toBeNull()
+      fireEvent.click(toggle)
+    }
+    // Outside a macOS window the switch leads the page header and nothing is reserved for window buttons.
+    expect(screen.getByTestId('product-header').contains(toggle)).toBe(true)
+    expect(toggle.getAttribute('data-beside')).toBe('title')
+    expect(screen.queryByTestId('window-controls-row')).toBeNull()
+  })
+
+  it('puts the sidebar switch beside the window buttons in a macOS window and keeps it there (D-072)', async () => {
+    fakeMedia(false)
+    renderShell(undefined, 'macos')
+    // The switch is there before the workspace is ready; the header comes with the page.
+    const header = await screen.findByTestId('product-header')
+    const toggle = screen.getByTestId('sidebar-toggle')
+    expect(screen.getAllByTestId('sidebar-toggle')).toHaveLength(1)
+    expect(toggle.getAttribute('data-beside')).toBe('window-buttons')
+    expect(header.contains(toggle)).toBe(false)
+    expect(sidebar().contains(toggle)).toBe(false)
+    expect(toggle.className).toContain('fixed')
+
+    // Open: the sidebar keeps its top row free for the window buttons and the switch; that row moves the window.
+    const row = screen.getByTestId('window-controls-row')
+    expect(sidebar().firstElementChild).toBe(row)
+    expect(row.className).toContain('pf-window-drag')
+    expect(header.className).toContain('pf-window-drag')
+    expect(header.className).not.toContain('md:-ml-19')
+    expect(sidebar().className).not.toContain('mt-18')
+
+    // Rail: the header runs the full width and clears the buttons; the rail starts below it.
+    fireEvent.click(toggle)
+    expect(sidebar().getAttribute('data-collapsed')).toBe('true')
+    expect(screen.queryByTestId('window-controls-row')).toBeNull()
+    expect(header.className).toContain('md:-ml-19')
+    expect(header.className).toContain('md:pl-31')
+    expect(sidebar().className).toContain('mt-18')
+    expect(screen.getByTestId('sidebar-toggle')).toBe(toggle)
+    expect(sidebar().textContent).not.toMatch(/postfly/i)
+
+    fireEvent.click(toggle)
+    expect(screen.getByTestId('window-controls-row')).toBeTruthy()
   })
 
   it('renders a page on its own without shell controls', () => {

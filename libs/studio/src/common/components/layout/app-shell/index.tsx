@@ -93,13 +93,6 @@ const AppShellInner = memo<AppShellProps>(({ user, menu, children, headerActions
 
         {/* 页面主内容 */}
         <main className="size-full flex-1 px-4 py-6 sm:px-6">{children}</main>
-
-        {/* 页脚 */}
-        <footer className="flex items-center justify-between gap-3 px-4 py-3 max-md:flex-col sm:px-6 md:gap-6">
-          <p className="text-muted-foreground max-md:text-center text-sm text-balance">
-            {`©${new Date().getFullYear()}`} Postfly
-          </p>
-        </footer>
       </div>
     </>
   )

@@ -669,11 +669,12 @@
   "settings": {
     "title": "Settings",
     "description": "Your account, this workspace and the app.",
-    "backToApp": "Back to Postfly",
+    "backToApp": "Back to the app",
     "groups": {
       "account": "Account",
       "workspace": "Workspace",
-      "workspaceNamed": "Workspace · {{name}}"
+      "workspaceNamed": "Workspace · {{name}}",
+      "app": "App"
     },
     "nav": {
       "profile": "Profile",
@@ -762,7 +763,6 @@
       "cancelled": "Invitation cancelled"
     },
     "about": {
-      "tagline": "Save anything. Post everywhere.",
       "web": "You're always on the latest version on the web.",
       "website": "Website",
       "help": "Help & FAQ",

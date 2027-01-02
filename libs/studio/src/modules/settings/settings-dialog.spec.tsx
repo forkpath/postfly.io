@@ -88,6 +88,9 @@ describe('settings dialog', () => {
     )
     expect(sections).toEqual(['profile', 'preferences', 'security', 'workspace', 'members', 'billing', 'about'])
     expect(within(dialog()).getByText('product:settings.groups.workspaceNamed {"name":"Acme Studio"}')).toBeTruthy()
+    // The last group is named for what it holds, not after the product (D-072).
+    expect(within(dialog()).getByText('product:settings.groups.app')).toBeTruthy()
+    expect(dialog().querySelector('nav')?.textContent).not.toMatch(/postfly/i)
     for (const section of ['preferences', 'workspace', 'members', 'billing'] as const) {
       fireEvent.click(nav(section))
       expect(within(dialog()).getByText(`pane:${section}`)).toBeTruthy()

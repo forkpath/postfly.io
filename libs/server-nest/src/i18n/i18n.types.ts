@@ -3229,6 +3229,7 @@ export type I18nTranslations = {
                 "account": string;
                 "workspace": string;
                 "workspaceNamed": string;
+                "app": string;
             };
             "nav": {
                 "profile": string;
@@ -3317,7 +3318,6 @@ export type I18nTranslations = {
                 "cancelled": string;
             };
             "about": {
-                "tagline": string;
                 "web": string;
                 "website": string;
                 "help": string;
