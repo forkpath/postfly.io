@@ -1106,3 +1106,20 @@
   - macOS 上窗口按钮的坐标仍然是按 macOS 26 估算的，需要在真机上看对齐和拖动。本地验证是 Linux 上的桌面端到端脚本（正常布局一次，临时强制 macOS 布局一次）和截图。
   - 资产查看器、移动端采集页、命名规则是同一批反馈里的另外几项，分开做，不在这次改动里。
 - **如果要改**：令牌 `libs/ui-core/src/styles/globals.css`（`--radius-*`）；基础组件 `libs/ui-web/src/components/ui/{button,input,select,card,tabs,badge,dropdown-menu}.tsx`；外壳 `libs/studio/src/modules/product/product-shell.tsx`（`ProductPage` 的 `flush`）、`apps/desktop/src/main/application.ts`（`trafficLightPosition`）；Library `libs/studio/src/modules/product/library/{library-toolbar,asset-card,library-page}.tsx`；规则说明 `docs/design/design-system.md`；测试 `product-shell.spec.tsx`、`library-page.spec.tsx`，端到端 `apps/desktop/scripts/e2e.mjs`。
+
+## D-074 web 和桌面端的资产详情改为占满窗口的查看器：资产在中间，可以左右翻页和全屏
+
+- **背景**：2027-01-02 用户反馈：查看一份收藏的资产时，资产本身不突出，界面上更多的是元数据；不能全屏预览；在 web 和桌面端不能直接上一个、下一个地翻，必须先退出右侧的面板再重新选。Figma 方案（Web & Desktop 页「05 Asset viewer」「05b Asset viewer · full screen」）用户当天确认。
+- **选择**：
+  - 打开资产时不再是右侧滑出的面板，而是占满窗口的查看器：中间是舞台，资产按比例放到最大；右侧 360px 是详情面板（改名、项目、标签、来源、文件下载、移入回收站），内容和原来一样，可以收起（按钮或 I 键），收起与否按设备记住（`postfly.viewer.info`）。
+  - 翻页：舞台两侧的按钮、键盘左右方向键、底部一排缩略图。顺序就是 Library 当前视图（筛选、搜索之后）已经加载出来的顺序，顶栏显示「第几个，共几个」。到头时按钮不显示。正在输入名称，或焦点在视频、音频播放器上时，方向键留给它们。
+  - 全屏：按钮或 F 键。全屏时只剩资产、翻页按钮和退出按钮，底色是黑的；同时尝试进入浏览器或窗口的原生全屏，被拒绝时界面内的全屏照样生效。Esc 先退出全屏，再按一次才关闭查看器。
+  - 翻页时标题先用列表里已有的数据，详情随后到达，标题不闪。
+  - 窄窗口（768px 以下）上舞台在上、详情在下，整体滚动。
+- **代价与风险**：
+  - 只能在已经加载出来的资产之间翻页；翻到最后一个不会自动去加载下一页，需要回到列表往下滚。
+  - 很小的图片会被放大到舞台大小，会显得模糊。
+  - 原来的端到端测试断言「窗口变矮时预览保持原来的高度」，这是右侧面板的行为；现在改为断言资产跟着缩小但始终完整留在窗口里。
+  - 首页「最近添加」点开的是 Library 页面里的查看器，行为一致；移动端的查看器另做。
+  - 原生全屏只在 Linux 的桌面端到端脚本里走过，macOS、Windows 和浏览器里没有看过。
+- **如果要改**：`libs/studio/src/modules/product/library/asset-detail.tsx`（`AssetDetail` 的 `siblings`、`VIEWER_INFO_KEY`、`FILMSTRIP_REACH`）、`libs/ui-web/src/components/ui/dialog.tsx`（`fullWindow`）、`library-page.tsx`（传入 `items`）；测试 `asset-detail.spec.tsx`，端到端 `apps/web-e2e/src/library.spec.ts`、`apps/desktop/scripts/e2e.mjs`（替身接口 `stub-api.mjs` 增加了资产详情）。

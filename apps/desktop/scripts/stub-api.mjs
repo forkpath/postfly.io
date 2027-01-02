@@ -232,6 +232,33 @@ export async function startStubApi(port = 0) {
         const limit = Number(url.searchParams.get('limit') ?? 50)
         return ok(response, { items: state.assets.slice(0, limit), nextCursor: null })
       }
+      // 资产详情和原始文件的下载地址（查看器用）。版本 id 要是 UUID：把资产 id 的第一位换掉得到一个固定的。
+      const originalVersionId = assetId => (assetId[0] === 'f' ? 'e' : 'f') + assetId.slice(1)
+      const detailMatch = /^\/assets\/([^/]+)$/.exec(rest)
+      if (request.method === 'GET' && detailMatch) {
+        const found = state.assets.find(item => item.id === detailMatch[1])
+        if (!found) return json(response, 404, { code: 404, msg: 'Not found', data: null })
+        return ok(response, {
+          ...found,
+          versions: [
+            {
+              id: originalVersionId(found.id),
+              assetId: found.id,
+              kind: 'original',
+              mime: found.mime,
+              sizeBytes: found.sizeBytes,
+              params: null,
+              createdByJobId: null,
+              createdAt: found.createdAt
+            }
+          ]
+        })
+      }
+      if (request.method === 'GET' && /^\/assets\/[^/]+\/versions\/[^/]+\/download$/.test(rest))
+        return ok(response, {
+          url: `${base}/storage/thumbnail.png`,
+          expiresAt: new Date(Date.now() + 3600_000).toISOString()
+        })
       if (request.method === 'GET' && ['/jobs', '/views', '/tags', '/projects'].includes(rest))
         return ok(response, { items: [], nextCursor: null })
       if (request.method === 'GET' && rest === '/usage') {

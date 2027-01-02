@@ -339,6 +339,7 @@ export function LibraryPage({ openAssetId = null, onAssetOpened }: LibraryPagePr
         assetId={openId}
         projects={references.projects}
         tags={references.tags}
+        siblings={items}
         onClose={() => setOpenId(null)}
         onOpen={setOpenId}
       />

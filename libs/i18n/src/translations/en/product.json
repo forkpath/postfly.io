@@ -311,6 +311,16 @@
       "openFailed": "Couldn't open the file. Try again.",
       "openDoc": "Open document"
     },
+    "viewer": {
+      "close": "Back to library",
+      "previous": "Previous asset",
+      "next": "Next asset",
+      "position": "{{index}} of {{total}}",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen",
+      "details": "Details",
+      "filmstrip": "Assets in this view"
+    },
     "source": {
       "upload": "Upload",
       "extension": "Browser extension",

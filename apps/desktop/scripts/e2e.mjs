@@ -205,6 +205,8 @@ try {
       await toggle.click()
       await until(async () => (await sidebar.getAttribute('data-collapsed')) === 'false')
     }
+    // The width and the switch's place are animated: measure once both have arrived.
+    await until(async () => (await box(sidebar)).right === 232 && (await box(toggle)).right === 224)
     const open = {
       toggle: await box(toggle),
       header: await box(header),
@@ -305,6 +307,38 @@ try {
   await page.screenshot({ path: path.join(reports, 'library-list.png') })
   await page.getByRole('button', { name: 'Grid', exact: true }).click()
   await page.getByTestId('library-grid').waitFor()
+
+  // ── D-074 资产查看器：资产在中间，左右方向键翻页，F 全屏，Esc 先退出全屏再关闭 ──
+  await page.getByRole('button', { name: 'Open Harbor at dawn' }).click()
+  const viewer = page.getByTestId('asset-detail')
+  await viewer.getByRole('heading', { name: 'Harbor at dawn' }).waitFor()
+  await viewer.getByTestId('asset-position').waitFor()
+  const settled = async () => {
+    await viewer.getByTestId('asset-preview').waitFor()
+    await until(() => viewer.evaluate(node => getComputedStyle(node).opacity === '1'))
+  }
+  await settled()
+  const stage = await box(viewer.getByTestId('asset-stage'))
+  const info = await box(viewer.getByTestId('asset-info'))
+  assert.ok(stage.right - stage.left > (info.right - info.left) * 1.5, 'the asset gets most of the window')
+  await page.screenshot({ path: path.join(reports, 'viewer.png') })
+  await page.keyboard.press('ArrowRight')
+  await viewer.getByRole('heading', { name: 'Studio notes cover' }).waitFor()
+  await page.keyboard.press('ArrowLeft')
+  await viewer.getByRole('heading', { name: 'Harbor at dawn' }).waitFor()
+  await page.keyboard.press('f')
+  await until(async () => (await viewer.getAttribute('data-fullscreen')) === 'true')
+  assert.equal(await viewer.getByTestId('asset-info').count(), 0)
+  await settled()
+  const full = await box(viewer.getByTestId('asset-stage'))
+  const size = await page.evaluate(() => [window.innerWidth, window.innerHeight])
+  assert.deepEqual([full.left, full.top, full.right, full.bottom], [0, 0, ...size], 'the asset fills the window')
+  await page.screenshot({ path: path.join(reports, 'viewer-fullscreen.png') })
+  await page.keyboard.press('Escape')
+  await until(async () => (await viewer.getAttribute('data-fullscreen')) === 'false')
+  await viewer.getByTestId('asset-info').waitFor()
+  await page.keyboard.press('Escape')
+  await viewer.waitFor({ state: 'hidden' })
 
   // ── @m1.2 P-2.4 Studio：新建文档；界面来自 app://postfly，协作连接直连服务端，与另一端实时同步 ──
   await page.getByRole('link', { name: 'Studio' }).click()

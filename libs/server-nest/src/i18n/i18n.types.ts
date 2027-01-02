@@ -2866,6 +2866,16 @@ export type I18nTranslations = {
                 "openFailed": string;
                 "openDoc": string;
             };
+            "viewer": {
+                "close": string;
+                "previous": string;
+                "next": string;
+                "position": string;
+                "fullscreen": string;
+                "exitFullscreen": string;
+                "details": string;
+                "filmstrip": string;
+            };
             "source": {
                 "upload": string;
                 "extension": string;
