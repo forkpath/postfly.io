@@ -14,8 +14,8 @@ export function ProductEmptyPage({ section }: { section: EmptySection }) {
   const icon = PRODUCT_NAV.find(item => item.section === section)?.icon
   return (
     <ProductPage title={t(`product:nav.${section}`)}>
-      <section className="glass flex h-full min-h-80 flex-col items-center justify-center gap-4 rounded-[20px] p-8 text-center">
-        <span className="glass-thin text-primary flex size-14 items-center justify-center rounded-[20px] [&>svg]:size-6">
+      <section className="border-border border flex h-full min-h-80 flex-col items-center justify-center gap-4 rounded-lg p-8 text-center">
+        <span className="border-border border text-primary flex size-14 items-center justify-center rounded-lg [&>svg]:size-6">
           {icon}
         </span>
         <h2 className="text-foreground text-xl font-semibold text-balance">{t(`product:empty.${section}.title`)}</h2>

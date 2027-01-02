@@ -67,8 +67,10 @@ import {
   LogIn,
   LogOut,
   MailPlus,
+  Maximize2,
   Menu,
   MessageCircle,
+  Minimize2,
   Minus,
   MonitorSmartphone,
   Moon,
@@ -76,6 +78,7 @@ import {
   Music,
   PaintBucket,
   PanelLeft,
+  PanelRight,
   Pencil,
   PenLine,
   Plus,
@@ -235,6 +238,9 @@ export const Icons = {
   ShoppingCart,
   Truck,
   ClipboardList,
+  Maximize2,
+  Minimize2,
+  PanelRight,
   ZoomIn,
   ZoomOut
 }

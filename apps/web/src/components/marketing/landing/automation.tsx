@@ -110,13 +110,13 @@ export function Automation() {
                 key={draft}
                 className={cn(
                   'rounded-md p-3.5 text-sm',
-                  index === 0 ? 'border-primary/50 bg-primary/8 border' : 'glass-thin'
+                  index === 0 ? 'border-primary/50 bg-primary/8 border' : 'border-border border'
                 )}
               >
                 {t(`automation.radar.${draft}`)}
               </div>
             ))}
-            <span className="bg-primary text-primary-foreground shadow-primary-glow flex h-10 w-fit items-center gap-2 rounded-full px-5 text-sm font-semibold">
+            <span className="bg-primary text-primary-foreground flex h-9 w-fit items-center gap-2 rounded-md px-4 text-sm font-medium">
               <Send className="size-4" />
               {t('automation.radar.replyCta')}
             </span>

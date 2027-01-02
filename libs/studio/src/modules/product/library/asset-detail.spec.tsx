@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { AssetDetail, PREVIEW_POLL_MS } from './asset-detail'
+import { AssetDetail, PREVIEW_POLL_MS, VIEWER_INFO_KEY } from './asset-detail'
 
 const ORG = 'org-1'
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -254,5 +254,128 @@ describe('@m1.1 P-3.2 asset preview', () => {
     const image = await screen.findByTestId('asset-preview')
     expect(image.tagName).toBe('IMG')
     expect(image.getAttribute('src')).toBe(`https://storage.example.test/${id(10)}`)
+  })
+
+  describe('as a viewer (D-074)', () => {
+    const picture = (n: number, title: string) => {
+      const { versions: _versions, ...asset } = detail([], { id: id(n), title, type: 'image', mime: 'image/png' })
+      return asset
+    }
+    const SIBLINGS = [picture(2, 'Before'), picture(1, 'Harbor'), picture(3, 'After')]
+
+    function renderViewer(assetId = ASSET) {
+      const onOpen = vi.fn()
+      const onClose = vi.fn()
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const view = (current: string) => (
+        <QueryClientProvider client={client}>
+          <AssetDetail
+            assetId={current}
+            projects={[]}
+            tags={[]}
+            siblings={SIBLINGS}
+            onClose={onClose}
+            onOpen={onOpen}
+          />
+        </QueryClientProvider>
+      )
+      const result = render(view(assetId))
+      return { onOpen, onClose, show: (current: string) => result.rerender(view(current)) }
+    }
+
+    beforeEach(() => {
+      window.localStorage.clear()
+      server.asset = detail([version(10, 'original', 'image/png')], { type: 'image', mime: 'image/png' })
+    })
+
+    it('puts the asset on a stage of its own, with the details in a panel beside it', async () => {
+      renderViewer()
+      const image = await screen.findByTestId('asset-preview')
+      expect(screen.getByTestId('asset-stage').contains(image)).toBe(true)
+      expect(screen.getByTestId('asset-info').contains(image)).toBe(false)
+      expect(screen.getByRole('heading', { name: 'Harbor' })).toBeTruthy()
+      expect(screen.getByTestId('asset-position').textContent).toContain('"index":2')
+      expect(screen.getByTestId('asset-position').textContent).toContain('"total":3')
+    })
+
+    it('moves to the previous and the next asset with the buttons, the arrow keys and the filmstrip', async () => {
+      const { onOpen } = renderViewer()
+      await screen.findByTestId('asset-preview')
+      fireEvent.click(screen.getByRole('button', { name: 'product:library.viewer.next' }))
+      expect(onOpen).toHaveBeenLastCalledWith(id(3))
+      fireEvent.click(screen.getByRole('button', { name: 'product:library.viewer.previous' }))
+      expect(onOpen).toHaveBeenLastCalledWith(id(2))
+      fireEvent.keyDown(screen.getByTestId('asset-detail'), { key: 'ArrowRight' })
+      expect(onOpen).toHaveBeenLastCalledWith(id(3))
+      fireEvent.keyDown(screen.getByTestId('asset-detail'), { key: 'ArrowLeft' })
+      expect(onOpen).toHaveBeenLastCalledWith(id(2))
+
+      const strip = screen.getByTestId('asset-filmstrip')
+      expect(strip.querySelector('[aria-current=true]')?.getAttribute('aria-label')).toBe('Harbor')
+      fireEvent.click(screen.getByRole('button', { name: 'After' }))
+      expect(onOpen).toHaveBeenLastCalledWith(id(3))
+    })
+
+    it('stops at the ends, and leaves the arrow keys alone while a name is being typed', async () => {
+      const { onOpen, show } = renderViewer(id(2))
+      await screen.findByTestId('asset-preview')
+      expect(
+        (screen.getByRole('button', { name: 'product:library.viewer.previous' }) as HTMLButtonElement).disabled
+      ).toBe(true)
+      fireEvent.keyDown(screen.getByTestId('asset-detail'), { key: 'ArrowLeft' })
+      expect(onOpen).not.toHaveBeenCalled()
+
+      show(id(3))
+      expect((screen.getByRole('button', { name: 'product:library.viewer.next' }) as HTMLButtonElement).disabled).toBe(
+        true
+      )
+      fireEvent.keyDown(await screen.findByRole('textbox'), { key: 'ArrowLeft' })
+      expect(onOpen).not.toHaveBeenCalled()
+    })
+
+    it('shows only the asset in full screen, and Escape leaves full screen before it closes the viewer', async () => {
+      const { onClose } = renderViewer()
+      await screen.findByTestId('asset-preview')
+      const viewer = screen.getByTestId('asset-detail')
+      fireEvent.keyDown(viewer, { key: 'f' })
+      expect(viewer.dataset['fullscreen']).toBe('true')
+      expect(screen.queryByTestId('asset-info')).toBeNull()
+      expect(screen.queryByTestId('asset-filmstrip')).toBeNull()
+      expect(screen.getByTestId('asset-preview')).toBeTruthy()
+      // Turning pages still works there.
+      expect(screen.getByRole('button', { name: 'product:library.viewer.next' })).toBeTruthy()
+
+      fireEvent.keyDown(viewer, { key: 'Escape' })
+      expect(viewer.dataset['fullscreen']).toBe('false')
+      expect(onClose).not.toHaveBeenCalled()
+      expect(screen.getByTestId('asset-info')).toBeTruthy()
+
+      fireEvent.keyDown(viewer, { key: 'Escape' })
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('hides the details panel on request and remembers that on this device', async () => {
+      renderViewer()
+      await screen.findByTestId('asset-preview')
+      const toggle = screen.getByRole('button', { name: 'product:library.viewer.details' })
+      expect(toggle.getAttribute('aria-pressed')).toBe('true')
+      fireEvent.click(toggle)
+      expect(screen.queryByTestId('asset-info')).toBeNull()
+      expect(window.localStorage.getItem(VIEWER_INFO_KEY)).toBe('closed')
+      cleanup()
+      renderViewer()
+      await screen.findByTestId('asset-preview')
+      expect(screen.queryByTestId('asset-info')).toBeNull()
+    })
+
+    it('has no paging without a list to page through', async () => {
+      renderDetail()
+      await screen.findByTestId('asset-preview')
+      expect(screen.queryByTestId('asset-position')).toBeNull()
+      expect(screen.queryByTestId('asset-filmstrip')).toBeNull()
+      expect((screen.getByRole('button', { name: 'product:library.viewer.next' }) as HTMLButtonElement).disabled).toBe(
+        true
+      )
+    })
   })
 })

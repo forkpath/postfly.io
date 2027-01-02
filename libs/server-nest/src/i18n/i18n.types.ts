@@ -2749,6 +2749,11 @@ export type I18nTranslations = {
             "error": string;
             "retry": string;
             "loadMore": string;
+            "columns": {
+                "name": string;
+                "project": string;
+                "added": string;
+            };
             "status": {
                 "processing": string;
                 "failed": string;
@@ -2860,6 +2865,16 @@ export type I18nTranslations = {
                 "open": string;
                 "openFailed": string;
                 "openDoc": string;
+            };
+            "viewer": {
+                "close": string;
+                "previous": string;
+                "next": string;
+                "position": string;
+                "fullscreen": string;
+                "exitFullscreen": string;
+                "details": string;
+                "filmstrip": string;
             };
             "source": {
                 "upload": string;

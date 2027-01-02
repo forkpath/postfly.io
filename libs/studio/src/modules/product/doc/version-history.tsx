@@ -175,7 +175,7 @@ function VersionRow({
   const name = version.label ?? t(`product:doc.history.kind.${version.kind}`)
   return (
     <li
-      className="glass-thin flex flex-col gap-2 rounded-[14px] p-3"
+      className="border-border border flex flex-col gap-2 rounded-md p-3"
       data-testid="doc-version"
       data-kind={version.kind}
     >

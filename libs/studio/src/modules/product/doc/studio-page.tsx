@@ -118,7 +118,6 @@ export function StudioPage() {
       <Button
         variant="ghost"
         size="sm"
-        className="rounded-full"
         disabled={importer.isPending}
         title={t('product:studio.importHint')}
         onClick={() => picker.current?.click()}
@@ -130,7 +129,6 @@ export function StudioPage() {
       <Button
         variant="outline"
         size="sm"
-        className="rounded-full"
         disabled={create.isPending}
         onClick={() => create.mutate({})}
         data-testid="studio-new-doc"
@@ -164,7 +162,7 @@ export function StudioPage() {
         </p>
       ) : null}
       {docs.isError ? (
-        <section className="glass flex h-full min-h-80 flex-col items-center justify-center gap-4 rounded-[20px] p-8">
+        <section className="border-border border flex h-full min-h-80 flex-col items-center justify-center gap-4 rounded-lg p-8">
           <p className="text-muted-foreground text-sm" role="alert">
             {t('product:studio.loadFailed')}
           </p>
@@ -173,13 +171,13 @@ export function StudioPage() {
           </Button>
         </section>
       ) : docs.isSuccess && items.length === 0 ? (
-        <section className="glass flex h-full min-h-80 flex-col items-center justify-center gap-4 rounded-[20px] p-8 text-center">
-          <span className="glass-thin text-primary flex size-14 items-center justify-center rounded-[20px]">
+        <section className="border-border border flex h-full min-h-80 flex-col items-center justify-center gap-4 rounded-lg p-8 text-center">
+          <span className="border-border border text-primary flex size-14 items-center justify-center rounded-lg">
             <Icons.PenLine className="size-6" />
           </span>
           <h2 className="text-foreground text-xl font-semibold text-balance">{t('product:studio.empty.title')}</h2>
           <p className="text-muted-foreground max-w-md text-sm text-pretty">{t('product:studio.empty.description')}</p>
-          <Button className="rounded-full" disabled={create.isPending} onClick={() => create.mutate({})}>
+          <Button disabled={create.isPending} onClick={() => create.mutate({})}>
             {t('product:studio.new')}
           </Button>
         </section>
@@ -201,9 +199,9 @@ function DocCard({ asset, when }: { asset: Asset; when: Intl.DateTimeFormat }) {
       <GoLink
         href={pathsConfig.doc(asset.id)}
         aria-label={t('product:studio.open', { title: asset.title })}
-        className="glass hover:bg-glass-strong focus-visible:ring-ring flex items-center gap-3 rounded-[20px] p-4 outline-none transition-colors duration-150 focus-visible:ring-2"
+        className="border-border border hover:bg-accent focus-visible:ring-ring flex items-center gap-3 rounded-lg p-4 outline-none transition-colors duration-150 focus-visible:ring-2"
       >
-        <span className="glass-thin text-primary flex size-10 shrink-0 items-center justify-center rounded-[14px]">
+        <span className="border-border border text-primary flex size-10 shrink-0 items-center justify-center rounded-md">
           <Icons.FileText className="size-5" />
         </span>
         <span className="min-w-0 flex-1">

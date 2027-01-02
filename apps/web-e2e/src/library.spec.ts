@@ -225,12 +225,34 @@ test.describe('@m1.1 library', () => {
     await expect
       .poll(() => preview.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
       .toBe(64)
-    // 窗口矮到内容放不下时，面板整体滚动，预览保持原来的大小，不会被压扁到看不见。
+    // 查看器（D-074）：资产在舞台中间。窗口变矮时它跟着缩小，但始终完整留在窗口里，不会被压扁到看不见。
     const viewport = viewportOf(page)
-    const tall = await preview.evaluate(image => image.getBoundingClientRect().height)
     await page.setViewportSize({ width: viewport.width, height: 360 })
-    await expect.poll(() => preview.evaluate(image => image.getBoundingClientRect().height)).toBe(tall)
+    await expect
+      .poll(() =>
+        preview.evaluate(image => {
+          const box = image.getBoundingClientRect()
+          return box.height >= 150 && box.top >= 0 && box.bottom <= window.innerHeight
+        })
+      )
+      .toBe(true)
     await page.setViewportSize(viewport)
+    // 这个视图里有两份：能翻到另一份再翻回来；F 全屏只看资产，Esc 先退出全屏，查看器还开着。
+    const position = detail.getByTestId('asset-position')
+    await expect(position).toHaveText(/^[12] of 2$/)
+    const atStart = (await position.textContent()) === '1 of 2'
+    await page.keyboard.press(atStart ? 'ArrowRight' : 'ArrowLeft')
+    await expect(position).toHaveText(atStart ? '2 of 2' : '1 of 2')
+    await expect(detail.getByRole('heading', { name: first })).toBeVisible()
+    await detail.getByRole('button', { name: atStart ? 'Previous asset' : 'Next asset' }).click()
+    await expect(detail.getByRole('heading', { name: copy })).toBeVisible()
+    await page.keyboard.press('f')
+    await expect(detail).toHaveAttribute('data-fullscreen', 'true')
+    await expect(detail.getByTestId('asset-info')).toHaveCount(0)
+    await expect(preview).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(detail).toHaveAttribute('data-fullscreen', 'false')
+    await expect(detail.getByTestId('asset-info')).toBeVisible()
     await expect(detail.getByText('This file is already in your library.')).toBeVisible()
     const renamed = `${copy}-renamed`
     await detail.getByRole('textbox').first().fill(renamed)

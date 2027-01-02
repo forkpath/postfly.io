@@ -8,10 +8,11 @@ import { toast } from 'sonner'
 import { ApiError } from '@libs/api-core'
 import { TRASH_RETENTION_DAYS } from '@libs/asset-contract'
 import { useTranslation } from '@libs/i18n'
+import { cn } from '@libs/ui-core'
 import { Button, Icons, Skeleton } from '@libs/ui-web'
 
 import { ProductPage } from '../product-shell'
-import { AssetCard, AssetRow } from './asset-card'
+import { AssetCard, AssetRow, ROW_COLUMNS } from './asset-card'
 import { AssetDetail } from './asset-detail'
 import { BatchBar } from './batch-bar'
 import { useLibraryIntent } from './library-intent'
@@ -33,7 +34,9 @@ import { ManageDialog, SaveViewDialog } from './manage-dialog'
 import { useAssetActions, useAssetList, useLibraryReferences, useReferenceActions } from './use-library'
 import { VirtualGrid } from './virtual-grid'
 
-const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-4'
+const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-x-4 gap-y-5'
+// The page runs edge to edge (D-073): the toolbar and the list sit on hairlines; everything else keeps this margin.
+const INSET = 'px-5 pt-5 max-md:px-4'
 const LAYOUT_KEY = 'postfly.library.layout'
 const assetKey = (asset: Asset) => asset.id
 
@@ -201,10 +204,11 @@ export function LibraryPage({ openAssetId = null, onAssetOpened }: LibraryPagePr
 
   return (
     <ProductPage
+      flush
       title={t('product:library.title')}
       subtitle={complete && items.length > 0 ? t('product:library.count', { count: items.length }) : undefined}
     >
-      <div className="flex flex-col gap-4 pb-24">
+      <div className="flex flex-col pb-24">
         <LibraryToolbar
           filter={filter}
           onFilter={setFilter}
@@ -226,24 +230,21 @@ export function LibraryPage({ openAssetId = null, onAssetOpened }: LibraryPagePr
         />
 
         {trashed && (
-          <p role="status" className="glass-thin text-muted-foreground rounded-[14px] px-4 py-3 text-sm">
+          <p role="status" className="border-border text-muted-foreground border-b px-5 py-2.5 text-[13px] max-md:px-4">
             {t('product:library.trash.notice', { days: TRASH_RETENTION_DAYS })}
           </p>
         )}
 
         {assets.isPending && (
-          <div className={GRID} aria-busy="true">
+          <div className={cn(GRID, INSET)} aria-busy="true">
             {Array.from({ length: 8 }, (_, index) => (
-              <Skeleton key={index} className="aspect-[6/5] rounded-[20px]" />
+              <Skeleton key={index} className="aspect-[6/5] rounded-lg" />
             ))}
           </div>
         )}
 
         {assets.isError && (
-          <div
-            className="glass flex min-h-60 flex-col items-center justify-center gap-4 rounded-[20px] p-8"
-            role="alert"
-          >
+          <div className="flex min-h-60 flex-col items-center justify-center gap-4 p-8" role="alert">
             <p className="text-muted-foreground text-sm">{t('product:library.error')}</p>
             <Button variant="outline" size="sm" onClick={() => void assets.refetch()}>
               {t('product:library.retry')}
@@ -252,8 +253,8 @@ export function LibraryPage({ openAssetId = null, onAssetOpened }: LibraryPagePr
         )}
 
         {assets.isSuccess && items.length === 0 && (
-          <div className="glass flex min-h-80 flex-col items-center justify-center gap-3 rounded-[20px] p-8 text-center">
-            <span className="glass-thin text-primary flex size-14 items-center justify-center rounded-[20px]">
+          <div className="flex min-h-80 flex-col items-center justify-center gap-3 p-8 text-center">
+            <span className="text-muted-foreground flex size-10 items-center justify-center">
               {trashed ? <Icons.Trash className="size-6" /> : <Icons.Upload className="size-6" />}
             </span>
             {trashed ? (
@@ -272,7 +273,7 @@ export function LibraryPage({ openAssetId = null, onAssetOpened }: LibraryPagePr
         )}
 
         {items.length > 0 && layout === 'grid' && (
-          <VirtualGrid items={items} itemKey={assetKey} className={GRID} data-testid="library-grid">
+          <VirtualGrid items={items} itemKey={assetKey} className={cn(GRID, INSET)} data-testid="library-grid">
             {asset => (
               <AssetCard
                 asset={asset}
@@ -285,7 +286,18 @@ export function LibraryPage({ openAssetId = null, onAssetOpened }: LibraryPagePr
           </VirtualGrid>
         )}
         {items.length > 0 && layout === 'list' && (
-          <VirtualGrid items={items} itemKey={assetKey} className="grid grid-cols-1 gap-2" data-testid="library-list">
+          <div
+            role="presentation"
+            data-testid="library-list-header"
+            className="border-border text-muted-foreground flex h-8 shrink-0 items-center gap-3 border-b px-5 text-[11px] font-semibold tracking-wider uppercase max-md:px-4"
+          >
+            <span className="flex-1 pl-7">{t('product:library.columns.name')}</span>
+            <span className={ROW_COLUMNS.project}>{t('product:library.columns.project')}</span>
+            <span className={ROW_COLUMNS.added}>{t('product:library.columns.added')}</span>
+          </div>
+        )}
+        {items.length > 0 && layout === 'list' && (
+          <VirtualGrid items={items} itemKey={assetKey} className="grid grid-cols-1" data-testid="library-list">
             {asset => (
               <AssetRow
                 asset={asset}
@@ -303,7 +315,7 @@ export function LibraryPage({ openAssetId = null, onAssetOpened }: LibraryPagePr
         {assets.hasNextPage && (
           <Button
             variant="outline"
-            className="self-center"
+            className="mt-5 self-center"
             disabled={assets.isFetchingNextPage}
             onClick={() => void assets.fetchNextPage()}
           >
@@ -327,6 +339,7 @@ export function LibraryPage({ openAssetId = null, onAssetOpened }: LibraryPagePr
         assetId={openId}
         projects={references.projects}
         tags={references.tags}
+        siblings={items}
         onClose={() => setOpenId(null)}
         onOpen={setOpenId}
       />

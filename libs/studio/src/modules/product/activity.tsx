@@ -85,7 +85,7 @@ export function ActivityButton() {
         <Button
           variant="ghost"
           size={running > 0 ? 'sm' : 'icon-sm'}
-          className={cn('rounded-full', running > 0 && 'glass-thin gap-2 px-3')}
+          className={cn(running > 0 && 'gap-2 px-3')}
           aria-label={t('product:topbar.activity')}
           data-testid="activity-button"
         >

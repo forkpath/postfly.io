@@ -229,7 +229,7 @@ function DocView({ docId }: { docId: string }) {
       title={title || t('product:studio.untitled')}
       heading={
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Button asChild variant="ghost" size="icon-sm" className="rounded-full">
+          <Button asChild variant="ghost" size="icon-sm">
             <GoLink href={pathsConfig.app.studio} aria-label={t('product:doc.back')}>
               <Icons.ArrowLeft className="size-4.5" />
             </GoLink>
@@ -254,7 +254,6 @@ function DocView({ docId }: { docId: string }) {
             <Button
               variant="ghost"
               size="sm"
-              className="rounded-full"
               aria-label={t('product:doc.comments.button')}
               aria-pressed={commenting}
               title={t('product:doc.comments.button')}
@@ -267,7 +266,6 @@ function DocView({ docId }: { docId: string }) {
             <Button
               variant="ghost"
               size="icon-sm"
-              className="rounded-full"
               aria-label={t('product:doc.history.button')}
               title={t('product:doc.history.button')}
               data-testid="doc-history-button"
@@ -276,7 +274,7 @@ function DocView({ docId }: { docId: string }) {
               <Icons.ClockFading className="size-4.5" />
             </Button>
             {doc ? (
-              <Button variant="outline" size="sm" className="rounded-full" onClick={() => setSharing(true)}>
+              <Button variant="outline" size="sm" onClick={() => setSharing(true)}>
                 {t('product:doc.share.button')}
               </Button>
             ) : null}
@@ -291,7 +289,7 @@ function DocView({ docId }: { docId: string }) {
           {highlight ? <style data-testid="doc-comment-styles">{highlight}</style> : null}
           <Outline stats={stats} editor={editor} />
           <section
-            className="glass min-w-0 flex-1 overflow-y-auto rounded-[20px] px-6 py-10 max-md:px-4 max-md:py-6"
+            className="border-border border min-w-0 flex-1 overflow-y-auto rounded-lg px-6 py-10 max-md:px-4 max-md:py-6"
             data-testid="doc-surface"
             data-ready={opened}
             onClick={event => {
@@ -306,7 +304,7 @@ function DocView({ docId }: { docId: string }) {
               <p
                 role="status"
                 data-testid="doc-restored"
-                className="glass-thin text-foreground mx-auto mb-6 flex max-w-2xl items-center gap-2 rounded-[14px] px-3 py-2 text-sm"
+                className="border-border border text-foreground mx-auto mb-6 flex max-w-2xl items-center gap-2 rounded-md px-3 py-2 text-sm"
               >
                 <Icons.Undo2 className="text-primary size-4 shrink-0" />
                 <span className="min-w-0 flex-1 text-pretty">
@@ -411,7 +409,7 @@ function DocTitle({
         style={{ width: `${titleColumns(shown)}ch` }}
         className={cn(
           'text-foreground max-w-[40vw] min-w-0 truncate rounded-md bg-transparent px-1 text-lg font-semibold outline-none',
-          editable && 'hover:bg-glass-strong focus-visible:ring-ring focus-visible:ring-2'
+          editable && 'hover:bg-accent focus-visible:ring-ring focus-visible:ring-2'
         )}
         onChange={event => setDraft(event.target.value)}
         onBlur={commit}
@@ -492,7 +490,7 @@ function Outline({ stats, editor }: { stats: DocStats; editor: Editor | null }) 
   }
   return (
     <aside
-      className="glass flex w-56 shrink-0 flex-col gap-3 rounded-[20px] p-4 max-lg:hidden"
+      className="border-border border flex w-56 shrink-0 flex-col gap-3 rounded-lg p-4 max-lg:hidden"
       data-testid="doc-outline"
     >
       <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
@@ -508,7 +506,7 @@ function Outline({ stats, editor }: { stats: DocStats; editor: Editor | null }) 
                 type="button"
                 onClick={() => go(heading.pos)}
                 style={{ paddingLeft: `${(Math.min(heading.level, 4) - 1) * 12 + 10}px` }}
-                className="text-muted-foreground hover:text-foreground hover:bg-glass-strong focus-visible:ring-ring w-full truncate rounded-[10px] py-1.5 pr-2 text-left text-sm outline-none focus-visible:ring-2"
+                className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring w-full truncate rounded-md py-1.5 pr-2 text-left text-sm outline-none focus-visible:ring-2"
               >
                 {heading.text}
               </button>
@@ -529,12 +527,12 @@ function ProblemView({ problem }: { problem: DocProblem }) {
   const { t } = useTranslation(['product'])
   return (
     <section
-      className="glass flex h-full min-h-80 flex-col items-center justify-center gap-4 rounded-[20px] p-8 text-center"
+      className="border-border border flex h-full min-h-80 flex-col items-center justify-center gap-4 rounded-lg p-8 text-center"
       role="alert"
       data-testid="doc-problem"
       data-problem={problem}
     >
-      <span className="glass-thin text-primary flex size-14 items-center justify-center rounded-[20px]">
+      <span className="border-border border text-primary flex size-14 items-center justify-center rounded-lg">
         {problem === 'unavailable' ? <Icons.WifiOff className="size-6" /> : <Icons.Lock className="size-6" />}
       </span>
       <h2 className="text-foreground text-xl font-semibold text-balance">{t(`product:doc.denied.${problem}.title`)}</h2>

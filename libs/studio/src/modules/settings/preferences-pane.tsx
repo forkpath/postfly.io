@@ -47,7 +47,7 @@ export function PreferencesPane() {
                 data-testid={`settings-theme-${item.mode}`}
                 onClick={() => setMode(item.mode)}
                 className={cn(
-                  'border-border text-muted-foreground flex h-10 items-center gap-2 rounded-[10px] border px-4 text-sm transition-colors duration-150 [&>svg]:size-4',
+                  'border-border text-muted-foreground flex h-10 items-center gap-2 rounded-md border px-4 text-sm transition-colors duration-150 [&>svg]:size-4',
                   'hover:text-foreground focus-visible:ring-ring outline-none focus-visible:ring-2',
                   mode === item.mode && 'border-primary text-foreground bg-primary/10 font-medium'
                 )}

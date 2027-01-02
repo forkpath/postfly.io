@@ -83,7 +83,7 @@ export function NotificationsButton() {
         <Button
           variant="ghost"
           size="icon-sm"
-          className="relative rounded-full"
+          className="relative"
           aria-label={
             unread > 0 ? t('product:notifications.unread', { count: unread }) : t('product:topbar.notifications')
           }

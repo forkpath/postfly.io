@@ -73,7 +73,7 @@ export function UploadMenu() {
       />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button className="rounded-full">{t('product:topbar.new')}</Button>
+          <Button>{t('product:topbar.new')}</Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem disabled={createDoc.isPending} onSelect={() => createDoc.mutate({})}>
@@ -132,7 +132,7 @@ export function DropZone({ children }: { children: ReactNode }) {
     >
       {children}
       {over && (
-        <div className="glass-strong border-primary text-foreground pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-3 rounded-[20px] border-2 border-dashed text-base font-medium">
+        <div className="glass-strong border-primary text-foreground pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-3 rounded-lg border-2 border-dashed text-base font-medium">
           <Icons.Upload className="size-5" />
           {t('product:library.dropHint')}
         </div>
@@ -203,7 +203,7 @@ export function UploadDialog() {
                   type="button"
                   aria-pressed={tagIds.includes(tag.id)}
                   onClick={() => setTagIds(current => toggled(current, tag.id))}
-                  className="glass text-muted-foreground aria-pressed:text-foreground aria-pressed:ring-primary focus-visible:ring-ring flex h-7 items-center rounded-full px-3 text-sm outline-none focus-visible:ring-2 aria-pressed:ring-1"
+                  className="border-border border text-muted-foreground aria-pressed:text-foreground aria-pressed:ring-primary focus-visible:ring-ring flex h-7 items-center rounded-full px-3 text-sm outline-none focus-visible:ring-2 aria-pressed:ring-1"
                 >
                   {tag.name}
                 </button>
@@ -254,7 +254,7 @@ export function UploadTray() {
   return (
     <section
       aria-label={t('product:topbar.activity')}
-      className="glass-strong shadow-glass-float fixed right-6 bottom-6 z-30 flex max-h-80 w-80 flex-col gap-3 rounded-[20px] p-4 max-md:right-3 max-md:bottom-20 max-md:w-[calc(100vw-1.5rem)]"
+      className="glass-strong shadow-glass-float fixed right-6 bottom-6 z-30 flex max-h-80 w-80 flex-col gap-3 rounded-lg p-4 max-md:right-3 max-md:bottom-20 max-md:w-[calc(100vw-1.5rem)]"
     >
       {total > 1 && remaining > 0 && (
         <p className="text-muted-foreground text-xs" role="status" data-testid="upload-summary">

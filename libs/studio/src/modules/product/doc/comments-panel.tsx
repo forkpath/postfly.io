@@ -130,19 +130,13 @@ export function CommentsPanel({
 
   return (
     <aside
-      className="glass flex w-80 shrink-0 flex-col gap-3 rounded-[20px] p-4 max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:shadow-xl"
+      className="border-border border flex w-80 shrink-0 flex-col gap-3 rounded-lg p-4 max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:shadow-xl"
       aria-label={t('product:doc.comments.title')}
       data-testid="doc-comments"
     >
       <header className="flex items-center gap-2">
         <h2 className="text-foreground flex-1 text-sm font-semibold">{t('product:doc.comments.title')}</h2>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="rounded-full"
-          aria-label={t('product:doc.comments.close')}
-          onClick={onClose}
-        >
+        <Button variant="ghost" size="icon-sm" aria-label={t('product:doc.comments.close')} onClick={onClose}>
           <Icons.X className="size-4" />
         </Button>
       </header>
@@ -157,7 +151,7 @@ export function CommentsPanel({
             onClick={() => setFilter(value)}
             className={cn(
               'text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-full px-3 py-1 text-xs font-medium outline-none focus-visible:ring-2',
-              filter === value && 'bg-glass-strong text-foreground'
+              filter === value && 'bg-muted text-foreground'
             )}
           >
             {t(`product:doc.comments.${value}`, { n: counts[value] })}
@@ -166,7 +160,7 @@ export function CommentsPanel({
       </div>
 
       {draft ? (
-        <section className="glass-thin flex flex-col gap-2 rounded-[14px] p-3" data-testid="doc-comment-draft">
+        <section className="border-border border flex flex-col gap-2 rounded-md p-3" data-testid="doc-comment-draft">
           <Quote text={draft.quote} />
           <Composer
             label={t('product:doc.comments.write')}
@@ -265,7 +259,7 @@ function Thread({
       data-active={active}
       data-detached={detached}
       className={cn(
-        'glass-thin flex flex-col gap-2 rounded-[14px] p-3 outline-none',
+        'border-border border flex flex-col gap-2 rounded-md p-3 outline-none',
         active && 'ring-primary/60 ring-2'
       )}
     >
@@ -414,7 +408,7 @@ function Composer({
         placeholder={placeholder}
         autoFocus={autoFocus}
         data-testid="doc-comment-input"
-        className="border-input focus-visible:ring-ring bg-background/60 text-foreground placeholder:text-muted-foreground w-full resize-none rounded-[10px] border px-2.5 py-2 text-sm outline-none focus-visible:ring-2"
+        className="border-input focus-visible:ring-ring bg-background/60 text-foreground placeholder:text-muted-foreground w-full resize-none rounded-md border px-2.5 py-2 text-sm outline-none focus-visible:ring-2"
         onChange={event => setBody(event.target.value)}
         onKeyDown={event => {
           // Enter sends, Shift+Enter starts a new line; an input method composing text keeps its Enter.

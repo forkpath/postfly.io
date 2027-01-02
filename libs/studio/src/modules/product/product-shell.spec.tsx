@@ -232,7 +232,7 @@ describe('product shell chrome', () => {
     expect(screen.queryByTestId('window-controls-row')).toBeNull()
   })
 
-  it('puts the sidebar switch beside the window buttons in a macOS window and keeps it there (D-072)', async () => {
+  it("puts the sidebar switch on the window buttons' line in a macOS window: sidebar corner when open, beside the buttons as a rail (D-073)", async () => {
     fakeMedia(false)
     renderShell(undefined, 'macos')
     // The switch is there before the workspace is ready; the header comes with the page.
@@ -249,21 +249,50 @@ describe('product shell chrome', () => {
     expect(sidebar().firstElementChild).toBe(row)
     expect(row.className).toContain('pf-window-drag')
     expect(header.className).toContain('pf-window-drag')
-    expect(header.className).not.toContain('md:-ml-19')
-    expect(sidebar().className).not.toContain('mt-18')
+    expect(header.className).not.toContain('md:-ml-16')
+    expect(sidebar().className).not.toContain('mt-13')
+    // Open, the switch sits at the sidebar's top right corner.
+    expect(toggle.className).toContain('left-49')
 
     // Rail: the header runs the full width and clears the buttons; the rail starts below it.
     fireEvent.click(toggle)
     expect(sidebar().getAttribute('data-collapsed')).toBe('true')
     expect(screen.queryByTestId('window-controls-row')).toBeNull()
-    expect(header.className).toContain('md:-ml-19')
-    expect(header.className).toContain('md:pl-31')
-    expect(sidebar().className).toContain('mt-18')
+    expect(header.className).toContain('md:-ml-16')
+    expect(header.className).toContain('md:pl-33')
+    expect(sidebar().className).toContain('mt-13')
+    expect(toggle.className).toContain('left-23')
     expect(screen.getByTestId('sidebar-toggle')).toBe(toggle)
     expect(sidebar().textContent).not.toMatch(/postfly/i)
 
     fireEvent.click(toggle)
     expect(screen.getByTestId('window-controls-row')).toBeTruthy()
+  })
+
+  it('sits flush to the window edges with hairlines instead of floating glass panels (D-073)', async () => {
+    fakeMedia(false)
+    renderShell()
+    const header = await screen.findByTestId('product-header')
+    for (const region of [sidebar(), header]) {
+      expect(region.className).not.toMatch(/glass|rounded|shadow/)
+      expect(region.className).toContain('border-border')
+    }
+    expect(sidebar().className).toContain('border-r')
+    expect(header.className).toContain('border-b')
+    // The shell itself leaves no margin around the regions.
+    expect(sidebar().parentElement?.className).not.toMatch(/\bp-\d|gap-/)
+  })
+
+  it('gives a page a margin unless the page lays itself out edge to edge', () => {
+    const { rerender } = render(<ProductPage title="Home">content</ProductPage>)
+    expect(screen.getByRole('main').className).toContain('p-6')
+    rerender(
+      <ProductPage title="Library" flush>
+        content
+      </ProductPage>
+    )
+    expect(screen.getByRole('main').className).not.toContain('p-6')
+    expect(screen.getByRole('main').getAttribute('data-flush')).toBe('true')
   })
 
   it('renders a page on its own without shell controls', () => {

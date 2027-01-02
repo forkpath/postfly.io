@@ -30,27 +30,28 @@ export type LibraryLayout = 'grid' | 'list'
 const SEARCH_DEBOUNCE_MS = 150
 const ANY = 'any'
 
-const chip =
-  'text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium outline-none focus-visible:ring-2'
-const chipOn = 'glass-thin text-foreground'
+// Lines style (D-073): the toolbar is one strip on a hairline. Types are text tabs with an underline,
+// filters are plain text with a chevron; nothing in it is a pill or a card.
+const control =
+  'text-muted-foreground hover:text-foreground focus-visible:ring-ring flex shrink-0 items-center gap-1 rounded-sm text-[13px] outline-none transition-colors duration-150 focus-visible:ring-2'
+const tab = cn(control, 'relative h-11 font-medium')
+const tabOn = 'text-foreground after:bg-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5'
+const iconToggle = cn(control, 'hover:bg-accent size-8 justify-center rounded-md')
 
 function FilterMenu({
   label,
   value,
-  icon,
   children
 }: {
   label: string
   /** 当前取值的简短说明；为空表示未设置。 */
   value: string | null
-  icon: ReactNode
   children: ReactNode
 }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={cn(chip, 'glass', value && 'text-foreground')} aria-label={label}>
-          {icon}
+        <button type="button" className={cn(control, 'h-8', value && 'text-foreground font-medium')} aria-label={label}>
           <span className="max-w-40 truncate">{value ?? label}</span>
           <Icons.ChevronDown className="size-3.5 opacity-60" />
         </button>
@@ -116,30 +117,18 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
         : t('product:library.tags.count', { count: filter.tagIds.length })
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-64 max-md:w-full">
-          <Input
-            type="search"
-            value={query}
-            onChange={event => setQuery(event.target.value)}
-            placeholder={t('product:library.search')}
-            aria-label={t('product:library.search')}
-            className="glass h-9 border-0 pl-10"
-          />
-          <Icons.Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
-        </div>
-
+    <div data-testid="library-toolbar" className="border-border flex shrink-0 flex-col border-b">
+      <div className="flex min-h-11 flex-wrap items-center gap-x-4 px-5 max-md:px-4">
         <div
           role="group"
           aria-label={t('product:library.filter.type')}
-          className="glass flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1"
+          className="flex max-w-full items-center gap-4 max-md:overflow-x-auto max-md:overflow-y-hidden"
         >
           <button
             type="button"
             aria-pressed={filter.types.length === 0}
             onClick={() => onFilter({ ...filter, types: [] })}
-            className={cn(chip, filter.types.length === 0 && chipOn)}
+            className={cn(tab, filter.types.length === 0 && tabOn)}
           >
             {t('product:library.filter.all')}
           </button>
@@ -149,18 +138,14 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
               type="button"
               aria-pressed={filter.types.includes(type)}
               onClick={() => onFilter({ ...filter, types: toggled(filter.types, type) })}
-              className={cn(chip, filter.types.includes(type) && chipOn)}
+              className={cn(tab, filter.types.includes(type) && tabOn)}
             >
               {t(`product:library.filter.${type}`)}
             </button>
           ))}
         </div>
 
-        <FilterMenu
-          label={t('product:library.project.label')}
-          value={project}
-          icon={<Icons.Folder className="size-4" />}
-        >
+        <FilterMenu label={t('product:library.project.label')} value={project}>
           <DropdownMenuRadioGroup
             value={filter.projectId ?? ANY}
             onValueChange={value => onFilter({ ...filter, projectId: value === ANY ? null : value })}
@@ -177,7 +162,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
           <DropdownMenuItem onSelect={props.onManage}>{t('product:library.manage.open')}</DropdownMenuItem>
         </FilterMenu>
 
-        <FilterMenu label={t('product:library.tags.label')} value={tagSummary} icon={<Icons.Tag className="size-4" />}>
+        <FilterMenu label={t('product:library.tags.label')} value={tagSummary}>
           {tags.length === 0 && (
             <p className="text-muted-foreground px-2 py-1.5 text-sm">{t('product:library.tags.empty')}</p>
           )}
@@ -199,7 +184,6 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
         <FilterMenu
           label={t('product:library.range.label')}
           value={filter.range ? t(`product:library.range.${filter.range}`) : null}
-          icon={<Icons.Calendar className="size-4" />}
         >
           <DropdownMenuRadioGroup
             value={filter.range ?? ANY}
@@ -226,7 +210,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
               {t('product:library.clear')}
             </Button>
             {!trashed && props.activeViewId === null && (
-              <Button variant="outline" size="sm" onClick={props.onSaveView}>
+              <Button variant="ghost" size="sm" onClick={props.onSaveView}>
                 <Icons.Bookmark />
                 {t('product:library.views.save')}
               </Button>
@@ -236,16 +220,31 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 
         <div className="flex-1" />
 
-        <Button
-          variant={trashed ? 'secondary' : 'ghost'}
-          size="sm"
+        <div className="relative w-44 min-w-28 shrink max-md:w-full">
+          <Input
+            type="search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder={t('product:library.search')}
+            aria-label={t('product:library.search')}
+            className="h-8 pl-8 text-[13px]"
+          />
+          <Icons.Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+        </div>
+        <button
+          type="button"
           aria-pressed={trashed}
+          aria-label={t('product:library.trash.title')}
+          title={t('product:library.trash.title')}
           onClick={() => props.onTrashed(!trashed)}
+          className={cn(
+            'text-muted-foreground hover:bg-accent hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-md transition-colors [&_svg]:size-4',
+            trashed && 'bg-muted text-foreground'
+          )}
         >
           <Icons.Trash />
-          {t('product:library.trash.title')}
-        </Button>
-        <div role="group" aria-label={t('product:library.layout.label')} className="glass flex rounded-full p-1">
+        </button>
+        <div role="group" aria-label={t('product:library.layout.label')} className="flex gap-0.5">
           {(['grid', 'list'] as const).map(value => (
             <button
               key={value}
@@ -253,7 +252,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
               aria-pressed={layout === value}
               aria-label={t(`product:library.layout.${value}`)}
               onClick={() => props.onLayout(value)}
-              className={cn(chip, 'w-8 justify-center px-0', layout === value && chipOn)}
+              className={cn(iconToggle, layout === value && 'bg-muted text-foreground')}
             >
               {value === 'grid' ? <Icons.LayoutGrid className="size-4" /> : <Icons.List className="size-4" />}
             </button>
@@ -262,20 +261,17 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
       </div>
 
       {views.length > 0 && !trashed && (
-        <ul aria-label={t('product:library.views.label')} className="flex flex-wrap items-center gap-2">
+        <ul
+          aria-label={t('product:library.views.label')}
+          className="border-border flex min-h-9 flex-wrap items-center gap-x-4 border-t px-5 max-md:px-4"
+        >
           {views.map(view => (
-            <li
-              key={view.id}
-              className={cn(
-                'glass flex h-8 items-center rounded-full pr-1 pl-3 text-sm',
-                props.activeViewId === view.id && 'text-foreground ring-primary ring-1'
-              )}
-            >
+            <li key={view.id} className="flex h-9 items-center text-[13px]">
               <button
                 type="button"
                 aria-pressed={props.activeViewId === view.id}
                 onClick={() => props.onOpenView(view)}
-                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex items-center gap-1.5 rounded-full font-medium outline-none focus-visible:ring-2 aria-pressed:text-foreground"
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-pressed:text-foreground flex items-center gap-1.5 rounded-sm outline-none focus-visible:ring-2 aria-pressed:font-medium"
               >
                 <Icons.Bookmark className="size-3.5" />
                 <span className="max-w-40 truncate">{view.name}</span>
@@ -283,7 +279,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
               <Button
                 variant="ghost"
                 size="icon-xs"
-                className="ml-1"
+                className="text-muted-foreground ml-0.5"
                 aria-label={t('product:library.views.delete', { name: view.name })}
                 onClick={() => props.onDeleteView(view)}
               >

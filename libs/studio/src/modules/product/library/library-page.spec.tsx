@@ -241,6 +241,32 @@ describe('@m1.1 LibraryPage', () => {
     renderPage()
     await screen.findByTestId('library-list')
   })
+
+  it('shows the list as a table: a header, hairline rows, nothing wraps (D-073)', async () => {
+    renderPage()
+    await screen.findByRole('heading', { name: 'Asset 1' })
+    // The grid has no column header.
+    expect(screen.queryByTestId('library-list-header')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'product:library.layout.list' }))
+    const header = screen.getByTestId('library-list-header')
+    expect(header.textContent).toContain('product:library.columns.name')
+    expect(header.textContent).toContain('product:library.columns.project')
+    expect(header.textContent).toContain('product:library.columns.added')
+
+    const rows = Array.from(screen.getByTestId('library-list').querySelectorAll('article'))
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      // A row is a line in a table, not a card.
+      expect(row.className).toContain('border-b')
+      expect(row.className).not.toMatch(/glass|rounded|shadow/)
+      expect(row.querySelector('h3')?.className).toContain('truncate')
+      expect(row.querySelector('time')?.className).toContain('whitespace-nowrap')
+    }
+    // The toolbar is one strip with a hairline; its controls are not glass pills.
+    const toolbar = screen.getByTestId('library-toolbar')
+    expect(toolbar.className).toContain('border-b')
+    expect(toolbar.innerHTML).not.toMatch(/glass|rounded-full/)
+  })
   it('P-4.2 follows a request from outside: a filter replaces the current one, an asset opens its detail', async () => {
     function Sender() {
       const { send } = useLibraryIntent()
